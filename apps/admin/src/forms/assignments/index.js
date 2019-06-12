@@ -1,0 +1,182 @@
+import React, { Component } from "react";
+import { connect } from "react-redux";
+import { Redirect, withRouter } from "react-router-dom";
+import {
+  getAllCourses,
+  getAllWords,
+  getVocabLists
+} from "../../actions/HTTP-requests/getActions";
+import { updateAssignment } from "../../actions/HTTP-requests/putActions";
+import { closeAlert, updateAlert } from "../../actions/components/alertActions";
+import { addAssignment } from "../../actions/HTTP-requests/postActions";
+import { resetAssignmentForm } from "../../actions/forms/assignmentsActions";
+import PropTypes from "prop-types";
+import moment from "moment";
+import GeneralInfo from "./GeneralInfo";
+import Directions from "./Directions";
+import FormContainer from "../../components/FormContainer";
+import Positions from "./Positions";
+import Publish from "./Publish";
+import Type from "./Type";
+
+class AssignmentForm extends Component {
+  state = { step: 0 };
+
+  componentDidMount() {
+    this.props.getAllCourses();
+    this.props.getAllWords();
+    this.props.getVocabLists();
+  }
+
+  componentWillUnmount() {
+    if (!this.props.submitted) {
+      this.props.closeAlert();
+    }
+
+    return this.props.resetAssignmentForm();
+  }
+
+  handleClassCheck = () => {
+    const { courseObj, moduleObj, sectionObj } = this.props;
+
+    if (!courseObj || !moduleObj || !sectionObj) {
+      return false;
+    } else {
+      return true;
+    }
+  };
+
+  handleStepChange = value => this.setState({ step: value });
+
+  handleSubmit = e => {
+    e.preventDefault();
+    const { type } = this.props;
+
+    const obj = {
+      name: this.props.name,
+      moduleid: this.props.moduleObj.id,
+      sectionid: this.props.sectionObj.id,
+      grade: this.props.grade[0],
+      type: this.props.assignmentTypeSelection[0],
+      published: this.props.publish.length,
+      start: this.props.startDate
+        ? moment(this.props.startDate).valueOf()
+        : null,
+      due: this.props.endDate ? moment(this.props.endDate).valueOf() : null,
+      vocabid: this.props.selectedRow.length ? this.props.selectedRow[0] : null,
+      passage: this.props.passage,
+      position: this.props.positions.map(item => {
+        return {
+          description: item.helpText,
+          punctuation: item.selectedOption
+        };
+      }),
+      directions: this.props.directions
+    };
+
+    if (type === "edit") {
+      return this.props.updateAssignment(this.props.id, obj);
+    } else if (type === "add") {
+      return this.props.addAssignment(obj);
+    }
+  };
+
+  renderStep = () => {
+    switch (this.state.step) {
+      case 0:
+        return <GeneralInfo />;
+      case 1:
+        const classAdded = this.handleClassCheck();
+        if (classAdded) {
+          this.props.closeAlert();
+          return <Directions />;
+        } else {
+          this.props.updateAlert({
+            message:
+              "Assignment needs to belong to a course, module, and section.",
+            type: "warning"
+          });
+          return this.setState({ step: 0 });
+        }
+      case 2:
+        return <Type />;
+      case 3:
+        if (
+          !this.props.assignmentTypeSelection.includes("Vocab List") ||
+          this.props.selectedRow.length
+        ) {
+          this.props.closeAlert();
+          return <Positions />;
+        } else {
+          this.props.updateAlert({
+            message: "Please select a vocab list.",
+            type: "warning"
+          });
+          return this.setState({ step: 2 });
+        }
+      case 4:
+        return <Publish />;
+      default:
+        return null;
+    }
+  };
+
+  render() {
+    if (this.props.submitted) {
+      return <Redirect to="/admin/assignments" />;
+    }
+
+    return (
+      <FormContainer
+        id="addAssignment"
+        onSubmit={this.handleSubmit}
+        step={this.state.step}
+        finalStep={this.state.step === 4 ? true : false}
+        controlStepChange={this.handleStepChange}
+        multiPage={true}
+      >
+        {this.renderStep()}
+      </FormContainer>
+    );
+  }
+}
+
+AssignmentForm.propTypes = {
+  type: PropTypes.string.isRequired
+};
+
+const mapStateToProps = state => ({
+  assignmentTypeSelection: state.assignmentsForm.assignmentTypeSelection,
+  directions: state.assignmentsForm.directions,
+  grade: state.assignmentsForm.gradeTypeSelection,
+  endDate: state.assignmentsForm.endDate,
+  id: state.assignmentsForm.id,
+  courseObj: state.assignmentsForm.courseObj,
+  moduleObj: state.assignmentsForm.moduleObj,
+  name: state.assignmentsForm.name,
+  passage: state.assignmentsForm.passage,
+  positions: state.assignmentsForm.positions,
+  publish: state.assignmentsForm.publish,
+  sectionObj: state.assignmentsForm.sectionObj,
+  selectedRow: state.assignmentsForm.selectedRow,
+  startDate: state.assignmentsForm.startDate,
+  submitted: state.assignmentsForm.submitted
+});
+
+const mapDispatchToProps = dispatch => ({
+  addAssignment: value => dispatch(addAssignment(value)),
+  closeAlert: () => dispatch(closeAlert()),
+  getAllCourses: () => dispatch(getAllCourses()),
+  getAllWords: () => dispatch(getAllWords()),
+  getVocabLists: () => dispatch(getVocabLists()),
+  resetAssignmentForm: () => dispatch(resetAssignmentForm()),
+  updateAlert: value => dispatch(updateAlert(value)),
+  updateAssignment: (id, body) => dispatch(updateAssignment(id, body))
+});
+
+export default withRouter(
+  connect(
+    mapStateToProps,
+    mapDispatchToProps
+  )(AssignmentForm)
+);

@@ -1,0 +1,14 @@
+{
+  "files": {
+    "main.css": "/static/css/main.92bd9b55.chunk.css",
+    "main.js": "/build/main.b6feecb0.js",
+    "runtime~main.js": "/build/bundle.feb19782.js",
+    "static/css/2.6d2c8d95.chunk.css": "/static/css/2.6d2c8d95.chunk.css",
+    "build/2.ef6d5dd0.js": "/build/2.ef6d5dd0.js",
+    "index.html": "/index.html",
+    "precache-manifest.3e261a2fb8a553617cde2914efaff22f.js": "/precache-manifest.3e261a2fb8a553617cde2914efaff22f.js",
+    "service-worker.js": "/service-worker.js",
+    "static/css/2.6d2c8d95.chunk.css.map": "/static/css/2.6d2c8d95.chunk.css.map",
+    "static/css/main.92bd9b55.chunk.css.map": "/static/css/main.92bd9b55.chunk.css.map"
+  }
+}

@@ -1,0 +1,48 @@
+/* ################# Checkbox Input ################# */
+input[type="checkbox"] {
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+}
+
+input[type="checkbox"]:focus + .label--checkbox::before {
+  box-shadow: 0 0 0 0.1rem $blue-50;
+}
+
+input[type="checkbox"]:checked + .label--checkbox::before {
+  background-color: $orange-80;
+  background-image: url("../assets/images/checkmark.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  color: $black-40;
+  font-weight: 900;
+}
+
+.label--checkbox {
+  margin-bottom: 1.5rem;
+}
+
+.label--checkbox::before {
+  background: $white-70;
+  border: 0.1rem solid $black-75;
+  color: $black-40;
+  content: "";
+  cursor: pointer;
+  display: inline-block;
+  height: 2.2rem;
+  line-height: 2.2rem;
+  margin-right: 1rem;
+  text-align: center;
+  transition: all 150ms ease;
+  vertical-align: middle;
+  width: 2.2rem;
+}
+
+@media (max-width: $tablet) {
+  .label--checkbox::before {
+    height: 3.2rem;
+    width: 3.2rem;
+    line-height: 3.2rem;
+  }
+}

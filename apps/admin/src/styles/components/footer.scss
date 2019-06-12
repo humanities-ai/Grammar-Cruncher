@@ -1,0 +1,10 @@
+.footer {
+  background: $black-50;
+  color: $white-70;
+  padding: 1.5rem;
+
+  &__logo {
+    display: block;
+    float: right;
+  }
+}

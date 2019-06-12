@@ -1,0 +1,25 @@
+label,
+input {
+  display: block;
+}
+
+/* ################# Fieldsets ################# */
+legend {
+  margin-bottom: 2.5rem;
+}
+
+.legend--alt {
+  float: left;
+  width: 100%;
+  padding: 0;
+
+  + * {
+    clear: both;
+  }
+}
+
+@media (max-width: $tablet) {
+  fieldset.inset {
+    padding: 1.5rem;
+  }
+}
