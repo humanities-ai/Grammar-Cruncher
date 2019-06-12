@@ -76,7 +76,7 @@ const initialState = {
     negativeSelection: []
   },
   modifier: {
-    typeOptions: ["Time", "Manner", "Place"],
+    typeOptions: ["Time", "Manner", "Space"],
     typeSelection: []
   },
   noun: {
