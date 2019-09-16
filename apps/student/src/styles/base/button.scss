@@ -24,6 +24,7 @@
     border: 0.1rem solid $black-60;
     border-radius: 0 1.2rem 1.2rem 0;
     cursor: pointer;
+    height: 4.3rem;
     padding: 0.7rem 3rem;
     margin: 0;
     transition: background-color 50ms ease-in-out;
@@ -39,6 +40,18 @@
         0.1rem 0 0 0 $blue-50;
       outline: none;
     }
+  }
+}
+
+@media (max-width: $tablet) {
+  .primary-btn--search {
+    height: 4rem;
+  }
+}
+
+@media (max-width: $mobile) {
+  .primary-btn--search {
+    height: 3.7rem;
   }
 }
 
@@ -115,25 +128,25 @@
     }
 
     &--selected {
-      background-color: $black-80;
+      background-color: $black-50;
       border-bottom: 0.1rem solid $black-60;
       border-radius: 1.2rem 0 0 1.2rem;
       border-right: 0.1rem solid $black-70;
       border-left: 0.1rem solid $black-60;
       border-top: 0.1rem solid $black-60;
-      color: $black-20;
+      color: $white-70;
       cursor: pointer;
       margin: 0;
       padding: 0.7rem 3rem;
       transition: background-color 50ms ease-in-out;
 
       &:hover {
-        background-color: $black-75;
+        background-color: $black-60;
         box-shadow: inset 0 -0.2rem 0 rgba(84, 89, 94, 0.37);
       }
 
       &:focus {
-        background-color: $black-75;
+        background-color: $black-60;
         box-shadow: 0 -0.1rem 0 0 $blue-50, 0 0.1rem 0 0 $blue-50,
           -0.1rem 0 0 0 $blue-50;
         outline: none;
@@ -165,24 +178,24 @@
     }
 
     &--selected {
-      background-color: $black-80;
+      background-color: $black-50;
       border-bottom: 0.1rem solid $black-60;
       border-left: none;
       border-right: 0.1rem solid $black-70;
       border-top: 0.1rem solid $black-60;
-      color: $black-20;
+      color: $white-70;
       cursor: pointer;
       margin: 0;
       padding: 0.7rem 3rem;
       transition: background-color 50ms ease-in-out;
 
       &:hover {
-        background-color: $black-75;
+        background-color: $black-60;
         box-shadow: inset 0 -0.2rem 0 rgba(84, 89, 94, 0.37);
       }
 
       &:focus {
-        background-color: $black-75;
+        background-color: $black-60;
         box-shadow: 0 -0.1rem 0 0 $blue-50, 0 0.1rem 0 0 $blue-50;
         outline: none;
       }
@@ -215,25 +228,25 @@
     }
 
     &--selected {
-      background-color: $black-80;
+      background-color: $black-50;
       border-bottom: 0.1rem solid $black-60;
       border-left: none;
       border-radius: 0 1.2rem 1.2rem 0;
       border-right: 0.1rem solid $black-60;
       border-top: 0.1rem solid $black-60;
-      color: $black-20;
+      color: $white-70;
       cursor: pointer;
       margin: 0;
       padding: 0.7rem 3rem;
       transition: background-color 50ms ease-in-out;
 
       &:hover {
-        background-color: $black-75;
+        background-color: $black-60;
         box-shadow: inset 0 -0.2rem 0 rgba(84, 89, 94, 0.37);
       }
 
       &:focus {
-        background-color: $black-75;
+        background-color: $black-60;
         box-shadow: 0 -0.1rem 0 0 $blue-50, 0 0.1rem 0 0 $blue-50,
           0.1rem 0 0 0 $blue-50;
         outline: none;

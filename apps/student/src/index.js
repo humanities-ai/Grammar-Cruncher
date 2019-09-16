@@ -2,7 +2,8 @@
 import React, { Component } from "react";
 import ReactDOM from "react-dom";
 import { Provider } from "react-redux";
-import configureStore from "./utils/configureStore";
+//import configureStore from "./utils/configureStore";
+import store from "./store";
 
 // ############### ROUTES ###############
 import { BrowserRouter as Router, Route, Switch } from "react-router-dom";
@@ -18,7 +19,6 @@ import fontAwesomeIcons from "./utils/fontAwesomeIcons";
 import "./styles/main.scss";
 
 library.add(fontAwesomeIcons);
-const store = configureStore();
 
 class Index extends Component {
   state = { isValidBrowser: false };

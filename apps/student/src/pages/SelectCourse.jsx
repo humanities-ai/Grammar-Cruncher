@@ -2,14 +2,20 @@ import React, { Component } from "react";
 import { connect } from "react-redux";
 import { Link, withRouter } from "react-router-dom";
 import { getAllCourses } from "../actions/HTTP-requests/getActions";
+import {
+  updateCourseID,
+  updateSectionID
+} from "../actions/routes/routeActions";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import PageTemplate from "../components/PageTemplate";
 import AutoComplete from "../components/AutoComplete";
 
 class SelectCourse extends Component {
   state = {
-    searchTerm: "",
-    searchObj: ""
+    courseSearchTerm: "",
+    courseSearchObj: "",
+    sectionSearchTerm: "",
+    sectionSearchObj: ""
   };
 
   componentDidMount() {
@@ -17,22 +23,51 @@ class SelectCourse extends Component {
   }
 
   updateCourseSearch = (value, obj) => {
+    if (obj) {
+      this.props.updateCourseID(obj.id);
+    }
+
     return this.setState({
-      searchTerm: value,
-      searchObj: obj || ""
+      courseSearchTerm: value,
+      courseSearchObj: obj || ""
+    });
+  };
+
+  updateSectionSearch = (value, obj) => {
+    if (obj) {
+      this.props.updateSectionID(obj.id);
+    }
+
+    return this.setState({
+      sectionSearchTerm: value,
+      sectionSearchObj: obj || ""
     });
   };
 
   handleClearCourseSearch = () => {
+    this.props.updateCourseID("");
+    this.props.updateSectionID("");
     return this.setState({
-      searchTerm: "",
-      searchObj: ""
+      courseSearchTerm: "",
+      courseSearchObj: "",
+      sectionSearchTerm: "",
+      sectionSearchObj: ""
+    });
+  };
+
+  handleClearSectionSearch = () => {
+    this.props.updateSectionID("");
+    return this.setState({
+      sectionSearchTerm: "",
+      sectionSearchObj: ""
     });
   };
 
   render() {
+    const { courseSearchObj } = this.state;
+    const sectionArr = courseSearchObj ? courseSearchObj.section : [];
     return (
-      <PageTemplate title="Select Course">
+      <PageTemplate title="Select Course and Section">
         <div className="inset mb-50">
           <AutoComplete
             controlClear={this.handleClearCourseSearch}
@@ -42,7 +77,20 @@ class SelectCourse extends Component {
             label="Course:"
             list={this.props.courses}
             placeholder="e.g. GER5006"
-            searchValue={this.state.searchTerm}
+            searchValue={this.state.courseSearchTerm}
+            type="dropdown"
+          />
+        </div>
+        <div className="inset mb-50">
+          <AutoComplete
+            controlClear={this.handleClearSectionSearch}
+            controlUpdate={this.updateSectionSearch}
+            errorMsg="Select course to display sections"
+            keyName="name"
+            label="Section:"
+            list={sectionArr}
+            placeholder="e.g. T600"
+            searchValue={this.state.sectionSearchTerm}
             type="dropdown"
           />
         </div>
@@ -50,18 +98,19 @@ class SelectCourse extends Component {
           <Link
             className={`
                 ${
-                  this.state.searchObj
+                  this.state.sectionSearchObj
                     ? "primary-btn"
                     : "disabled-btn disabled-link"
                 }
                 bold--md 
               `}
             to={{
-              pathname: `/assignments/${encodeURIComponent(
-                this.state.searchObj.id
-              )}`,
+              pathname: `/assignments_c=${encodeURIComponent(
+                this.props.courseID
+              )}&s=${encodeURIComponent(this.props.sectionID)}`,
               state: {
-                course: this.state.searchObj
+                course: this.state.courseSearchObj,
+                section: this.state.sectionSearchObj
               }
             }}
           >
@@ -75,11 +124,15 @@ class SelectCourse extends Component {
 }
 
 const mapStateToProps = state => ({
-  courses: state.get.allCourses
+  courses: state.get.allCourses,
+  courseID: state.route.courseID,
+  sectionID: state.route.sectionID
 });
 
 const mapDispatchToProps = dispatch => ({
-  getAllCourses: () => dispatch(getAllCourses())
+  getAllCourses: () => dispatch(getAllCourses()),
+  updateCourseID: value => dispatch(updateCourseID(value)),
+  updateSectionID: value => dispatch(updateSectionID(value))
 });
 
 export default withRouter(

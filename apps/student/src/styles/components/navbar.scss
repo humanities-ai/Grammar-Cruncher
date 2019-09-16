@@ -35,7 +35,7 @@
 
   &__logo-container {
     background-image: linear-gradient(to bottom right, $orange-60, $red-60);
-    padding: 1.5rem 2.5rem;
+    padding: 1rem 2rem;
   }
 
   &__logo-name {
@@ -45,6 +45,7 @@
   }
 
   &__list-container {
+    align-items: center;
     display: flex;
     justify-content: flex-end;
     width: 100%;

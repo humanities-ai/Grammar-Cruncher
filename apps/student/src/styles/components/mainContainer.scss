@@ -1,11 +1,23 @@
+.alt__body {
+  background: $white-60;
+  border-bottom-left-radius: 2.5rem;
+  border-bottom-right-radius: 2.5rem;
+  padding: 0 3.3rem 2.5rem 3.3rem;
+}
+
 .main {
   background: $black-80;
+
+  &__test {
+    min-height: 90vh;
+    overflow: auto;
+  }
 
   &__body {
     background: $white-60;
     border-bottom-left-radius: 2.5rem;
     border-bottom-right-radius: 2.5rem;
-    padding: 5rem 3.3rem 2.5rem 3.3rem;
+    padding: 3.3rem;
   }
 
   &__container {
@@ -29,12 +41,18 @@
     background: $white-60;
   }
 
+  .alt__body {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding: 0 1rem 2.5rem 1rem;
+  }
+
   .main__body {
     border-top-left-radius: 2.5rem;
     border-top-right-radius: 2.5rem;
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
-    padding: 5rem 1rem 2.5rem 1rem;
+    padding: 5rem 1rem 5rem 1rem;
   }
 
   .main__container {

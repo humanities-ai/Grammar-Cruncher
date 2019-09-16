@@ -1,0 +1,172 @@
+import React, { Component } from "react";
+import { connect } from "react-redux";
+import { Redirect, withRouter } from "react-router-dom";
+import {
+  getAllAssignments,
+  getAssignment
+} from "../../actions/HTTP-requests/getActions";
+import {
+  resetAssignment,
+  updatePositions
+} from "../../actions/pages/assignmentActions";
+import {
+  updateCourseID,
+  updateSectionID
+} from "../../actions/routes/routeActions";
+import { updateRenderTray } from "../../actions/components/trayActions";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import Directions from "./Directions";
+import ConstructSentence from "./ConstructSentence";
+import PageTemplate from "../../components/PageTemplate";
+
+class Assignment extends Component {
+  state = {
+    assignmentLoaded: false,
+    validAssignment: true,
+    step: 0
+  };
+
+  componentDidMount() {
+    this.props.getAllAssignments().then(() => this.validAssignment());
+  }
+
+  componentWillUnmount() {
+    this.props.resetAssignment();
+    this.props.updateRenderTray(false);
+  }
+
+  validAssignment = () => {
+    const {
+      allAssignments,
+      getAssignment,
+      match,
+      updateCourseID,
+      updateSectionID
+    } = this.props;
+    const valid = allAssignments.some(assignment => {
+      if (assignment.id === match.params.assignmentid) {
+        if (
+          assignment.course.id === match.params.courseid &&
+          assignment.section.id === match.params.sectionid
+        ) {
+          return true;
+        }
+      }
+      return false;
+    });
+
+    if (valid) {
+      updateCourseID(match.params.courseid);
+      updateSectionID(match.params.sectionid);
+      return getAssignment(match.params.assignmentid)
+        .then(() => this.createPositionObj())
+        .then(() => this.setState({ assignmentLoaded: true }));
+    } else {
+      return this.setState({
+        validAssignment: false
+      });
+    }
+  };
+
+  createPositionObj = () => {
+    const { assignment, updatePositions } = this.props;
+    let counter = 0;
+    let arr = [];
+    let obj = {};
+
+    for (let i = 0; i < assignment.position.length; i++) {
+      const desc = assignment.position[i].description;
+      let punc = assignment.position[i].punctuation;
+
+      if (punc !== "none") {
+        punc = punc === "period" ? "." : ",";
+      } else {
+        punc = null;
+      }
+
+      counter++;
+      arr.push({ num: counter, desc, punc });
+      obj[counter] = desc;
+    }
+
+    return updatePositions(obj, arr);
+  };
+
+  renderStep = () => {
+    switch (this.state.step) {
+      case 0:
+        return <Directions />;
+      case 1:
+        return <ConstructSentence />;
+      default:
+        return;
+    }
+  };
+
+  addToStep = () => this.setState({ step: this.state.step + 1 });
+
+  subtractFromStep = () => this.setState({ step: this.state.step - 1 });
+
+  render() {
+    const { assignmentLoaded, step, validAssignment } = this.state;
+    const firstStep = step === 0;
+
+    if (!validAssignment) {
+      return <Redirect to={`/`} />;
+    } else if (!assignmentLoaded) {
+      return (
+        <PageTemplate title="Directions">
+          <div className="loader">Loading...</div>
+        </PageTemplate>
+      );
+    }
+
+    return (
+      <div>
+        {this.renderStep()}
+
+        <hr />
+
+        {firstStep && (
+          <div className="flex flex-end">
+            <button className="primary-btn bold--md" onClick={this.addToStep}>
+              Next
+              <FontAwesomeIcon className="ml-10" icon="arrow-right" />
+            </button>
+          </div>
+        )}
+        {!firstStep && (
+          <button
+            className="secondary-btn bold--md mr-25"
+            onClick={this.subtractFromStep}
+          >
+            <FontAwesomeIcon className="mr-10" icon="arrow-left" />
+            Directions
+          </button>
+        )}
+      </div>
+    );
+  }
+}
+
+const mapStateToProps = state => ({
+  allAssignments: state.get.allAssignments,
+  assignment: state.get.assignment
+});
+
+const mapDispatchToProps = dispatch => ({
+  getAllAssignments: async () => dispatch(getAllAssignments()),
+  getAssignment: async value => dispatch(getAssignment(value)),
+  resetAssignment: () => dispatch(resetAssignment()),
+  updatePositions: (obj, arr) => dispatch(updatePositions(obj, arr)),
+  updateCourseID: value => dispatch(updateCourseID(value)),
+  updateRenderTray: value => dispatch(updateRenderTray(value)),
+  updateSectionID: value => dispatch(updateSectionID(value))
+});
+
+export default withRouter(
+  connect(
+    mapStateToProps,
+    mapDispatchToProps
+  )(Assignment)
+);

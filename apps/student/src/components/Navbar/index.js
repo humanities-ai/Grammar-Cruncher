@@ -40,14 +40,18 @@ class Navbar extends Component {
             Skip to main content
           </a>
           <div className="nav__logo-container">
-            <img
-              className="nav__logo"
-              src={logo}
-              alt="German Grammar Cruncher"
-            />
+            <NavLink to="/">
+              <img
+                className="nav__logo"
+                src={logo}
+                alt="German Grammar Cruncher"
+              />
+            </NavLink>
           </div>
         </div>
-        <div className="bold--md nav__logo-name">Grammar Cruncher</div>
+        <div className="bold--md nav__logo-name">
+          <NavLink to="/">Grammar Cruncher</NavLink>
+        </div>
         <div className="nav__list-container">
           <ul className="nav__list">
             <li className="nav__list-item">
@@ -60,16 +64,15 @@ class Navbar extends Component {
                 Select Course
               </NavLink>
             </li>
-            <li className="nav__list-item">
-              <NavLink
-                activeClassName="bold--md nav-link--selected"
-                className="bold--md nav-link"
-                to="/assignments"
-              >
-                Assignments
-              </NavLink>
-            </li>
           </ul>
+          <a
+            className="primary-btn bold--md mr-25"
+            href="https://form.jotform.com/92344538423155"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Report Bug
+          </a>
         </div>
       </nav>
     );
@@ -106,14 +109,15 @@ class Navbar extends Component {
                   Change Course
                 </NavLink>
               </li>
-              <li className="nav__list-item">
-                <NavLink
-                  activeClassName="bold--md nav-link--selected"
-                  className="bold--md nav-link"
-                  to="/assignments"
+              <li className="center-text">
+                <a
+                  className="primary-btn bold--md mt-15"
+                  href="https://form.jotform.com/92344538423155"
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  Assignments
-                </NavLink>
+                  Report Bug
+                </a>
               </li>
             </ul>
           </div>
@@ -131,7 +135,9 @@ class Navbar extends Component {
 }
 
 const mapStateToProps = state => ({
-  menuState: state.menuBTN.toggleMenu
+  menuState: state.menuBTN.toggleMenu,
+  courseID: state.route.courseID,
+  sectionID: state.route.sectionID
 });
 
 export default connect(mapStateToProps)(Navbar);

@@ -1,11 +1,23 @@
 import { combineReducers } from "redux";
 
+import assignmentReducer from "./pages/assignmentReducer";
+import dictionaryReducer from "./components/dictionaryReducer";
 import getReducer from "./HTTP-requests/getReducer";
-import headerReducer from "./components/headerReducer";
+import MainContainerReducer from "./components/MainContainerReducer";
 import menuBTNReducer from "./components/menuBTNReducer";
+import routeReducer from "./routes/routeReducer";
+import searchFilterReducer from "./components/searchFilterReducer";
+import tabListReducer from "./components/tabListReducer";
+import trayReducer from "./components/trayReducer";
 
 export default combineReducers({
+  assignment: assignmentReducer,
+  dictionary: dictionaryReducer,
   get: getReducer,
-  header: headerReducer,
-  menuBTN: menuBTNReducer
+  mainContainer: MainContainerReducer,
+  menuBTN: menuBTNReducer,
+  route: routeReducer,
+  searchFilter: searchFilterReducer,
+  tabList: tabListReducer,
+  tray: trayReducer
 });

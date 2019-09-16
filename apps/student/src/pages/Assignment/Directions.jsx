@@ -1,0 +1,96 @@
+import React from "react";
+import { connect } from "react-redux";
+import PageTemplate from "../../components/PageTemplate";
+import DataList from "../../components/DataList";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
+const Directions = props => {
+  return (
+    <PageTemplate title="Directions">
+      <h2>Assignment:</h2>
+      <div>{props.assignment.directions}</div>
+      <h2 className="mt-25">Positions:</h2>
+      <DataList list={props.positions} />
+      <article>
+        <h2 className="mt-25">How to use:</h2>
+        <h3>Dragging Words:</h3>
+        <ol>
+          <li>
+            The vocab or passage tab contains words specific to this assignment
+          </li>
+          <li>
+            Each word that has a drag handle next to it ({" "}
+            <FontAwesomeIcon
+              className="dnd__draggable-icon mr-0"
+              icon="grip-vertical"
+            />{" "}
+            ) can be clicked on or dragged
+            <ul>
+              <li>
+                Clicking on the word will show its definition and other
+                information
+              </li>
+              <li>
+                Dragging the word will automatically reveal the sentence tray
+              </li>
+            </ul>
+          </li>
+        </ol>
+        <h3>Sentence Tray:</h3>
+        <ol>
+          <li>
+            The sentence tray is where you construct your sentence and can be
+            toggled by clicking on the show/hide button near the bottom of the
+            screen or by dragging a word
+          </li>
+          <li>
+            After dragging a word into the sentence tray, you can edit it by
+            clicking on the word
+            <ul>
+              <li>
+                Alternatively, you can edit the entire position by clicking on
+                the position number
+              </li>
+            </ul>
+          </li>
+          <li>To delete a word, drag it to the trashcan</li>
+          <li>
+            When finished, click on the clipboard icon ({" "}
+            <FontAwesomeIcon icon="clipboard" /> ) to copy your sentence to the
+            clipboard
+          </li>
+        </ol>
+        <h3>Accessibility Directions:</h3>
+        <ul>
+          <li>
+            When selecting a word, pressing alt + enter will provide more
+            information about that word
+          </li>
+          <li>
+            To drag and drop a word with the keyboard:
+            <ol>
+              <li>
+                First open the tray and select which position to drop into
+              </li>
+              <li>
+                Press the enter key, this will place focus at the top of the
+                assignment
+              </li>
+              <li>
+                Find the word you want to drag and press the enter key, this
+                will copy the word into the position selected
+              </li>
+            </ol>
+          </li>
+        </ul>
+      </article>
+    </PageTemplate>
+  );
+};
+
+const mapStateToProps = state => ({
+  assignment: state.get.assignment,
+  positions: state.assignment.positionsObj
+});
+
+export default connect(mapStateToProps)(Directions);

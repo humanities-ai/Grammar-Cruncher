@@ -1,0 +1,9 @@
+.list {
+  &__container {
+    display: flex;
+  }
+
+  &__inner-container {
+    flex-basis: 50%;
+  }
+}

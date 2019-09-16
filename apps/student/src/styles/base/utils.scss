@@ -179,6 +179,10 @@
   margin: auto !important;
 }
 
+.m-0 {
+  margin: 0;
+}
+
 /* ################# Sizing Classes ################# */
 
 /* Margin Bottom */
@@ -249,6 +253,10 @@
 }
 
 /* Margin Right */
+.mr-0 {
+  margin-right: 0 !important;
+}
+
 .mr-5 {
   margin-right: 0.5rem !important;
 }

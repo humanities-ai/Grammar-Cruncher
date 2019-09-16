@@ -1,6 +1,9 @@
 /* ################# HR ################# */
 hr {
-  border: 0.1rem solid $black-80;
+  border-top: 1px solid $white-30;
+  border-bottom: 1px solid $white-60;
+  margin: 5rem 0 3.3rem 0;
+  width: 100%;
 }
 
 /* ################# DESCRIPTION LIST ################# */
