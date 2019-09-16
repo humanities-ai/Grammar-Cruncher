@@ -26,7 +26,7 @@ class EditAssignment extends Component {
       )[0],
       courseValue: assignment.course.name,
       directions: assignment.directions,
-      endDate: moment.unix(assignment.due / 1000),
+      endDate: assignment.due && moment.unix(assignment.due / 1000),
       gradeTypeSelection: [assignment.grade],
       id: assignment.id,
       moduleObj: assignment.module,
@@ -40,7 +40,7 @@ class EditAssignment extends Component {
       sectionObj: assignment.section,
       sectionValue: assignment.section.name,
       selectedRow: [assignment.vocabid],
-      startDate: moment.unix(assignment.start / 1000),
+      startDate: assignment.start && moment.unix(assignment.start / 1000),
       name: assignment.name,
       publish: assignment.published ? ["on"] : []
     };

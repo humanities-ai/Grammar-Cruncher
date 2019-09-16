@@ -12,6 +12,7 @@ import {
   redirectToConfigList
 } from "../../actions/forms/vocabListActions";
 import { deleteVocabList } from "../../actions/HTTP-requests/deleteActions";
+import { clearFilteredList } from "../../actions/components/searchFilterActions";
 import { sortDataTable } from "../../utils/dataTableUtils";
 import DataTable from "../../components/DataTable";
 import SearchFilter from "../../components/SearchFilter";
@@ -40,6 +41,10 @@ class VocabList extends Component {
   componentDidMount() {
     this.props.getVocabLists();
     this.props.getAllCourses();
+  }
+
+  componentWillUnmount() {
+    this.props.clearFilteredList();
   }
 
   updateMatchedObj = (obj, bool) => {
@@ -144,6 +149,23 @@ class VocabList extends Component {
       return <Redirect to={`/admin/vocablist/config`} />;
     }
 
+    if (!lists) {
+      return (
+        <PageTemplate
+          title="Vocab List Management"
+          pageDesc="Vocabulary List management allows you to create, modify, and delete
+      vocab lists. If modifying a vocab list, config modifies categorical
+      information while edit modifies the vocab list itself."
+          primaryBTN={{
+            path: `${this.props.match.path}/add`,
+            text: "Add Vocab List"
+          }}
+        >
+          <div className="bold--md mt-25">No results found</div>
+        </PageTemplate>
+      );
+    }
+
     return (
       <PageTemplate
         title="Vocab List Management"
@@ -172,11 +194,9 @@ class VocabList extends Component {
         />
 
         {filteredList.length ? (
-          <div className="bold--md mt-25">{`${
-            filteredList.length
-          } results found`}</div>
+          <div className="bold--md mt-25">{`${filteredList.length} results found`}</div>
         ) : (
-          <div className="bold--md mt-25">No results found</div>
+          <div className="loader">Loading...</div>
         )}
 
         <div className="mb-50">
@@ -239,7 +259,8 @@ const mapDispatchToProps = dispatch => ({
   updateList: value => dispatch(updateList(value)),
   updateVocabListRedirect: value => dispatch(updateVocabListRedirect(value)),
   updateGeneralInfoList: value => dispatch(updateGeneralInfoList(value)),
-  redirectToConfigList: value => dispatch(redirectToConfigList(value))
+  redirectToConfigList: value => dispatch(redirectToConfigList(value)),
+  clearFilteredList: () => dispatch(clearFilteredList())
 });
 
 export default withRouter(

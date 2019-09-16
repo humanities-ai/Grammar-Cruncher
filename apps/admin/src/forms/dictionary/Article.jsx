@@ -5,29 +5,25 @@ import {
   articleUpdateCaseSelection,
   articleUpdateDefinitenessSelection,
   articleUpdateGenderSelection,
+  articleUpdateInterrogativeSelection,
   articleUpdateNegativeSelection,
-  articleUpdateNumberSelection
+  articleUpdateNumberSelection,
+  articleUpdatePersonSelection,
+  articleUpdateProximitySelection
 } from "../../actions/forms/dictionaryActions";
 // COMPONENTS
 import RadioInput from "../../components/RadioInput";
 
 class Article extends Component {
-  
   componentDidMount() {
     document.getElementById("articleInfo").focus();
   }
 
   handleNegativeSelection = value => {
-    const {
-      negativeSelection,
-      articleUpdateNegativeSelection
-    } = this.props;
+    const { negativeSelection, articleUpdateNegativeSelection } = this.props;
 
     // If array is empty add value
-    if (
-      !Array.isArray(negativeSelection) ||
-      !negativeSelection.length
-    ) {
+    if (!Array.isArray(negativeSelection) || !negativeSelection.length) {
       return articleUpdateNegativeSelection(value);
     }
 
@@ -41,7 +37,7 @@ class Article extends Component {
         <p id="articleInfo" className="bold--lg mb-50" tabIndex="-1">
           Article Info: Step 2 of 2
         </p>
-        <input 
+        <input
           checked={this.props.negativeSelection.length}
           id="dictionary-form-negative"
           name="negative"
@@ -56,9 +52,7 @@ class Article extends Component {
         </label>
 
         <RadioInput
-          controlChange={value =>
-            this.props.articleUpdateCaseSelection(value)
-          }
+          controlChange={value => this.props.articleUpdateCaseSelection(value)}
           legend="Case:"
           name="case"
           options={this.props.caseOptions}
@@ -98,6 +92,39 @@ class Article extends Component {
           required={true}
           selectedOptions={this.props.definitenessSelection}
         />
+
+        <RadioInput
+          controlChange={value =>
+            this.props.articleUpdateProximitySelection(value)
+          }
+          legend="Proximity:"
+          name="proximity"
+          options={this.props.proximityOptions}
+          required={true}
+          selectedOptions={this.props.proximitySelection}
+        />
+
+        <RadioInput
+          controlChange={value =>
+            this.props.articleUpdateInterrogativeSelection(value)
+          }
+          legend="Interrogative:"
+          name="interrogative"
+          options={this.props.interrogativeOptions}
+          required={true}
+          selectedOptions={this.props.interrogativeSelection}
+        />
+
+        <RadioInput
+          controlChange={value =>
+            this.props.articleUpdatePersonSelection(value)
+          }
+          legend="Person:"
+          name="person"
+          options={this.props.personOptions}
+          required={true}
+          selectedOptions={this.props.personSelection}
+        />
       </React.Fragment>
     );
   }
@@ -109,11 +136,17 @@ const mapStateToProps = state => ({
   definitenessOptions: state.dictionaryForm.article.definitenessOptions,
   definitenessSelection: state.dictionaryForm.article.definitenessSelection,
   genderOptions: state.dictionaryForm.article.genderOptions,
+  interrogativeOptions: state.dictionaryForm.article.interrogativeOptions,
+  interrogativeSelection: state.dictionaryForm.article.interrogativeSelection,
   genderSelection: state.dictionaryForm.article.genderSelection,
   negative: state.dictionaryForm.article.negative,
   negativeSelection: state.dictionaryForm.article.negativeSelection,
   numberOptions: state.dictionaryForm.article.numberOptions,
-  numberSelection: state.dictionaryForm.article.numberSelection
+  numberSelection: state.dictionaryForm.article.numberSelection,
+  personOptions: state.dictionaryForm.article.personOptions,
+  personSelection: state.dictionaryForm.article.personSelection,
+  proximityOptions: state.dictionaryForm.article.proximityOptions,
+  proximitySelection: state.dictionaryForm.article.proximitySelection
 });
 
 const mapDispatchToProps = dispatch => ({
@@ -123,10 +156,16 @@ const mapDispatchToProps = dispatch => ({
     dispatch(articleUpdateDefinitenessSelection(value)),
   articleUpdateGenderSelection: value =>
     dispatch(articleUpdateGenderSelection(value)),
+  articleUpdateInterrogativeSelection: value =>
+    dispatch(articleUpdateInterrogativeSelection(value)),
   articleUpdateNegativeSelection: value =>
     dispatch(articleUpdateNegativeSelection(value)),
   articleUpdateNumberSelection: value =>
-    dispatch(articleUpdateNumberSelection(value))
+    dispatch(articleUpdateNumberSelection(value)),
+  articleUpdatePersonSelection: value =>
+    dispatch(articleUpdatePersonSelection(value)),
+  articleUpdateProximitySelection: value =>
+    dispatch(articleUpdateProximitySelection(value))
 });
 
 export default connect(

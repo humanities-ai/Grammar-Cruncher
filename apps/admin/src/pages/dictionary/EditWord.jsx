@@ -124,15 +124,21 @@ class EditWord extends Component {
       number,
       grammaticalcase,
       definite,
-      negative
+      interrogative,
+      negative,
+      person,
+      proximity
     } = this.props.location.state;
 
     this.props.articleUpdateAllProps({
       gender,
       number,
       grammaticalcase,
+      interrogative,
       definite,
-      negative
+      negative,
+      person,
+      proximity
     });
   };
 

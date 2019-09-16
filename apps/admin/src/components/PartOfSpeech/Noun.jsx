@@ -31,50 +31,81 @@ const Noun = props => {
   return (
     <section className="card block shadow--small mt-25">
       <h3 className="bold--lg">{`${props.index + 1}.`}</h3>
-      <div className="pos__container mt-25">
-        <div className="pos__container-item--grow mr-25 mb-50">
-          <h4 className="bold--md">Definition:</h4>
-          <p>{props.definition}</p>
-          {!noLinks && (
-            <React.Fragment>
-              <h4 className="bold--md mt-25">Definition Link(s):</h4>
-              <ul className="mt-5">
-                {props.link.map((item, index) => (
-                  <li key={uuid() + index}>
-                    <a
-                      className="link-btn--light"
-                      href={urlValidator(item.url)}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      {item.text}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </React.Fragment>
-          )}
-          <h4 className="bold--md mt-25">Gender:</h4>
-          {props.gender}
-          <h4 className="bold--md mt-25">Weak noun:</h4>
-          {Number(props.weak) === 0 ? "No" : "Yes"}
-        </div>
-        <div className="pos__container-item--grow">
-          <div className="pos__container">
-            {!isEmpty(props.singular) && (
-              <div className="mb-50 pos__mr-25">
-                <h4 className="bold--md mb-5">Case Singular:</h4>
-                <DataList lang="de" list={props.singular} />
-              </div>
+      <div className="mt-25">
+        <table className="datalist mb-50">
+          <tbody>
+            <tr>
+              <th
+                className="datalist__header bold--md pl-25 datalist__header--first"
+                scope="row"
+              >
+                Definition:
+              </th>
+              <td className="datalist__item pl-25 pr-25 datalist__item--first">
+                {props.definition}
+              </td>
+            </tr>
+
+            {!noLinks && (
+              <tr>
+                <th
+                  className="datalist__header bold--md pl-25 pr-25"
+                  scope="row"
+                >
+                  Definition Link(s):
+                </th>
+                <td className="datalist__item pl-25 pr-25">
+                  <ul className="mt-5">
+                    {props.link.map((item, index) => (
+                      <li key={uuid() + index}>
+                        <a
+                          className="link-btn--light"
+                          href={urlValidator(item.url)}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          {item.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </td>
+              </tr>
             )}
-            {!isEmpty(props.plural) && (
-              <div className="mb-50">
-                <h4 className="bold--md mb-5">Case Plural:</h4>
-                <DataList lang="de" list={props.plural} />
-              </div>
-            )}
+
+            <tr>
+              <th className="datalist__header bold--md pl-25 pr-25" scope="row">
+                Gender:
+              </th>
+              <td className="datalist__item pl-25 pr-25">{props.gender}</td>
+            </tr>
+
+            <tr>
+              <th
+                className="datalist__header bold--md pl-25 pr-25 datalist__header--last"
+                scope="row"
+              >
+                Weak noun:
+              </th>
+              <td className="datalist__item pl-25 pr-25 datalist__item--last">
+                {Number(props.weak) === 0 ? "No" : "Yes"}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {!isEmpty(props.singular) && (
+          <div className="mb-50">
+            <h4 className="bold--lg mb-5">Case Singular:</h4>
+            <DataList lang="de" list={props.singular} type="drag" />
           </div>
-        </div>
+        )}
+        {!isEmpty(props.plural) && (
+          <div className="mb-50">
+            <h4 className="bold--lg mb-5">Case Plural:</h4>
+            <DataList lang="de" list={props.plural} type="drag" />
+          </div>
+        )}
       </div>
       {props.controlAddWord && (
         <div className="mt-50 pos__container--right">

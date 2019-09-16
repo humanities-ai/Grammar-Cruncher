@@ -68,28 +68,28 @@ input[type="radio"]:checked + .selectable-btn {
   }
 }
 
-@media (max-width: $tablet) {
-  .radio-label::before {
-    height: 3.2rem;
-    width: 3.2rem;
-    vertical-align: middle;
-  }
+// @media (max-width: $tablet) {
+//   .radio-label::before {
+//     height: 3.2rem;
+//     width: 3.2rem;
+//     vertical-align: middle;
+//   }
 
-  .selectable-btn::before {
-    vertical-align: sub;
-  }
-}
+//   .selectable-btn::before {
+//     vertical-align: sub;
+//   }
+// }
 
-@media (max-width: $mobile) {
-  .radio-label {
-    display: block;
-  }
+// @media (max-width: $mobile) {
+//   .radio-label {
+//     display: block;
+//   }
 
-  .selectable-btn {
-    display: inline-block;
-  }
+//   .selectable-btn {
+//     display: inline-block;
+//   }
 
-  .selectable-btn::before {
-    vertical-align: -0.5rem;
-  }
-}
+//   .selectable-btn::before {
+//     vertical-align: -0.5rem;
+//   }
+// }

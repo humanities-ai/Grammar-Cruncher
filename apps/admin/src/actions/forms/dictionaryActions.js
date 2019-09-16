@@ -7,8 +7,11 @@ const {
   ARTICLE_UPDATE_CASE_SELECTION,
   ARTICLE_UPDATE_DEFINITENESS_SELECTION,
   ARTICLE_UPDATE_GENDER_SELECTION,
+  ARTICLE_UPDATE_INTERROGATIVE_SELECTION,
   ARTICLE_UPDATE_NEGATIVE_SELECTION,
   ARTICLE_UPDATE_NUMBER_SELECTION,
+  ARTICLE_UPDATE_PERSON_SELECTION,
+  ARTICLE_UPDATE_PROXIMITY_SELECTION,
   // modifier action types
   MODIFIER_UPDATE_ALL_PROPS,
   MODIFIER_UPDATE_TYPE_SELECTION,
@@ -92,6 +95,11 @@ export const articleUpdateGenderSelection = payload => ({
   payload
 });
 
+export const articleUpdateInterrogativeSelection = payload => ({
+  type: ARTICLE_UPDATE_INTERROGATIVE_SELECTION,
+  payload
+});
+
 export const articleUpdateNegativeSelection = payload => ({
   type: ARTICLE_UPDATE_NEGATIVE_SELECTION,
   payload
@@ -99,6 +107,16 @@ export const articleUpdateNegativeSelection = payload => ({
 
 export const articleUpdateNumberSelection = payload => ({
   type: ARTICLE_UPDATE_NUMBER_SELECTION,
+  payload
+});
+
+export const articleUpdatePersonSelection = payload => ({
+  type: ARTICLE_UPDATE_PERSON_SELECTION,
+  payload
+});
+
+export const articleUpdateProximitySelection = payload => ({
+  type: ARTICLE_UPDATE_PROXIMITY_SELECTION,
   payload
 });
 

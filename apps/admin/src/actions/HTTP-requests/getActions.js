@@ -94,10 +94,12 @@ export const getSpecificWord = payload => {
   const request = axios.get(`${API_HOST_URL}`);
 
   return dispatch => {
-    request.then(({ data }) => {
+    request.then(data => {
+      console.log(data);
+      console.log(JSON.parse(data.request.response));
       dispatch({
         type: GET_SPECIFIC_WORD,
-        payload: data
+        payload: data.data
       });
     });
   };

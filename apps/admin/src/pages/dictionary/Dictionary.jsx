@@ -3,6 +3,7 @@ import { connect } from "react-redux";
 import { Link, Redirect, withRouter } from "react-router-dom";
 import { resetSearchFilter } from "../../actions/components/searchFilterActions";
 import { getAllWords } from "../../actions/HTTP-requests/getActions";
+import { clearFilteredList } from "../../actions/components/searchFilterActions";
 import uuid from "uuid";
 import PageTemplate from "../../components/PageTemplate";
 import SearchFilter from "../../components/SearchFilter";
@@ -20,6 +21,10 @@ class Dictionary extends Component {
 
   componentDidMount() {
     this.props.getAllWords();
+  }
+
+  componentWillUnmount() {
+    this.props.clearFilteredList();
   }
 
   handleReset = () => this.props.resetSearchFilter();
@@ -60,6 +65,23 @@ class Dictionary extends Component {
       );
     }
 
+    if (!words) {
+      return (
+        <PageTemplate
+          title="Dictionary Management"
+          pageDesc="The dictionary allows you to create new words, modify existing
+        words, and delete words. To delete or modify an existing word,
+        search for and click on the word you want to manage."
+          primaryBTN={{
+            path: `${match.path}/add`,
+            text: "Add Word"
+          }}
+        >
+          <div className="bold--md mt-25">No results found</div>
+        </PageTemplate>
+      );
+    }
+
     return (
       <PageTemplate
         title="Dictionary Management"
@@ -87,10 +109,12 @@ class Dictionary extends Component {
         />
 
         <div className="mt-25 bold--md">
-          {`
-            ${filteredList.length} 
-            ${filteredList.length === 1 ? "Result found" : "Results found"}
-          `}
+          {filteredList.length ? (
+            `            ${filteredList.length} 
+            ${filteredList.length === 1 ? "Result found" : "Results found"}`
+          ) : (
+            <div className="loader">Loading...</div>
+          )}
         </div>
         <div className="wordlist__container">
           {this.state.pageOfItems.map((word, index) => (
@@ -127,7 +151,8 @@ const mapStateToProps = state => ({
 
 const mapDispatchToProps = dispatch => ({
   getAllWords: () => dispatch(getAllWords()),
-  resetSearchFilter: () => dispatch(resetSearchFilter())
+  resetSearchFilter: () => dispatch(resetSearchFilter()),
+  clearFilteredList: () => dispatch(clearFilteredList())
 });
 
 export default withRouter(

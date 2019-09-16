@@ -40,8 +40,12 @@ export const submitWord = word => {
         grammaticalcase: word.posInfo.caseSelection[0].toLowerCase(),
         number: word.posInfo.numberSelection[0].toLowerCase(),
         gender: word.posInfo.genderSelection[0].toLowerCase(),
+        interrogative:
+          word.posInfo.interrogativeSelection[0] === "False" ? 0 : 1,
         definite: word.posInfo.definitenessSelection[0] !== "Definite" ? 0 : 1,
-        negative: !word.posInfo.negativeSelection.length ? 0 : 1
+        negative: !word.posInfo.negativeSelection.length ? 0 : 1,
+        person: word.posInfo.personSelection[0].toLowerCase(),
+        proximity: word.posInfo.proximitySelection[0].toLowerCase()
       };
       break;
     case "Modifier":

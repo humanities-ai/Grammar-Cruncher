@@ -6,237 +6,160 @@ import { urlValidator } from "../../utils/httpUtils";
 import DataList from "../DataList";
 import PropTypes from "prop-types";
 
-class Verb extends Component {
-  state = {
-    tenseToggle: "present"
-  };
+const Verb = props => {
+  const noLinks = props.link
+    .map(item => {
+      if (item.text === "" && item.url === "") return false;
+      return undefined;
+    })
+    .includes(false);
 
-  render() {
-    const noLinks = this.props.link
-      .map(item => {
-        if (item.text === "" && item.url === "") return false;
-        return undefined;
-      })
-      .includes(false);
+  return (
+    <section className="card block shadow--small mt-25">
+      <h3 className="bold--lg">{`${props.index + 1}.`}</h3>
 
-    const mobile = window.matchMedia("(max-width: 450px)").matches;
+      <div className="mt-25">
+        <table className="datalist mb-50">
+          <tbody>
+            <tr>
+              <th
+                className="datalist__header bold--md pl-25 datalist__header--first"
+                scope="row"
+              >
+                Definition:
+              </th>
+              <td className="datalist__item pl-25 pr-25 datalist__item--first">
+                {props.definition}
+              </td>
+            </tr>
 
-    const mobileTenseButtons = mobile && (
-      <div className="mb-25">
-        <button
-          aria-pressed={this.state.tenseToggle === "present"}
-          className={
-            this.state.tenseToggle === "present"
-              ? "secondary-btn--selected mr-15 mt-15 bold--md"
-              : "secondary-btn mr-15 mt-15 bold--md"
-          }
-          onClick={() => this.setState({ tenseToggle: "present" })}
-        >
-          Present
-        </button>
-        <button
-          aria-pressed={this.state.tenseToggle === "past"}
-          className={
-            this.state.tenseToggle === "past"
-              ? "secondary-btn--selected mr-15 mt-15 bold--md"
-              : "secondary-btn mr-15 mt-15 bold--md"
-          }
-          onClick={() => this.setState({ tenseToggle: "past" })}
-        >
-          Past
-        </button>
-        <button
-          aria-pressed={this.state.tenseToggle === "perfect"}
-          className={
-            this.state.tenseToggle === "perfect"
-              ? "secondary-btn--selected mt-15 bold--md"
-              : "secondary-btn mt-15 bold--md"
-          }
-          onClick={() => this.setState({ tenseToggle: "perfect" })}
-        >
-          Perfect
-        </button>
-      </div>
-    );
-
-    const regTenseButtons = !mobile && (
-      <div className="mb-25">
-        <button
-          aria-pressed={this.state.tenseToggle === "present"}
-          className={
-            this.state.tenseToggle === "present"
-              ? "group-btn__left--selected bold--md"
-              : "group-btn__left bold--md"
-          }
-          onClick={() => this.setState({ tenseToggle: "present" })}
-        >
-          Present
-        </button>
-        <button
-          aria-pressed={this.state.tenseToggle === "past"}
-          className={
-            this.state.tenseToggle === "past"
-              ? "group-btn__mid--selected bold--md"
-              : "group-btn__mid bold--md"
-          }
-          onClick={() => this.setState({ tenseToggle: "past" })}
-        >
-          Past
-        </button>
-        <button
-          aria-pressed={this.state.tenseToggle === "perfect"}
-          className={
-            this.state.tenseToggle === "perfect"
-              ? "group-btn__right--selected bold--md"
-              : "group-btn__right bold--md"
-          }
-          onClick={() => this.setState({ tenseToggle: "perfect" })}
-        >
-          Perfect
-        </button>
-      </div>
-    );
-
-    return (
-      <section className="card block shadow--small mt-25">
-        <h3 className="bold--lg">{`${this.props.index + 1}.`}</h3>
-        <div className="pos__container mt-25">
-          <div className="pos__container-item--grow mr-25 mb-50">
-            <h4 className="bold--md">Definition:</h4>
-            <p>{this.props.definition}</p>
             {!noLinks && (
-              <React.Fragment>
-                <h4 className="bold--md mt-25">Definition Link(s):</h4>
-                <ul className="mt-5">
-                  {this.props.link.map((item, index) => (
-                    <li key={uuid() + index}>
-                      <a
-                        className="link-btn--light"
-                        href={urlValidator(item.url)}
-                        rel="noopener noreferrer"
-                        target="_blank"
-                      >
-                        {item.text}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </React.Fragment>
-            )}
-            <h4 className="bold--md">Auxiliary verb:</h4>
-            <p>{Number(this.props.auxiliary) === 0 ? "No" : "Yes"}</p>
-          </div>
-          <div className="pos__container-item--grow">
-            <h4 className="bold--md mb-5">Tense:</h4>
-            {mobileTenseButtons}
-            {regTenseButtons}
-            {this.state.tenseToggle === "present" && (
-              <div className="pos__container">
-                <div className="pos__container-item--grow pos__mr-25">
-                  <h5 className="bold--sm mt-25">Singular:</h5>
-                  <DataList lang="de" list={this.props.present.singular} />
-                </div>
-                <div className="pos__container-item--grow">
-                  <h5 className="bold--sm mt-25">Plural:</h5>
-                  <DataList lang="de" list={this.props.present.plural} />
-                </div>
-              </div>
+              <tr>
+                <th
+                  className="datalist__header bold--md pl-25 pr-25"
+                  scope="row"
+                >
+                  Definition Link(s):
+                </th>
+                <td className="datalist__item pl-25 pr-25">
+                  <ul className="mt-5">
+                    {props.link.map((item, index) => (
+                      <li key={uuid() + index}>
+                        <a
+                          className="link-btn--light"
+                          href={urlValidator(item.url)}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          {item.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </td>
+              </tr>
             )}
 
-            {this.state.tenseToggle === "past" && (
-              <div className="pos__container">
-                <div className="pos__container-item--grow pos__mr-25">
-                  <h5 className="bold--sm mt-25">Singular:</h5>
-                  <DataList
-                    lang="de"
-                    list={this.props["simple past"].singular}
-                  />
-                </div>
-                <div className="pos__container-item--grow">
-                  <h5 className="bold--sm mt-25">Plural:</h5>
-                  <DataList lang="de" list={this.props["simple past"].plural} />
-                </div>
-              </div>
-            )}
+            <tr>
+              <th
+                className="datalist__header bold--md pl-25 pr-25 datalist__header--last"
+                scope="row"
+              >
+                Auxiliary verb:
+              </th>
+              <td className="datalist__item pl-25 pr-25 datalist__item--last">
+                {Number(props.auxiliary) === 0 ? "No" : "Yes"}
+              </td>
+            </tr>
+          </tbody>
+        </table>
 
-            {this.state.tenseToggle === "perfect" && (
-              <div className="mt-50">
-                <DataList
-                  lang="de"
-                  list={{
-                    participle: this.props.perfect.spelling,
-                    helper: this.props.helper
-                  }}
-                />
-              </div>
-            )}
-          </div>
+        <div className="mb-50">
+          <h4 className="bold--lg mb-5">Present Tense:</h4>
+          <h5>Singular</h5>
+          <DataList lang="de" list={props.present.singular} type="drag" />
+          <h5 className="mt-25">Plural</h5>
+          <DataList lang="de" list={props.present.plural} type="drag" />
         </div>
-        {this.props.controlAddWord && (
-          <div className="mt-50 pos__container--right">
-            <button
-              disabled={this.props.disabledAddWordBTN}
-              className={`
+
+        <div className="mb-50">
+          <h4 className="bold--lg mb-5">Past Tense:</h4>
+          <h5>Singular</h5>
+          <DataList
+            lang="de"
+            list={props["simple past"].singular}
+            type="drag"
+          />
+          <h5 className="mt-25">Plural</h5>
+          <DataList lang="de" list={props["simple past"].plural} type="drag" />
+        </div>
+
+        <div className="mb-50">
+          <h4 className="bold--lg mb-5">Perfect Tense:</h4>
+          <DataList
+            lang="de"
+            list={{
+              participle: props.perfect.spelling,
+              helper: props.helper
+            }}
+            type="drag"
+          />
+        </div>
+      </div>
+      {props.controlAddWord && (
+        <div className="mt-50 pos__container--right">
+          <button
+            disabled={props.disabledAddWordBTN}
+            className={`
                 ${
-                  this.props.disabledAddWordBTN
+                  props.disabledAddWordBTN
                     ? "disabled-btn"
                     : "primary-btn bold--md"
                 }
               `}
-              onClick={() =>
-                this.props.controlAddWord(
-                  "verb",
-                  this.props.id,
-                  this.props.spelling
-                )
+            onClick={() =>
+              props.controlAddWord("verb", props.id, props.spelling)
+            }
+          >
+            Add Word
+          </button>
+        </div>
+      )}
+      {props.controlDeletion && (
+        <div className="mt-50 pos__container--right">
+          <Link
+            className="secondary-btn bold--md pos__btn mr-25"
+            to={{
+              pathname: `/admin/dictionary/edit/${encodeURIComponent(
+                props.spelling
+              )}`,
+              state: {
+                id: props.id,
+                spelling: props.spelling,
+                definition: props.definition,
+                pos: "Verb",
+                links: !noLinks && props.link,
+                auxiliary: Number(props.auxiliary),
+                present: props.present,
+                simplePast: props["simple past"],
+                perfectSpelling: props.perfect.spelling,
+                helper: props.helper
               }
-            >
-              Add Word
-            </button>
-          </div>
-        )}
-        {this.props.controlDeletion && (
-          <div className="mt-50 pos__container--right">
-            <Link
-              className="secondary-btn bold--md pos__btn mr-25"
-              to={{
-                pathname: `/admin/dictionary/edit/${encodeURIComponent(
-                  this.props.spelling
-                )}`,
-                state: {
-                  id: this.props.id,
-                  spelling: this.props.spelling,
-                  definition: this.props.definition,
-                  pos: "Verb",
-                  links: !noLinks && this.props.link,
-                  auxiliary: Number(this.props.auxiliary),
-                  present: this.props.present,
-                  simplePast: this.props["simple past"],
-                  perfectSpelling: this.props.perfect.spelling,
-                  helper: this.props.helper
-                }
-              }}
-            >
-              Edit
-            </Link>
-            <button
-              className="negative-btn--high-contrast bold--md pos__btn"
-              onClick={() =>
-                this.props.controlDeletion(
-                  "verb",
-                  this.props.id,
-                  this.props.index
-                )
-              }
-            >
-              Delete
-            </button>
-          </div>
-        )}
-      </section>
-    );
-  }
-}
+            }}
+          >
+            Edit
+          </Link>
+          <button
+            className="negative-btn--high-contrast bold--md pos__btn"
+            onClick={() => props.controlDeletion("verb", props.id, props.index)}
+          >
+            Delete
+          </button>
+        </div>
+      )}
+    </section>
+  );
+};
 
 Verb.propTypes = {
   controlDeletion: PropTypes.func,

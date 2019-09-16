@@ -182,12 +182,8 @@ export default function(state = initialState, action) {
       return {
         ...state,
         positions: state.positions.map(item => {
-          if (item.selectedOption === "none") {
-            item.label = counter;
-            counter++;
-          } else {
-            item.label = item.selectedOption;
-          }
+          item.label = counter;
+          counter++;
 
           return item;
         })

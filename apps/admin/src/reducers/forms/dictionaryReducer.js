@@ -7,8 +7,11 @@ const {
   ARTICLE_UPDATE_CASE_SELECTION,
   ARTICLE_UPDATE_DEFINITENESS_SELECTION,
   ARTICLE_UPDATE_GENDER_SELECTION,
+  ARTICLE_UPDATE_INTERROGATIVE_SELECTION,
   ARTICLE_UPDATE_NEGATIVE_SELECTION,
   ARTICLE_UPDATE_NUMBER_SELECTION,
+  ARTICLE_UPDATE_PERSON_SELECTION,
+  ARTICLE_UPDATE_PROXIMITY_SELECTION,
   // modifier action types
   MODIFIER_UPDATE_ALL_PROPS,
   MODIFIER_UPDATE_TYPE_SELECTION,
@@ -70,10 +73,16 @@ const initialState = {
     numberSelection: [],
     genderOptions: ["Feminine", "Masculine", "Neuter"],
     genderSelection: [],
+    interrogativeOptions: ["True", "False"],
+    interrogativeSelection: [],
     definitenessOptions: ["Definite", "Indefinite"],
     definitenessSelection: [],
     negative: ["Is negative"],
-    negativeSelection: []
+    negativeSelection: [],
+    personOptions: ["1st", "2nd", "3rd", "None"],
+    personSelection: [],
+    proximityOptions: ["Near", "Far", "None"],
+    proximitySelection: []
   },
   modifier: {
     typeOptions: ["Time", "Manner", "Space"],
@@ -174,8 +183,11 @@ export default function(state = initialState, action) {
           caseSelection: [],
           numberSelection: [],
           genderSelection: [],
+          interrogativeSelection: [],
           definitenessSelection: [],
-          negativeSelection: []
+          negativeSelection: [],
+          personSelection: [],
+          proximitySelection: []
         },
         modifier: {
           ...state.modifier,
@@ -275,10 +287,13 @@ export default function(state = initialState, action) {
           caseSelection: [action.payload.grammaticalcase],
           numberSelection: [action.payload.number],
           genderSelection: [action.payload.gender],
+          interrogativeSelection: [action.payload.interrogative],
           definitenessSelection:
             action.payload.definite === 0 ? ["Indefinite"] : ["Definite"],
           negativeSelection:
-            action.payload.negative === 0 ? [] : state.article.negative
+            action.payload.negative === 0 ? [] : state.article.negative,
+          personSelection: [action.payload.person],
+          proximitySelection: [action.payload.proximity]
         }
       };
     case ARTICLE_UPDATE_CASE_SELECTION:
@@ -305,6 +320,14 @@ export default function(state = initialState, action) {
           genderSelection: [action.payload]
         }
       };
+    case ARTICLE_UPDATE_INTERROGATIVE_SELECTION:
+      return {
+        ...state,
+        article: {
+          ...state.article,
+          interrogativeSelection: [action.payload]
+        }
+      };
     case ARTICLE_UPDATE_NEGATIVE_SELECTION:
       return {
         ...state,
@@ -319,6 +342,22 @@ export default function(state = initialState, action) {
         article: {
           ...state.article,
           numberSelection: [action.payload]
+        }
+      };
+    case ARTICLE_UPDATE_PERSON_SELECTION:
+      return {
+        ...state,
+        article: {
+          ...state.article,
+          personSelection: [action.payload]
+        }
+      };
+    case ARTICLE_UPDATE_PROXIMITY_SELECTION:
+      return {
+        ...state,
+        article: {
+          ...state.article,
+          proximitySelection: [action.payload]
         }
       };
 

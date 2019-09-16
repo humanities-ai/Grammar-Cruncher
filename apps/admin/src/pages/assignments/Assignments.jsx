@@ -8,6 +8,7 @@ import {
 } from "../../actions/HTTP-requests/getActions";
 import { deleteAssignment } from "../../actions/HTTP-requests/deleteActions";
 import { assignmentFormRedirect } from "../../actions/forms/assignmentsActions";
+import { clearFilteredList } from "../../actions/components/searchFilterActions";
 import { Redirect, withRouter } from "react-router-dom";
 import moment from "moment";
 import { sortDataTable } from "../../utils/dataTableUtils";
@@ -36,12 +37,15 @@ class Assignments extends Component {
   };
 
   async componentDidMount() {
-    const { getAllAssignments, getVocabLists, getAllCourses } = this.props;
+    const { getAllAssignments, getAllCourses } = this.props;
 
     await getAllCourses();
-    await getVocabLists();
 
     return getAllAssignments();
+  }
+
+  componentWillUnmount() {
+    this.props.clearFilteredList();
   }
 
   updateMatchedObj = (obj, bool) => {
@@ -107,6 +111,21 @@ class Assignments extends Component {
       return <Redirect to={`/admin/assignments/edit`} />;
     }
 
+    if (!this.props.assignments) {
+      return (
+        <PageTemplate
+          title="Assignment Management"
+          pageDesc="Assignment management allows you to create, modify, and delete assignments."
+          primaryBTN={{
+            path: `${this.props.match.path}/add`,
+            text: "Add Assignment"
+          }}
+        >
+          <div className="bold--lg">No results found</div>
+        </PageTemplate>
+      );
+    }
+
     return (
       <PageTemplate
         title="Assignment Management"
@@ -144,7 +163,7 @@ class Assignments extends Component {
 
         <div className="mt-25 mb-50">
           {!this.props.filteredList.length ? (
-            <div className="bold--lg">No results found</div>
+            <div className="loader">Loading...</div>
           ) : (
             <DataTable
               controlDeleteRow={this.handleDeleteRow}
@@ -205,8 +224,8 @@ const mapDispatchToProps = dispatch => ({
   deleteAssignment: value => dispatch(deleteAssignment(value)),
   getAllAssignments: async () => dispatch(getAllAssignments()),
   getAssignment: value => dispatch(getAssignment(value)),
-  getVocabLists: async () => dispatch(getVocabLists()),
-  getAllCourses: async () => dispatch(getAllCourses())
+  getAllCourses: async () => dispatch(getAllCourses()),
+  clearFilteredList: () => dispatch(clearFilteredList())
 });
 
 export default withRouter(

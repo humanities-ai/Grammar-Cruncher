@@ -19,39 +19,75 @@ const Preposition = props => {
   return (
     <section className="card block shadow--small mt-25">
       <h3 className="bold--lg">{`${props.index + 1}.`}</h3>
-      <div className="pos__container mt-25">
-        <div className="pos__container-item--grow mr-25 mb-50">
-          <h4 className="bold--md">Definition:</h4>
-          <p>{props.definition}</p>
-          {!noLinks && (
-            <React.Fragment>
-              <h4 className="bold--md mt-25">Definition Link(s):</h4>
-              <ul className="mt-5">
-                {props.link.map((item, index) => (
-                  <li key={uuid() + index}>
-                    <a
-                      className="link-btn--light"
-                      href={urlValidator(item.url)}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      {item.text}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </React.Fragment>
-          )}
-        </div>
-        <div className="pos__container-item--grow">
-          <DataList
-            list={
-              props.grammaticalcase === "Two Way"
-                ? { type: "Dative and Accusative" }
-                : { type: props.grammaticalcase }
-            }
-          />
-        </div>
+      <div className="mt-25">
+        <table className="datalist mb-50">
+          <tbody>
+            <tr>
+              <th
+                className={`
+                  datalist__header bold--md pl-25 datalist__header--first
+                `}
+                scope="row"
+              >
+                Definition:
+              </th>
+              <td
+                className={`
+                datalist__item pl-25 pr-25 datalist__item--first
+              `}
+              >
+                {props.definition}
+              </td>
+            </tr>
+
+            {!noLinks && (
+              <tr>
+                <th
+                  className="datalist__header bold--md pl-25 pr-25"
+                  scope="row"
+                >
+                  Definition Link(s):
+                </th>
+                <td className="datalist__item pl-25 pr-25">
+                  <ul className="mt-5">
+                    {props.link.map((item, index) => (
+                      <li key={uuid() + index}>
+                        <a
+                          className="link-btn--light"
+                          href={urlValidator(item.url)}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          {item.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </td>
+              </tr>
+            )}
+
+            <tr>
+              <th
+                className={`
+                  datalist__header bold--md pl-25 datalist__header--last
+                `}
+                scope="row"
+              >
+                Type:
+              </th>
+              <td
+                className={`
+                datalist__item pl-25 pr-25 datalist__item--last
+              `}
+              >
+                {props.grammaticalcase === "Two Way"
+                  ? "Dative and Accusative"
+                  : props.grammaticalcase}
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
       {props.controlAddWord && (
         <div className="mt-50 pos__container--right">

@@ -24,54 +24,45 @@ const PositionCard = props => {
   return (
     <article className="card shadow--small block mb-50">
       <div className="flex space-between mb-50">
-        <h3 className="bold--lg">
-          {props.selectedOption.includes("none")
-            ? `position ${props.label}`
-            : `${props.label}`}
-        </h3>
-        {props.itemIndex !== 0 && (
-          <div>
-            {props.itemIndex !== 1 && (
-              <button className="secondary-btn mr-15" onClick={handleUpBTN}>
-                <FontAwesomeIcon icon="arrow-up" />
-              </button>
-            )}
-            {!props.lastIndex && (
-              <button className="secondary-btn" onClick={handleDownBTN}>
-                <FontAwesomeIcon icon="arrow-down" />
-              </button>
-            )}
-          </div>
-        )}
+        <h3 className="bold--lg">position {props.label}</h3>
+
+        <div>
+          {props.itemIndex !== 0 && (
+            <button className="secondary-btn mr-15" onClick={handleUpBTN}>
+              <FontAwesomeIcon icon="arrow-up" />
+            </button>
+          )}
+          {!props.lastIndex && (
+            <button className="secondary-btn" onClick={handleDownBTN}>
+              <FontAwesomeIcon icon="arrow-down" />
+            </button>
+          )}
+        </div>
       </div>
 
-      {props.itemIndex !== 0 && (
-        <RadioInput
-          altFieldset={true}
-          controlChange={props.controlSelectedOption}
-          legend="Punctuation:"
-          name={uuid()}
-          options={["comma", "period", "none"]}
-          required={true}
-          selectedOptions={props.selectedOption}
-        />
-      )}
+      <RadioInput
+        altFieldset={true}
+        controlChange={props.controlSelectedOption}
+        legend="Punctuation:"
+        name={uuid()}
+        options={["comma", "period", "none"]}
+        required={true}
+        selectedOptions={props.selectedOption}
+      />
 
-      {props.selectedOption.includes("none") && (
-        <div className="mb-50">
-          <Textarea
-            content={props.textareaContent}
-            controlChange={event =>
-              props.controlTextareaChange(event.target.value)
-            }
-            label="Help Text:"
-            name={uuid()}
-            required={true}
-            resize={false}
-            rows={5}
-          />
-        </div>
-      )}
+      <div className="mb-50">
+        <Textarea
+          content={props.textareaContent}
+          controlChange={event =>
+            props.controlTextareaChange(event.target.value)
+          }
+          label="Help Text:"
+          name={uuid()}
+          required={true}
+          resize={false}
+          rows={5}
+        />
+      </div>
 
       {props.itemIndex !== 0 && (
         <div className="flex flex-end">

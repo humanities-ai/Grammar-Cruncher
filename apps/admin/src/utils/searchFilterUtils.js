@@ -40,6 +40,8 @@ export const classFilter = (
           result = isEmpty(moduleSearchObj)
             ? true
             : moduleSearchObj.id === item.module[i].id;
+
+          if (result === true) break;
         }
       }
 

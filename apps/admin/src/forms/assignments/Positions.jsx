@@ -35,7 +35,7 @@ class Positions extends Component {
 
   handleUpBTN = index => {
     if (index === 1) {
-      return null;
+      //return null;
     }
     const newArr = this.props.positions;
     const item = newArr.splice(index, 1)[0];
