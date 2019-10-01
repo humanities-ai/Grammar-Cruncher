@@ -311,14 +311,10 @@ class DropContainer extends Component {
 
     return (
       <React.Fragment>
+        <hr className="position__hr" />
         <div className="position__container--header">
-          <div>
-            {this.props.desc && (
-              <p className="position__desc reg--sm">
-                <FontAwesomeIcon className="mr-5" icon="info-circle" />
-                {this.props.desc}
-              </p>
-            )}
+          <div className="bold--lg position__label">
+            {`Position ${this.props.num}`}
           </div>
           <div>
             <button
@@ -338,9 +334,6 @@ class DropContainer extends Component {
           </div>
         </div>
         <div className="position__container">
-          <div className="position__container--num bold--lg">
-            {this.props.num}
-          </div>
 
           <div className="position__container--drop">
             <div className="dnd__drop-container" data-id={gridID}>
@@ -360,10 +353,10 @@ class DropContainer extends Component {
                     </div>
                   </article>
                 ) : (
-                  <article className="dnd__item" data-type="position">
-                    <div className="dnd__item-content" />
-                  </article>
-                )}
+                    <article className="dnd__item" data-type="position">
+                      <div className="dnd__item-content" />
+                    </article>
+                  )}
               </section>
               {this.state.modalIsOpen && (
                 <EditModal

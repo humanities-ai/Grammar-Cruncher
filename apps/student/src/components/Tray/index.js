@@ -120,10 +120,10 @@ class Tray extends Component {
         >
           <FontAwesomeIcon
             className="tray__toggle-icon"
-            icon={this.props.toggle ? "chevron-down" : "chevron-up"}
+            icon={this.props.toggle ? "chevron-up" : "chevron-down"}
             size="1x"
           />
-          {this.props.toggle ? "Hide sentence" : "Show sentence"}
+          {this.props.toggle ? "Language Set" : "Your Positions"}
         </button>
 
         <article
@@ -159,8 +159,8 @@ class Tray extends Component {
                   {this.state.copyBTNClicked ? (
                     <FontAwesomeIcon icon="check" />
                   ) : (
-                    <FontAwesomeIcon icon="clipboard" />
-                  )}
+                      <FontAwesomeIcon icon="clipboard" />
+                    )}
                 </button>
               </div>
 

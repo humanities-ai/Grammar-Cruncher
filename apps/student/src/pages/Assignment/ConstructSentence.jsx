@@ -26,21 +26,21 @@ class ConstructSentence extends Component {
     const { assignment, bottomGrid } = this.props;
 
     return (
-      <PageTemplate title="Construct Sentence">
+      <PageTemplate title="Language Set">
         {bottomGrid ? (
           <AssignmentTabs tabHeaders={[assignmentType, "Dictionary"]}>
             <React.Fragment>
               {assignmentType === "Vocab" ? (
                 <VocabList bottomGrid={bottomGrid} />
               ) : (
-                <Passage bottomGrid={bottomGrid} list={assignment.passage} />
-              )}
+                  <Passage bottomGrid={bottomGrid} list={assignment.passage} />
+                )}
             </React.Fragment>
             <Dictionary bottomGrid={bottomGrid} />
           </AssignmentTabs>
         ) : (
-          <div>Error: unable to load assignment</div>
-        )}
+            <div>Error: unable to load assignment</div>
+          )}
       </PageTemplate>
     );
   }
