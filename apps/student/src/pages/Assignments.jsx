@@ -35,6 +35,10 @@ class Assignments extends Component {
       return false;
     });
 
+    if (matchedAssignments.length <= 0) {
+      return this.setState({ noAssignments: true })
+    }
+
     return this.parseAssignments(matchedAssignments);
   };
 
@@ -108,7 +112,7 @@ class Assignments extends Component {
             obj[key].noexp && obj[key].noexp.assignments
               ? [...obj[key].noexp.assignments, assignment]
               : [assignment],
-          label: "No Expiration Date"
+          label: key === "dueObj" ? "No Expiration Date" : "No Start Date"
         }
       };
     }
@@ -129,8 +133,18 @@ class Assignments extends Component {
           .endOf("isoWeek")
           .format("MMM DD, YYYY");
 
-        obj.startObj[i].label = `${mon} - ${sun}`;
-        obj.dueObj[i].label = `${mon} - ${sun}`;
+        console.log(obj.startObj[i])
+
+        if (obj.startObj[i] !== undefined) {
+          obj.startObj[i].label = `${mon} - ${sun}`;
+        }
+
+        if (obj.dueObj[i] !== undefined) {
+          obj.dueObj[i].label = `${mon} - ${sun}`;
+        }
+
+        // obj.startObj[i].label = `${mon} - ${sun}`;
+        // obj.dueObj[i].label = `${mon} - ${sun}`;
       }
     }
     return obj;
@@ -203,7 +217,7 @@ class Assignments extends Component {
                   selectedFilter === "modules"
                     ? "group-btn__left--selected"
                     : "group-btn__left"
-                }
+                  }
               `}
                 onClick={() => this.handleFilter("modules")}
               >
@@ -213,10 +227,10 @@ class Assignments extends Component {
                 className={`
               bold--md
               ${
-                selectedFilter === "due"
-                  ? "group-btn__mid--selected"
-                  : "group-btn__mid"
-              }
+                  selectedFilter === "due"
+                    ? "group-btn__mid--selected"
+                    : "group-btn__mid"
+                  }
             `}
                 onClick={() => this.handleFilter("due")}
               >
@@ -226,10 +240,10 @@ class Assignments extends Component {
                 className={`
               bold--md
               ${
-                selectedFilter === "start"
-                  ? "group-btn__right--selected"
-                  : "group-btn__right"
-              }
+                  selectedFilter === "start"
+                    ? "group-btn__right--selected"
+                    : "group-btn__right"
+                  }
             `}
                 onClick={() => this.handleFilter("start")}
               >
