@@ -22,12 +22,14 @@ import PageTemplate from "../../components/PageTemplate";
 class Assignment extends Component {
   state = {
     assignmentLoaded: false,
+    bypassDirections: false,
     validAssignment: true,
     step: 0
   };
 
   componentDidMount() {
     this.props.getAllAssignments().then(() => this.validAssignment());
+    console.log(this.props);
   }
 
   componentWillUnmount() {
@@ -60,7 +62,10 @@ class Assignment extends Component {
       updateSectionID(match.params.sectionid);
       return getAssignment(match.params.assignmentid)
         .then(() => this.createPositionObj())
-        .then(() => this.setState({ assignmentLoaded: true }));
+        .then(() => this.setState({
+          assignmentLoaded: true,
+          step: match.params.bypass === 'true' ? 1 : 0
+        }));
     } else {
       return this.setState({
         validAssignment: false

@@ -33,6 +33,12 @@ const Index = () => (
         layout={MainLayout}
         component={Assignment}
       />
+      <RouteContainer
+        exact
+        path="/assignment_c=:courseid&s=:sectionid&a=:assignmentid/:bypass(true|false)"
+        layout={MainLayout}
+        component={Assignment}
+      />
       <RouteContainer component={NotFound} layout={NoLayout} />
     </Switch>
   </Router>
