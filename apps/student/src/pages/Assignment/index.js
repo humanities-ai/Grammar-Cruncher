@@ -29,7 +29,6 @@ class Assignment extends Component {
 
   componentDidMount() {
     this.props.getAllAssignments().then(() => this.validAssignment());
-    console.log(this.props);
   }
 
   componentWillUnmount() {
@@ -38,18 +37,18 @@ class Assignment extends Component {
   }
 
   validAssignment = () => {
+    const params = new URLSearchParams(this.props.location.search);
     const {
       allAssignments,
       getAssignment,
-      match,
       updateCourseID,
       updateSectionID
     } = this.props;
     const valid = allAssignments.some(assignment => {
-      if (assignment.id === match.params.assignmentid) {
+      if (assignment.id === params.get("a")) {
         if (
-          assignment.course.id === match.params.courseid &&
-          assignment.section.id === match.params.sectionid
+          assignment.course.id === params.get("c") &&
+          assignment.section.id === params.get("s")
         ) {
           return true;
         }
@@ -58,13 +57,13 @@ class Assignment extends Component {
     });
 
     if (valid) {
-      updateCourseID(match.params.courseid);
-      updateSectionID(match.params.sectionid);
-      return getAssignment(match.params.assignmentid)
+      updateCourseID(params.get("c"));
+      updateSectionID(params.get("s"));
+      return getAssignment(params.get("a"))
         .then(() => this.createPositionObj())
         .then(() => this.setState({
           assignmentLoaded: true,
-          step: match.params.bypass === 'true' ? 1 : 0
+          step: params.get("bypass") === 'true' ? 1 : 0
         }));
     } else {
       return this.setState({

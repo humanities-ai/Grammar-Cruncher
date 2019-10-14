@@ -23,19 +23,13 @@ const Index = () => (
       />
       <RouteContainer
         exact
-        path="/assignments_c=:courseid&s=:sectionid"
+        path="/assignments"
         layout={MainLayout}
         component={Assignments}
       />
       <RouteContainer
         exact
-        path="/assignment_c=:courseid&s=:sectionid&a=:assignmentid"
-        layout={MainLayout}
-        component={Assignment}
-      />
-      <RouteContainer
-        exact
-        path="/assignment_c=:courseid&s=:sectionid&a=:assignmentid/:bypass(true|false)"
+        path="/assignment"
         layout={MainLayout}
         component={Assignment}
       />

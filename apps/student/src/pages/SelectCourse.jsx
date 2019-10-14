@@ -98,20 +98,17 @@ class SelectCourse extends Component {
           <Link
             className={`
                 ${
-                  this.state.sectionSearchObj
-                    ? "primary-btn"
-                    : "disabled-btn disabled-link"
-                }
+              this.state.sectionSearchObj
+                ? "primary-btn"
+                : "disabled-btn disabled-link"
+              }
                 bold--md 
               `}
             to={{
-              pathname: `/assignments_c=${encodeURIComponent(
+              pathname: `/assignments`,
+              search: `c=${encodeURIComponent(
                 this.props.courseID
-              )}&s=${encodeURIComponent(this.props.sectionID)}`,
-              state: {
-                course: this.state.courseSearchObj,
-                section: this.state.sectionSearchObj
-              }
+              )}&s=${encodeURIComponent(this.props.sectionID)}`
             }}
           >
             <span className="mr-10">Next</span>

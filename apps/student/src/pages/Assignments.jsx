@@ -16,7 +16,9 @@ class Assignments extends Component {
     filter: [],
     selectedFilter: "",
     courseName: "",
-    sectionName: ""
+    sectionName: "",
+    courseid: "",
+    sectionid: ""
   };
 
   componentDidMount() {
@@ -24,11 +26,12 @@ class Assignments extends Component {
   }
 
   findAssignments = () => {
-    const { allAssignments, match } = this.props;
+    const { allAssignments } = this.props;
+    const params = new URLSearchParams(this.props.location.search);
     const matchedAssignments = allAssignments.filter(assignment => {
       if (
-        assignment.course.id === match.params.courseid &&
-        assignment.section.id === match.params.sectionid
+        assignment.course.id === params.get("c") &&
+        assignment.section.id === params.get("s")
       ) {
         return true;
       }
@@ -37,9 +40,14 @@ class Assignments extends Component {
 
     if (matchedAssignments.length <= 0) {
       return this.setState({ noAssignments: true })
+    } else {
+      return this.setState({
+        courseid: params.get("c"),
+        sectionid: params.get("s")
+      }, () => this.parseAssignments(matchedAssignments));
     }
 
-    return this.parseAssignments(matchedAssignments);
+    //return this.parseAssignments(matchedAssignments);
   };
 
   parseAssignments = matchedAssignments => {
@@ -132,8 +140,6 @@ class Assignments extends Component {
           .week(i)
           .endOf("isoWeek")
           .format("MMM DD, YYYY");
-
-        console.log(obj.startObj[i])
 
         if (obj.startObj[i] !== undefined) {
           obj.startObj[i].label = `${mon} - ${sun}`;
@@ -252,7 +258,7 @@ class Assignments extends Component {
             </div>
           </div>
 
-          <AssignmentCards items={filter} {...this.props} />
+          <AssignmentCards items={filter} courseid={this.state.courseid} sectionid={this.state.sectionid} {...this.props} />
         </React.Fragment>
       </PageTemplate>
     );

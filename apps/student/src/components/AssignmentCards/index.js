@@ -37,8 +37,8 @@ const AssignmentCards = props => {
                       <span className="reg--sm">
                         {assignment.start
                           ? moment
-                              .unix(assignment.start / 1000)
-                              .format("MMM DD, YYYY")
+                            .unix(assignment.start / 1000)
+                            .format("MMM DD, YYYY")
                           : "N/A"}
                       </span>
                     </p>
@@ -47,8 +47,8 @@ const AssignmentCards = props => {
                       <span className="reg--sm">
                         {assignment.due
                           ? moment
-                              .unix(assignment.due / 1000)
-                              .format("MMM DD, YYYY")
+                            .unix(assignment.due / 1000)
+                            .format("MMM DD, YYYY")
                           : "N/A"}
                       </span>
                     </p>
@@ -57,14 +57,12 @@ const AssignmentCards = props => {
                   <Link
                     className="primary-btn bold--md assignment__card-link mt-15"
                     to={{
-                      pathname: `/assignment_c=${encodeURIComponent(
-                        props.match.params.courseid
+                      pathname: `/assignment`,
+                      search: `?c=${encodeURIComponent(
+                        props.courseid
                       )}&s=${encodeURIComponent(
-                        props.match.params.sectionid
-                      )}&a=${encodeURIComponent(assignment.id)}`,
-                      state: {
-                        course: assignment
-                      }
+                        props.sectionid
+                      )}&a=${encodeURIComponent(assignment.id)}`
                     }}
                   >
                     <span className="mr-10">Next</span>
