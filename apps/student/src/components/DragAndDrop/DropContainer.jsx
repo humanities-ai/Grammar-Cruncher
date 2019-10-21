@@ -26,7 +26,8 @@ class DropContainer extends Component {
     desc: "",
     positionIndex: null,
     btnText: "",
-    forwardTab: true
+    forwardTab: true,
+    toggleDesc: false
   };
 
   dropContainer = React.createRef();
@@ -311,14 +312,26 @@ class DropContainer extends Component {
 
     return (
       <React.Fragment>
-        <hr className="position__hr" />
+        {this.props.index !== 0 && (
+          <hr className="position__hr" />
+        )}
         <div className="position__container--header">
-          <div className="bold--lg position__label">
-            {`Position ${this.props.num}`}
-          </div>
           <div>
+            <div className="bold--lg position__label">
+              {`Position ${this.props.num}`}
+              <button className="position__toggle-btn" onClick={() => this.setState({ toggleDesc: !this.state.toggleDesc })}>
+                {`${this.state.toggleDesc ? "Hide" : "Show"} Description`}
+              </button>
+            </div>
+            {this.state.toggleDesc && (
+              <div className="position__desc">
+                {this.props.desc}
+              </div>
+            )}
+          </div>
+          <div className="position__btn-container">
             <button
-              className="filter-btn bold--sm mr-15"
+              className="filter-btn bold--sm mr-15 position__btn"
               onClick={this.handleEditPosition}
             >
               <FontAwesomeIcon className="mr-10" icon="edit" />

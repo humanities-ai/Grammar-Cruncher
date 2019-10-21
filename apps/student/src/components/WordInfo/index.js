@@ -27,11 +27,17 @@ const POS = ({ component: Component, list, pos }) => (
 );
 
 class WordInfo extends Component {
-  state = { match: [] };
+  state = { word: "", match: [] };
 
   componentDidMount() {
     const { getSpecificWord, selectedWord, controlNotFound } = this.props;
-    getSpecificWord(selectedWord).then(() => {
+    const word = this.wordParser(selectedWord);
+
+    if (selectedWord !== word) {
+      this.setState({ word });
+    }
+
+    getSpecificWord(word).then(() => {
       const { specificWord } = this.props;
       if (Array.isArray(specificWord) && specificWord.length <= 0) {
         controlNotFound(true);
@@ -40,11 +46,33 @@ class WordInfo extends Component {
     });
   }
 
+  wordParser = selectedWord => {
+    let redirect = false;
+    let newString = "";
+
+    for (let i = 0; i < selectedWord.length; i++) {
+
+      if (redirect === true && selectedWord[i] !== "]") {
+        newString += selectedWord[i];
+        continue;
+      }
+
+      if (selectedWord[i] === "[") {
+        redirect = true;
+        continue;
+      }
+    }
+
+    return redirect ? newString : selectedWord;
+  }
+
   render() {
     const { selectedWord, specificWord } = this.props;
+    const { word } = this.state;
+    console.log(word)
     return (
       <React.Fragment>
-        <h2 className="mb-5">{selectedWord}</h2>
+        <h2 className="mb-5">{word ? word : selectedWord}</h2>
         {specificWord.noun && (
           <POS component={Noun} list={specificWord.noun} pos="noun" />
         )}

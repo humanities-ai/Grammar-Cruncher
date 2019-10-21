@@ -64,25 +64,6 @@
     max-width: 1170px;
   }
 
-  &__sentence {
-    background: $white-60;
-    border-radius: 1.2rem 0 0 1.2rem !important;
-    min-height: 2.5rem;
-    padding: 1.5rem;
-    width: 100%;
-
-    &-label {
-      color: $white-70;
-      margin-bottom: 0;
-    }
-
-    &-container {
-      display: flex;
-      margin-bottom: 9rem;
-      margin-top: 1rem;
-    }
-  }
-
   &__overlay {
     position: fixed;
     width: 100%;
@@ -95,21 +76,6 @@
     z-index: 2;
   }
 
-  &__copy-btn {
-    background: $black-40;
-    border: none;
-    border-radius: 0 1.2rem 1.2rem 0;
-    color: $white-70;
-    cursor: pointer;
-    margin-left: -1px;
-    width: 5rem;
-
-    &--active {
-      background: $green-50;
-      animation-name: copyBTN;
-      animation-duration: 700ms;
-    }
-  }
 }
 
 @keyframes copyBTN {
@@ -150,9 +116,10 @@
   }
 
   &__desc {
-    color: $white-70;
+    color: $white-50;
     margin-bottom: 0;
     max-width: 65vw;
+    padding-right: 1.5rem;
   }
 
   &__label {
@@ -161,6 +128,22 @@
 
   &__hr {
     border: 2px solid rgba(50,53,56,.4);
+  }
+
+  &__btn {
+    white-space: nowrap;
+  }
+
+  &__btn-container {
+    flex-shrink: 0;
+  }
+
+  &__toggle-btn {
+    background-color: rgba(0,0,0,0);
+    border: none;
+    margin-left: 1.5rem;
+    color: $orange-80;
+    cursor: pointer;
   }
 }
 
@@ -180,4 +163,15 @@
 
 .position__container--num:hover .num-hover--on {
   display: inline;
+}
+
+@media (max-width: 750px) {
+  .position__container--header {
+    flex-direction: column;
+  }
+
+  .position__desc {
+    max-width: 100%;
+    margin-bottom: 1.5rem;
+  }
 }

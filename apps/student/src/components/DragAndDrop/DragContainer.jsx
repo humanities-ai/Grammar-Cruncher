@@ -4,7 +4,7 @@ import smoothscroll from "smoothscroll-polyfill";
 import { updateDragClone } from "../../actions/pages/assignmentActions";
 import { updateTrayToggle } from "../../actions/components/trayActions";
 import Muuri from "muuri";
-import { disableBodyScroll, clearAllBodyScrollLocks } from "body-scroll-lock";
+import { disableBodyScroll, enableBodyScroll, clearAllBodyScrollLocks } from "body-scroll-lock";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { createPlaceholder } from "../../utils/dndUtils";
 import uuid from "uuid";
@@ -69,10 +69,8 @@ class DragContainer extends Component {
           }
           initMove = false;
         }
-        console.log("initMove: ", initMove);
         if (!initMove) {
           const containerRect = this.container.getBoundingClientRect();
-          console.log(containerRect);
 
           if (
             containerRect.top + 50 > event.clientY &&
@@ -113,8 +111,18 @@ class DragContainer extends Component {
         if (e.distance < 10) {
           const { controlSearchUpdate } = this.props;
           if (controlSearchUpdate) {
-            controlSearchUpdate(item._element.innerText);
+            const redirect = item._element.getAttribute("data-redirect");
+            if (redirect === "false") {
+              controlSearchUpdate(item._element.innerText);
+            } else {
+              controlSearchUpdate(`${item._element.innerText}[${redirect}]`);
+            }
           }
+        } else {
+          setTimeout(() => {
+            updateTrayToggle(false);
+            enableBodyScroll(this.body);
+          }, 520);
         }
         initMove = true;
         this.autoScroll = false;
@@ -144,11 +152,36 @@ class DragContainer extends Component {
 
   handleKeyPress = e => {
     if (e.which === 13 && e.altKey) {
-      console.log("alt key");
       const { controlSearchUpdate } = this.props;
       controlSearchUpdate(e.target.innerText);
     }
   };
+
+  wordParser = selectedWord => {
+    let redirect = false;
+    let displayWord = "";
+    let newString = "";
+
+    for (let i = 0; i < selectedWord.length; i++) {
+
+      if (redirect === true && selectedWord[i] !== "]") {
+        newString += selectedWord[i];
+        continue;
+      }
+
+      if (selectedWord[i] === "[") {
+        redirect = true;
+        continue;
+      } else if (selectedWord[i] !== "]") {
+        displayWord += selectedWord[i];
+      }
+    }
+
+    return {
+      word: displayWord,
+      redirect: redirect ? newString : false
+    };
+  }
 
   render() {
     const { direction, labelKey, list } = this.props;
@@ -157,10 +190,21 @@ class DragContainer extends Component {
       <div className={`dnd__${direction}`}>
         <div ref={this.dragContainer} className="dnd__drag-grid">
           {list.map((item, index) => {
+            let word, redirect;
+            if (typeof item === "string") {
+              const wordInfo = this.wordParser(item);
+              word = wordInfo.word;
+              redirect = wordInfo.redirect;
+            } else {
+              word = item[labelKey];
+              redirect = false;
+            }
+
             return (
               <article
                 className="dnd__item"
                 data-type="draggable"
+                data-redirect={redirect}
                 key={uuid()}
                 tabIndex="0"
                 onKeyUp={this.handleKeyPress}
@@ -172,7 +216,7 @@ class DragContainer extends Component {
                       icon="grip-vertical"
                     />
                     <span>
-                      {typeof item === "string" ? item : item[labelKey]}
+                      {word}
                     </span>
                   </div>
                 </div>

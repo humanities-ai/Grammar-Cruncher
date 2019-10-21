@@ -115,6 +115,10 @@ class Assignment extends Component {
     const { assignmentLoaded, step, validAssignment } = this.state;
     const firstStep = step === 0;
 
+    if (this.props.sessionExpired) {
+      return <Redirect to={`/`} />;
+    }
+
     if (!validAssignment) {
       return <Redirect to={`/`} />;
     } else if (!assignmentLoaded) {
@@ -155,7 +159,8 @@ class Assignment extends Component {
 
 const mapStateToProps = state => ({
   allAssignments: state.get.allAssignments,
-  assignment: state.get.assignment
+  assignment: state.get.assignment,
+  sessionExpired: state.get.sessionExpired
 });
 
 const mapDispatchToProps = dispatch => ({
