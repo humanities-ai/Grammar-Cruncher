@@ -25,7 +25,6 @@ export const getAllAssignments = () => {
 };
 
 export const getAssignment = payload => dispatch => {
-
   const API_HOST_URL = apiParser("assignment-student", {
     param2: payload
   });
@@ -35,39 +34,19 @@ export const getAssignment = payload => dispatch => {
       timeout: 5000
     });
 
-    return request.then(res => {
-      console.log('in the res');
-      return dispatch({
-        type: GET_SPECIFIC_ASSIGNMENT,
-        payload: res.data[0]
+    return request
+      .then(res => {
+        return dispatch({
+          type: GET_SPECIFIC_ASSIGNMENT,
+          payload: res.data[0]
+        });
       })
-    }
-    ).catch(error => {
-      console.log('something went wrong');
-      console.log(error)
-    });
+      .catch(error => {
+        console.log(error);
+      });
   } catch (error) {
-    console.log('try catch block');
-    console.log(error)
+    console.log(error);
   }
-
-  // return dispatch =>
-  //   request.then(res => {
-  //     console.log(res)
-  //     if (res.status === 302) {
-  //       dispatch({
-  //         type: SESSION_EXPIRED
-  //       });
-  //     } else {
-  //       dispatch({
-  //         type: GET_SPECIFIC_ASSIGNMENT,
-  //         payload: res.data[0]
-  //       });
-  //     }
-  //   }).catch(error => {
-  //     console.log('something went wrong');
-  //     console.log(error)
-  //   });
 };
 
 export const getAllCourses = () => {

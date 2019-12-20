@@ -51,7 +51,6 @@ class WordInfo extends Component {
     let newString = "";
 
     for (let i = 0; i < selectedWord.length; i++) {
-
       if (redirect === true && selectedWord[i] !== "]") {
         newString += selectedWord[i];
         continue;
@@ -64,12 +63,11 @@ class WordInfo extends Component {
     }
 
     return redirect ? newString : selectedWord;
-  }
+  };
 
   render() {
     const { selectedWord, specificWord } = this.props;
     const { word } = this.state;
-    console.log(word)
     return (
       <React.Fragment>
         <h2 className="mb-5">{word ? word : selectedWord}</h2>
@@ -119,7 +117,4 @@ const mapDispatchToProps = dispatch => ({
   getSpecificWord: async value => dispatch(getSpecificWord(value))
 });
 
-export default connect(
-  mapStateToProps,
-  mapDispatchToProps
-)(WordInfo);
+export default connect(mapStateToProps, mapDispatchToProps)(WordInfo);

@@ -5,18 +5,10 @@ import DataList from "../../components/DataList";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 const Directions = props => {
-
   const assignmentType = {
     VOCAB: "vocab list",
     PASSAGE: "passage"
-  }
-
-  if (props.assignment.type === assignmentType.PASSAGE) {
-    console.log('assignment is a passage');
-  }
-  if (props.assignment.type === assignmentType.VOCAB) {
-    console.log('assignment is a vocab list')
-  }
+  };
   return (
     <PageTemplate title="Directions">
       <h2>Assignment:</h2>
@@ -28,9 +20,7 @@ const Directions = props => {
         <h3>Dragging Words:</h3>
         <ol>
           <li>
-            {
-              `The ${props.assignment.type} tab contains words specific to this assignment`
-            }
+            {`The ${props.assignment.type} tab contains words specific to this assignment`}
           </li>
           <li>
             Each word that has a drag handle next to it ({" "}
@@ -45,7 +35,10 @@ const Directions = props => {
                 information
                 {props.assignment.type === assignmentType.PASSAGE && (
                   <ul>
-                    <li>If the definition is not found for that word then the closest match will be displayed</li>
+                    <li>
+                      If the definition is not found for that word then the
+                      closest match will be displayed
+                    </li>
                   </ul>
                 )}
               </li>
