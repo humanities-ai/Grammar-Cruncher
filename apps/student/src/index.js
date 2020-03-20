@@ -44,8 +44,6 @@ class Index extends Component {
   );
 
   render() {
-    // test commit - ggc 2.0 mgm
-    const tempVar = "will be deleted after test commit.";
     if (!this.state.isValidBrowser) {
       return (
         <Router>
