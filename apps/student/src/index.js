@@ -36,7 +36,7 @@ class Index extends Component {
     this.setState({ isValidBrowser });
   }
 
-  NotSupportedWrapper = rest => (
+  NotSupportedWrapper = (rest) => (
     <BrowserNotSupported
       controlIsValid={() => this.setState({ isValidBrowser: true })}
       {...rest}
@@ -44,6 +44,8 @@ class Index extends Component {
   );
 
   render() {
+    // test commit - ggc 2.0 mgm
+    const tempVar = "will be deleted after test commit.";
     if (!this.state.isValidBrowser) {
       return (
         <Router>
