@@ -13,7 +13,7 @@ import { updateTrayToggle } from "../../actions/components/trayActions";
 export default function(grid, container, unmount = false) {
   let savedPlaceholder;
   const plugin = {
-    routeListener: e => {
+    routeListener: (e) => {
       switch (e.which || e.keyCode) {
         case 39:
           return plugin.keyboardNav(e, "right");
@@ -23,6 +23,7 @@ export default function(grid, container, unmount = false) {
           if (!e.altKey) {
             return plugin.addItem(e);
           }
+          break;
         case 8:
         case 46:
           return plugin.deleteItem(e);
@@ -93,7 +94,7 @@ export default function(grid, container, unmount = false) {
         newItem.focus();
       }
     },
-    addItem: e => {
+    addItem: (e) => {
       //check if active element is a placeholder
       const item = document.activeElement;
       const parentItem = item.parentElement.parentElement;
@@ -147,7 +148,7 @@ export default function(grid, container, unmount = false) {
         }
       }
     },
-    deleteItem: e => {
+    deleteItem: (e) => {
       const item = document.activeElement;
       const newItem = grabNextItem(container, item, "right");
 

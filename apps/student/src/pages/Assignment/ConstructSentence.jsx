@@ -80,13 +80,14 @@ class ConstructSentence extends Component {
   handleRenderSentence = () => {
     const { positions, sentence } = this.props;
     let result = "";
-    positions.forEach(item => {
+    positions.forEach((item) => {
       if (item.num in sentence) {
-        return sentence[item.num].text.map(item => {
+        return sentence[item.num].text.map((item) => {
           if (item === "." || item === ",") {
             return (result += item);
           }
           result += " " + item;
+          return result;
         });
       }
     });
@@ -100,43 +101,42 @@ class ConstructSentence extends Component {
     const sentence = this.handleRenderSentence();
 
     return (
-      <PageTemplate title="Language Set">
-
-        <div className="construct-sentence">
-          <div className="construct-sentence__sentence-overview-container">
-            <p className="construct-sentence__sentence-label">Your Language:</p>
+      <PageTemplate title='Language Set'>
+        <div className='construct-sentence'>
+          <div className='construct-sentence__sentence-overview-container'>
+            <p className='construct-sentence__sentence-label'>Your Language:</p>
             <button
-              className="filter-btn--applied-clear-all bold--sm"
-              onClick={this.handleDeleteAll}
-            >
-              <FontAwesomeIcon className="mr-10" icon="times-circle" />
+              className='filter-btn--applied-clear-all bold--sm'
+              onClick={this.handleDeleteAll}>
+              <FontAwesomeIcon className='mr-10' icon='times-circle' />
               Clear All
-                </button>
+            </button>
           </div>
-          <div className="construct-sentence__sentence-container">
+          <div className='construct-sentence__sentence-container'>
             <div
               ref={this.sentenceDisplay}
-              className="construct-sentence__sentence bold--md"
-            >
+              className='construct-sentence__sentence bold--md'>
               {sentence}
             </div>
             <button
               ref={this.copyBTN}
               className={`
             construct-sentence__copy-btn
-                    ${this.state.copyBTNClicked ? "construct-sentence__copy-btn--active" : ""}
+                    ${
+                      this.state.copyBTNClicked
+                        ? "construct-sentence__copy-btn--active"
+                        : ""
+                    }
                   `}
-              onClick={this.handleCopyToClipboard}
-            >
+              onClick={this.handleCopyToClipboard}>
               {this.state.copyBTNClicked ? (
-                <FontAwesomeIcon icon="check" />
+                <FontAwesomeIcon icon='check' />
               ) : (
-                  <FontAwesomeIcon icon="clipboard" />
-                )}
+                <FontAwesomeIcon icon='clipboard' />
+              )}
             </button>
           </div>
         </div>
-
 
         {bottomGrid ? (
           <AssignmentTabs tabHeaders={[assignmentType, "Dictionary"]}>
@@ -144,20 +144,20 @@ class ConstructSentence extends Component {
               {assignmentType === "Vocab" ? (
                 <VocabList bottomGrid={bottomGrid} />
               ) : (
-                  <Passage bottomGrid={bottomGrid} list={assignment.passage} />
-                )}
+                <Passage bottomGrid={bottomGrid} list={assignment.passage} />
+              )}
             </React.Fragment>
             <Dictionary bottomGrid={bottomGrid} />
           </AssignmentTabs>
         ) : (
-            <div>Error: unable to load assignment</div>
-          )}
+          <div>Error: unable to load assignment</div>
+        )}
       </PageTemplate>
     );
   }
 }
 
-const mapStateToProps = state => ({
+const mapStateToProps = (state) => ({
   assignment: state.get.assignment,
   bottomGrid: state.tray.bottomGrid,
   assignmentStore: state.assignment,
@@ -165,14 +165,11 @@ const mapStateToProps = state => ({
   sentence: state.assignment.sentence
 });
 
-const mapDispatchToProps = dispatch => ({
-  updateRenderTray: value => dispatch(updateRenderTray(value)),
+const mapDispatchToProps = (dispatch) => ({
+  updateRenderTray: (value) => dispatch(updateRenderTray(value)),
   updateSentence: (sentenceID, arr, gridID) =>
     dispatch(updateSentence(sentenceID, arr, gridID)),
   resetTray: () => dispatch(resetTray())
 });
 
-export default connect(
-  mapStateToProps,
-  mapDispatchToProps
-)(ConstructSentence);
+export default connect(mapStateToProps, mapDispatchToProps)(ConstructSentence);

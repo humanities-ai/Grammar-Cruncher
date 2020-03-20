@@ -24,12 +24,12 @@ class AssignmentTabs extends Component {
     document.removeEventListener("keydown", this.handleTab);
   }
 
-  handleTab = e => {
+  handleTab = (e) => {
     const key = e.which || e.keyCode;
     const direction = this.handleDirection(key);
 
     if (direction) {
-      this.state.list.map(item => {
+      this.state.list.map((item) => {
         if (item.tabID === document.activeElement.id) {
           return this.handleKeyNav(direction);
         }
@@ -38,7 +38,7 @@ class AssignmentTabs extends Component {
     }
   };
 
-  handleDirection = key => {
+  handleDirection = (key) => {
     switch (key) {
       case 37:
         return -1;
@@ -53,13 +53,13 @@ class AssignmentTabs extends Component {
     }
   };
 
-  handleKeyNav = direction => {
+  handleKeyNav = (direction) => {
     const index = this.handleIndex(direction);
 
     this.setState({ index }, () => this.handleShowSection(this.state.index));
   };
 
-  handleIndex = direction => {
+  handleIndex = (direction) => {
     const { list, index } = this.state;
 
     if (list.length - 1 < index + direction) {
@@ -71,7 +71,7 @@ class AssignmentTabs extends Component {
     }
   };
 
-  handleShowSection = index => {
+  handleShowSection = (index) => {
     this.setState({
       list: this.state.list.map((item, i) => {
         if (i === index) {
@@ -98,32 +98,30 @@ class AssignmentTabs extends Component {
     list.forEach((item, i) => item.selected && (selectedIndex = i));
 
     return (
-      <div className="assignment-list">
+      <div className='assignment-list'>
         <div
           className={`
           assignment-list__container
           ${focus ? "assignment-list__container--selected" : ""}
-        `}
-        >
-          <ul className="assignment-list__header">
+        `}>
+          <ul className='assignment-list__header'>
             {children.map((item, index) => {
               if (list.length > 0) {
                 return (
                   <li
-                    role="presentation"
+                    role='presentation'
                     key={list[index].tabID}
                     className={`
                       assignment-list__list-item
                       ${list[index].selected &&
                         `assignment-list__list-item--selected`}
-                    `}
-                  >
+                    `}>
                     <button
-                      type="button"
+                      type='button'
                       onFocus={() => this.setState({ focus: true })}
                       onBlur={() => this.setState({ focus: false })}
                       id={list[index].tabID}
-                      role="tab"
+                      role='tab'
                       aria-selected={list[index].selected}
                       tabIndex={list[index].tabIndex}
                       onClick={() => this.handleShowSection(index)}
@@ -137,14 +135,13 @@ class AssignmentTabs extends Component {
                           "assignment-list__btn--before"}
                         ${index === selectedIndex + 1 &&
                           "assignment-list__btn--after"}
-                      `}
-                    >
+                      `}>
                       {tabHeaders[index]}
                     </button>
                   </li>
                 );
               }
-              return;
+              return <div></div>;
             })}
           </ul>
           <div
@@ -163,16 +160,15 @@ class AssignmentTabs extends Component {
               return (
                 <section
                   id={list[index].sectionID}
-                  role="tabpanel"
+                  role='tabpanel'
                   aria-labelledby={list[index].tabID}
-                  className="assignment-list__body"
-                  key={list[index].sectionID}
-                >
+                  className='assignment-list__body'
+                  key={list[index].sectionID}>
                   {item}
                 </section>
               );
             }
-            return;
+            return <div></div>;
           })}
       </div>
     );

@@ -6,8 +6,8 @@ const {
   GET_ALL_WORDS,
   GET_COURSES,
   GET_SPECIFIC_ASSIGNMENT,
-  GET_SPECIFIC_WORD,
-  SESSION_EXPIRED
+  GET_SPECIFIC_WORD
+  // SESSION_EXPIRED
 } = GetActions;
 const { UPDATE_FILTERED_LIST } = SearchFilterActions;
 
@@ -15,7 +15,7 @@ export const getAllAssignments = () => {
   const API_HOST_URL = apiParser("assignment-student");
   const request = axios.get(API_HOST_URL);
 
-  return dispatch =>
+  return (dispatch) =>
     request.then(({ data }) => {
       dispatch({
         type: GET_ALL_ASSIGNMENTS,
@@ -24,7 +24,7 @@ export const getAllAssignments = () => {
     });
 };
 
-export const getAssignment = payload => dispatch => {
+export const getAssignment = (payload) => (dispatch) => {
   const API_HOST_URL = apiParser("assignment-student", {
     param2: payload
   });
@@ -35,13 +35,13 @@ export const getAssignment = payload => dispatch => {
     });
 
     return request
-      .then(res => {
+      .then((res) => {
         return dispatch({
           type: GET_SPECIFIC_ASSIGNMENT,
           payload: res.data[0]
         });
       })
-      .catch(error => {
+      .catch((error) => {
         console.log(error);
       });
   } catch (error) {
@@ -53,7 +53,7 @@ export const getAllCourses = () => {
   const API_HOST_URL = apiParser("course");
   const request = axios.get(API_HOST_URL);
 
-  return dispatch =>
+  return (dispatch) =>
     request.then(({ data }) => {
       dispatch({
         type: GET_COURSES,
@@ -66,7 +66,7 @@ export const getAllWords = () => {
   const API_HOST_URL = apiParser("word");
   const request = axios.get(API_HOST_URL);
 
-  return dispatch =>
+  return (dispatch) =>
     request.then(({ data }) => {
       dispatch({
         type: GET_ALL_WORDS,
@@ -80,7 +80,7 @@ export const getAllWords = () => {
     });
 };
 
-export const getSpecificWord = payload => {
+export const getSpecificWord = (payload) => {
   const API_HOST_URL = apiParser("word", {
     param2: `spelling?spelling=${payload}`,
     devParam: "&"
@@ -88,7 +88,7 @@ export const getSpecificWord = payload => {
 
   const request = axios.get(`${API_HOST_URL}`);
 
-  return dispatch =>
+  return (dispatch) =>
     request.then(({ data }) => {
       dispatch({
         type: GET_SPECIFIC_WORD,

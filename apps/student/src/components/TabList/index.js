@@ -26,7 +26,7 @@ class TabList extends Component {
     document.removeEventListener("keydown", this.handleTab);
   }
 
-  handleTab = e => {
+  handleTab = (e) => {
     const key = e.which || e.keyCode;
     const direction = this.handleDirection(key);
 
@@ -40,7 +40,7 @@ class TabList extends Component {
     }
   };
 
-  handleDirection = key => {
+  handleDirection = (key) => {
     switch (key) {
       case 37:
         return -1;
@@ -104,27 +104,25 @@ class TabList extends Component {
     const { list } = this.state;
 
     return (
-      <div className="shadow--small tablist">
-        <ul role="tablist" className="tablist__header">
+      <div className='shadow--small tablist'>
+        <ul role='tablist' className='tablist__header'>
           {children.map(
             (item, index) =>
               list && (
                 <li
-                  role="presentation"
+                  role='presentation'
                   key={list[index].tabID}
-                  className="tablist__list-item"
-                >
+                  className='tablist__list-item'>
                   <button
-                    type="button"
+                    type='button'
                     id={list[index].tabID}
-                    role="tab"
+                    role='tab'
                     aria-selected={list[index].selected}
                     tabIndex={list[index].tabIndex}
                     onClick={() =>
                       updateIndex(index).then(() => this.handleShowSection())
                     }
-                    className="tablist__btn"
-                  >
+                    className='tablist__btn'>
                     {tabHeaders[index]}
                   </button>
                 </li>
@@ -137,16 +135,15 @@ class TabList extends Component {
               return (
                 <section
                   id={list[index].sectionID}
-                  role="tabpanel"
+                  role='tabpanel'
                   aria-labelledby={list[index].tabID}
-                  className="tablist__section"
-                  key={list[index].sectionID}
-                >
+                  className='tablist__section'
+                  key={list[index].sectionID}>
                   {item}
                 </section>
               );
             }
-            return;
+            return <div></div>;
           })}
       </div>
     );
@@ -157,15 +154,12 @@ TabList.propTypes = {
   tabHeaders: PropTypes.array.isRequired
 };
 
-const mapStateToProps = state => ({
+const mapStateToProps = (state) => ({
   selectedIndex: state.tabList.selectedIndex
 });
 
-const mapDispatchToProps = dispatch => ({
-  updateIndex: async value => dispatch(updateIndex(value))
+const mapDispatchToProps = (dispatch) => ({
+  updateIndex: async (value) => dispatch(updateIndex(value))
 });
 
-export default connect(
-  mapStateToProps,
-  mapDispatchToProps
-)(TabList);
+export default connect(mapStateToProps, mapDispatchToProps)(TabList);
