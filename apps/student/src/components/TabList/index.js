@@ -143,7 +143,7 @@ class TabList extends Component {
                 </section>
               );
             }
-            return <div></div>;
+            return <div key={index}></div>;
           })}
       </div>
     );

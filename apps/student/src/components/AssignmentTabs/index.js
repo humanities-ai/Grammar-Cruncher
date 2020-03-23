@@ -141,7 +141,7 @@ class AssignmentTabs extends Component {
                   </li>
                 );
               }
-              return <div></div>;
+              return <div key={index}></div>;
             })}
           </ul>
           <div
@@ -168,7 +168,7 @@ class AssignmentTabs extends Component {
                 </section>
               );
             }
-            return <div></div>;
+            return <div key={index}></div>;
           })}
       </div>
     );
