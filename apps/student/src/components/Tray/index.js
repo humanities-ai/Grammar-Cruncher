@@ -42,26 +42,23 @@ class Tray extends Component {
 
   render() {
     return (
-      <section className="tray">
+      <section className='tray'>
         <button
-          className="tray__toggle-btn bold--md"
-          onClick={this.handleToggle}
-        >
+          className='tray__toggle-btn bold--md'
+          onClick={this.handleToggle}>
           <FontAwesomeIcon
-            className="tray__toggle-icon"
+            className='tray__toggle-icon'
             icon={this.props.toggle ? "chevron-up" : "chevron-down"}
-            size="1x"
+            size='1x'
           />
           {this.props.toggle ? "Language Set" : "Your Positions"}
         </button>
 
         <article
-          id="tray-body"
-          className={`tray__body ${this.props.toggle && "tray__body--show"}`}
-        >
-          <div id="tray-container" className="tray__container">
-            <div className="tray__wrapper">
-
+          id='tray-body'
+          className={`tray__body ${this.props.toggle && "tray__body--show"}`}>
+          <div id='tray-container' className='tray__container'>
+            <div className='tray__wrapper'>
               <Containers
                 controlGrid={this.props.updateBottomGrid}
                 deleteGrid={this.props.updateDeleteGrid}
@@ -70,10 +67,10 @@ class Tray extends Component {
             </div>
           </div>
 
-          <div className="pb-5 pt-15">
+          <div className='pb-5 pt-15'>
             <DeleteContainer
-              gridInstance={value => this.props.updateDeleteGrid(value)}
-              parentID="tray-body"
+              gridInstance={(value) => this.props.updateDeleteGrid(value)}
+              parentID='tray-body'
             />
           </div>
         </article>
@@ -82,22 +79,19 @@ class Tray extends Component {
   }
 }
 
-const mapStateToProps = state => ({
+const mapStateToProps = (state) => ({
   bottomGrid: state.tray.bottomGrid,
   positions: state.assignment.positionsArr,
   sentence: state.assignment.sentence,
   toggle: state.tray.toggle
 });
 
-const mapDispatchToProps = dispatch => ({
-  updateBottomGrid: value => dispatch(updateBottomGrid(value)),
-  updateDeleteGrid: value => dispatch(updateDeleteGrid(value)),
+const mapDispatchToProps = (dispatch) => ({
+  updateBottomGrid: (value) => dispatch(updateBottomGrid(value)),
+  updateDeleteGrid: (value) => dispatch(updateDeleteGrid(value)),
   updateSentence: (sentenceID, arr, gridID) =>
     dispatch(updateSentence(sentenceID, arr, gridID)),
-  updateTrayToggle: value => dispatch(updateTrayToggle(value))
+  updateTrayToggle: (value) => dispatch(updateTrayToggle(value))
 });
 
-export default connect(
-  mapStateToProps,
-  mapDispatchToProps
-)(Tray);
+export default connect(mapStateToProps, mapDispatchToProps)(Tray);

@@ -69,7 +69,7 @@ class DropContainer extends Component {
         }
         return true;
       },
-      dragSortPredicate: item => {
+      dragSortPredicate: (item) => {
         const dragResult = Muuri.ItemDrag.defaultSortPredicate(item);
 
         if (dragResult) {
@@ -102,7 +102,7 @@ class DropContainer extends Component {
 
           const getItems = this.grid.getItems();
           let items = [];
-          getItems.map(item => {
+          getItems.map((item) => {
             if (item._element.innerText.length) {
               items = [...items, item._element.innerText];
             }
@@ -120,7 +120,7 @@ class DropContainer extends Component {
 
         const getItems = this.grid.getItems();
         let items = [];
-        getItems.map(item => {
+        getItems.map((item) => {
           if (item._element.innerText.length) {
             items = [...items, item._element.innerText];
           }
@@ -129,7 +129,7 @@ class DropContainer extends Component {
 
         this.props.updateSentence(this.props.num, items, this.grid._id);
       })
-      .on("dragReleaseStart", item => {
+      .on("dragReleaseStart", (item) => {
         const cloneData = this.props.dragClone[item._id];
         if (cloneData) {
           const clone = cloneItem(cloneData.item.getElement());
@@ -179,7 +179,7 @@ class DropContainer extends Component {
     accessibilityPlugin(undefined, undefined, true);
   }
 
-  handleTabFocus = e => {
+  handleTabFocus = (e) => {
     const key = e.which || e.keyCode;
     const { forwardTab } = this.state;
 
@@ -223,7 +223,7 @@ class DropContainer extends Component {
 
     const getItems = this.grid.getItems();
     let items = [];
-    getItems.map(item => {
+    getItems.map((item) => {
       if (item._element.innerText.length) {
         items = [...items, item._element.innerText];
       }
@@ -294,9 +294,9 @@ class DropContainer extends Component {
       this.grid._items[1]._element.focus();
     }
 
-    this.props.bottomGrid.forEach(grid => {
+    this.props.bottomGrid.forEach((grid) => {
       if (grid._id !== this.grid._id) {
-        grid._element.childNodes.forEach(child => {
+        grid._element.childNodes.forEach((child) => {
           if (child.getAttribute("data-type") === "placeholder") {
             grid.remove(child, { removeElements: true });
           }
@@ -312,69 +312,65 @@ class DropContainer extends Component {
 
     return (
       <React.Fragment>
-        {this.props.index !== 0 && (
-          <hr className="position__hr" />
-        )}
-        <div className="position__container--header">
+        {this.props.index !== 0 && <hr className='position__hr' />}
+        <div className='position__container--header'>
           <div>
-            <div className="bold--lg position__label">
+            <div className='bold--lg position__label'>
               {`Position ${this.props.num}`}
-              <button className="position__toggle-btn" onClick={() => this.setState({ toggleDesc: !this.state.toggleDesc })}>
+              <button
+                className='position__toggle-btn'
+                onClick={() =>
+                  this.setState({ toggleDesc: !this.state.toggleDesc })
+                }>
                 {`${this.state.toggleDesc ? "Hide" : "Show"} Description`}
               </button>
             </div>
             {this.state.toggleDesc && (
-              <div className="position__desc">
-                {this.props.desc}
-              </div>
+              <div className='position__desc'>{this.props.desc}</div>
             )}
           </div>
-          <div className="position__btn-container">
+          <div className='position__btn-container'>
             <button
-              className="filter-btn bold--sm mr-15 position__btn"
-              onClick={this.handleEditPosition}
-            >
-              <FontAwesomeIcon className="mr-10" icon="edit" />
+              className='filter-btn bold--sm mr-15 position__btn'
+              onClick={this.handleEditPosition}>
+              <FontAwesomeIcon className='mr-10' icon='edit' />
               Edit
             </button>
             <button
-              className="filter-btn--applied bold--sm"
-              onClick={this.handleDeleteSentence}
-            >
-              <FontAwesomeIcon className="mr-10" icon="times-circle" />
+              className='filter-btn--applied bold--sm'
+              onClick={this.handleDeleteSentence}>
+              <FontAwesomeIcon className='mr-10' icon='times-circle' />
               Clear
             </button>
           </div>
         </div>
-        <div className="position__container">
-
-          <div className="position__container--drop">
-            <div className="dnd__drop-container" data-id={gridID}>
-              <section ref={this.dropContainer} className="dnd__drop-target">
+        <div className='position__container'>
+          <div className='position__container--drop'>
+            <div className='dnd__drop-container' data-id={gridID}>
+              <section ref={this.dropContainer} className='dnd__drop-target'>
                 <article
                   onFocus={this.handleFocusRoute}
                   tabIndex={this.state.forwardTab ? "0" : "-1"}
-                  className="dnd__item"
-                  data-type="init-placeholder"
-                >
-                  <div className="dnd__init-placeholder" />
+                  className='dnd__item'
+                  data-type='init-placeholder'>
+                  <div className='dnd__init-placeholder' />
                 </article>
                 {punctuation ? (
-                  <article className="dnd__item" data-type="position">
-                    <div className="dnd__item-content">
-                      <div className="dnd__position">{punctuation}</div>
+                  <article className='dnd__item' data-type='position'>
+                    <div className='dnd__item-content'>
+                      <div className='dnd__position'>{punctuation}</div>
                     </div>
                   </article>
                 ) : (
-                    <article className="dnd__item" data-type="position">
-                      <div className="dnd__item-content" />
-                    </article>
-                  )}
+                  <article className='dnd__item' data-type='position'>
+                    <div className='dnd__item-content' />
+                  </article>
+                )}
               </section>
               {this.state.modalIsOpen && (
                 <EditModal
                   text={this.state.text}
-                  updateText={value => this.setState({ text: value })}
+                  updateText={(value) => this.setState({ text: value })}
                   controlUpdate={this.controlUpdate}
                   title={this.state.title}
                   btnText={this.state.btnText}
@@ -408,20 +404,17 @@ DropContainer.propTypes = {
   num: PropTypes.number.isRequired
 };
 
-const mapStateToProps = state => ({
+const mapStateToProps = (state) => ({
   dragClone: state.assignment.dragClone,
   bottomGrid: state.tray.bottomGrid,
   deleteGrid: state.tray.deleteGrid,
   sentence: state.assignment.sentence
 });
 
-const mapDispatchToProps = dispatch => ({
-  updateDragClone: value => dispatch(updateDragClone(value)),
+const mapDispatchToProps = (dispatch) => ({
+  updateDragClone: (value) => dispatch(updateDragClone(value)),
   updateSentence: (position, arr, id) =>
     dispatch(updateSentence(position, arr, id))
 });
 
-export default connect(
-  mapStateToProps,
-  mapDispatchToProps
-)(DropContainer);
+export default connect(mapStateToProps, mapDispatchToProps)(DropContainer);

@@ -4,17 +4,32 @@ import smoothscroll from "smoothscroll-polyfill";
 import { updateDragClone } from "../../actions/pages/assignmentActions";
 import { updateTrayToggle } from "../../actions/components/trayActions";
 import Muuri from "muuri";
-import { disableBodyScroll, enableBodyScroll, clearAllBodyScrollLocks } from "body-scroll-lock";
+import {
+  disableBodyScroll,
+  enableBodyScroll,
+  clearAllBodyScrollLocks
+} from "body-scroll-lock";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { createPlaceholder } from "../../utils/dndUtils";
 import uuid from "uuid";
 import PropTypes from "prop-types";
 
 class DragContainer extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { keepShadow: false };
+  }
   dragContainer = React.createRef();
   container;
   grid;
   body;
+
+  returnNested = () => {
+    let node = document.getElementById("nested");
+    if (node.parentNode) {
+      node.parentNode.removeChild(node);
+    }
+  };
 
   componentDidMount() {
     this.body = document.getElementsByTagName("body");
@@ -41,7 +56,7 @@ class DragContainer extends Component {
       dragSort: () => {
         return this.props.dragInto;
       },
-      dragSortPredicate: item => {
+      dragSortPredicate: (item) => {
         const dragResult = Muuri.ItemDrag.defaultSortPredicate(item, {
           actions: "swap",
           threshold: 50
@@ -96,7 +111,7 @@ class DragContainer extends Component {
           }
         }
       })
-      .on("send", data => {
+      .on("send", (data) => {
         const cloneMap = {};
 
         cloneMap[data.item._id] = {
@@ -127,6 +142,10 @@ class DragContainer extends Component {
         initMove = true;
         this.autoScroll = false;
         this.handleScroll(null, null, true);
+        this.returnNested();
+        // this.setState({ keepShadow: true });
+        // let d_nested = document.getElementById("nested");
+        // let throwawayNode = d_nested.removeChild(d_nested);
       });
   }
 
@@ -150,20 +169,19 @@ class DragContainer extends Component {
     }
   };
 
-  handleKeyPress = e => {
+  handleKeyPress = (e) => {
     if (e.which === 13 && e.altKey) {
       const { controlSearchUpdate } = this.props;
       controlSearchUpdate(e.target.innerText);
     }
   };
 
-  wordParser = selectedWord => {
+  wordParser = (selectedWord) => {
     let redirect = false;
     let displayWord = "";
     let newString = "";
 
     for (let i = 0; i < selectedWord.length; i++) {
-
       if (redirect === true && selectedWord[i] !== "]") {
         newString += selectedWord[i];
         continue;
@@ -181,14 +199,15 @@ class DragContainer extends Component {
       word: displayWord,
       redirect: redirect ? newString : false
     };
-  }
+  };
 
   render() {
     const { direction, labelKey, list } = this.props;
+    console.log(this.state.keepShadow);
 
     return (
       <div className={`dnd__${direction}`}>
-        <div ref={this.dragContainer} className="dnd__drag-grid">
+        <div ref={this.dragContainer} className='dnd__drag-grid'>
           {list.map((item, index) => {
             let word, redirect;
             if (typeof item === "string") {
@@ -202,22 +221,28 @@ class DragContainer extends Component {
 
             return (
               <article
-                className="dnd__item"
-                data-type="draggable"
+                className='dnd__item'
+                data-type='draggable'
                 data-redirect={redirect}
                 key={uuid()}
-                tabIndex="0"
-                onKeyUp={this.handleKeyPress}
-              >
-                <div className="dnd__draggable-item">
-                  <div className="dnd__draggable-container">
+                tabIndex='0'
+                onKeyUp={this.handleKeyPress}>
+                <div className={"dnd__draggable-item"}>
+                  <div className='dnd__draggable-container'>
                     <FontAwesomeIcon
-                      className="dnd__draggable-icon"
-                      icon="grip-vertical"
+                      className='dnd__draggable-icon'
+                      icon='grip-vertical'
                     />
-                    <span>
-                      {word}
-                    </span>
+
+                    <div id='nested'>
+                      {/* <span>{this.state.keepShadow ? word : ""}</span> */}
+                      <span>{word}</span>
+                    </div>
+
+                    {/* <div
+                      style={{ display: this.state.keepShadow ? "none" : "" }}>
+                      <span>{word}</span>
+                    </div> */}
                   </div>
                 </div>
               </article>
@@ -242,12 +267,9 @@ DragContainer.propTypes = {
   list: PropTypes.array.isRequired
 };
 
-const mapDispatchToProps = dispatch => ({
-  updateTrayToggle: value => dispatch(updateTrayToggle(value)),
-  updateDragClone: value => dispatch(updateDragClone(value))
+const mapDispatchToProps = (dispatch) => ({
+  updateTrayToggle: (value) => dispatch(updateTrayToggle(value)),
+  updateDragClone: (value) => dispatch(updateDragClone(value))
 });
 
-export default connect(
-  null,
-  mapDispatchToProps
-)(DragContainer);
+export default connect(null, mapDispatchToProps)(DragContainer);
