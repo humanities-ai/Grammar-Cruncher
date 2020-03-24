@@ -25,6 +25,21 @@ class DragContainer extends Component {
   body;
 
   returnNested = () => {
+    let node = document.getElementById("wordSpan");
+    // let node2 = document.getElementById("nested");
+    console.log("the node is: " + node.innerHTML);
+
+    if (node.style.backgroundColor !== "rgb(155, 158, 161)") {
+      node.style.backgroundColor = "rgb(155, 158, 161)";
+    } else {
+      return;
+    }
+
+    // console.log("nested node: " + node.parentNode.appendChild(node2));
+    // if (node.parentNode) {
+    //   node.parentNode.appendChild(node);
+    // }
+
     // let node = document.getElementById("nested");
     // if (node.parentNode) {
     //   node.parentNode.removeChild(node);
@@ -133,7 +148,7 @@ class DragContainer extends Component {
       })
       .on("dragEnd", (item, e) => {
         itemArray.push(item._id);
-        console.log(itemArray);
+        console.log("this is the id of the word you grabbed: " + itemArray);
         if (e.distance < 10) {
           const { controlSearchUpdate } = this.props;
           if (controlSearchUpdate) {
@@ -248,7 +263,7 @@ class DragContainer extends Component {
 
                     <div id='nested'>
                       {/* <span>{this.state.keepShadow ? word : ""}</span> */}
-                      <span>{word}</span>
+                      <span id='wordSpan'>{word}</span>
                     </div>
 
                     {/* <div
