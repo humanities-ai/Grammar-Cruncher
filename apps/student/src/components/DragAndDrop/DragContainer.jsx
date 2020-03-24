@@ -25,13 +25,22 @@ class DragContainer extends Component {
   body;
 
   returnNested = () => {
-    let node = document.getElementById("nested");
-    if (node.parentNode) {
-      node.parentNode.removeChild(node);
-    }
+    // let node = document.getElementById("nested");
+    // if (node.parentNode) {
+    //   node.parentNode.removeChild(node);
+    // }
+    // var sp2 = document.getElementById("nested");
+    // console.log(sp2);
+    // var sp1 = document.createElement("span");
+    // sp1.id = "newSpan";
+    // var sp1_content = document.createTextNode("NEW NODE.");
+    // sp1.appendChild(sp1_content);
+    // var parentDiv = sp2.parentNode;
+    // parentDiv.replaceChild(sp1, sp2);
   };
 
   componentDidMount() {
+    const itemArray = [];
     this.body = document.getElementsByTagName("body");
     this.container = document.getElementById("tray-container");
     const { updateDragClone, updateTrayToggle } = this.props;
@@ -123,6 +132,8 @@ class DragContainer extends Component {
         updateDragClone(cloneMap);
       })
       .on("dragEnd", (item, e) => {
+        itemArray.push(item._id);
+        console.log(itemArray);
         if (e.distance < 10) {
           const { controlSearchUpdate } = this.props;
           if (controlSearchUpdate) {
@@ -203,7 +214,8 @@ class DragContainer extends Component {
 
   render() {
     const { direction, labelKey, list } = this.props;
-    console.log(this.state.keepShadow);
+    // console.log(list[0].posid);
+    // console.log(list);
 
     return (
       <div className={`dnd__${direction}`}>
