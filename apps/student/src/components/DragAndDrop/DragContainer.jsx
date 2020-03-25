@@ -27,7 +27,7 @@ class DragContainer extends Component {
   returnNested = () => {
     let node = document.getElementById("wordSpan");
     // let node2 = document.getElementById("nested");
-    console.log("the node is: " + node.innerHTML);
+    // console.log("the node is: " + node.innerHTML);
 
     if (node.style.backgroundColor !== "rgb(155, 158, 161)") {
       node.style.backgroundColor = "rgb(155, 158, 161)";
@@ -55,6 +55,7 @@ class DragContainer extends Component {
   };
 
   componentDidMount() {
+    // console.log("this.props.list: " + this.props.list);
     const itemArray = [];
     this.body = document.getElementsByTagName("body");
     this.container = document.getElementById("tray-container");
@@ -147,8 +148,30 @@ class DragContainer extends Component {
         updateDragClone(cloneMap);
       })
       .on("dragEnd", (item, e) => {
+        // console.log(item);
         itemArray.push(item._id);
-        console.log("this is the id of the word you grabbed: " + itemArray);
+        // console.log("this is the id of the word you grabbed: " + itemArray);
+        //
+        this.grid.hide([item]);
+        for (let i = 0; i < itemArray.length; i++) {
+          console.log(itemArray);
+          console.log(item._id);
+
+          if (itemArray[i] === item._id) {
+            //not working....
+            this.grid.remove(item, { removeElements: true });
+            // console.log(item.getElement());
+            // alert("there is a match!");
+            // this.grid.remove(item._id, { removeElements: true });
+            // this.grid.hide(item._id, {
+            //   onFinish: function(item) {
+            //     console.log(item);
+            //     var items = item[0];
+            //     this.grid.remove(items, { removeElements: true });
+            //   }
+            // });
+          }
+        }
         if (e.distance < 10) {
           const { controlSearchUpdate } = this.props;
           if (controlSearchUpdate) {
