@@ -36,6 +36,9 @@ class DropContainer extends Component {
   container;
 
   componentDidMount() {
+    // this will give us the course ID from 'route' in state
+    // available are: assignmentID, courseID, sectionID
+    // console.log(this.props.whichCourse);
     const { gridInstance, punctuation } = this.props;
     const body = document.getElementsByTagName("body")[0];
     body.addEventListener("keyup", this.handleTabFocus);
@@ -121,6 +124,12 @@ class DropContainer extends Component {
         const getItems = this.grid.getItems();
         let items = [];
         getItems.map((item) => {
+          /* these are the items that are dragged into the 'your positions' container
+           * 'items' is an array and it is updated to reflect any new item that is
+           * dragged into the container (and it keeps the items in order....starting with
+           * the zeroth index)
+           */
+          // console.log(items);
           if (item._element.innerText.length) {
             items = [...items, item._element.innerText];
           }
@@ -408,7 +417,8 @@ const mapStateToProps = (state) => ({
   dragClone: state.assignment.dragClone,
   bottomGrid: state.tray.bottomGrid,
   deleteGrid: state.tray.deleteGrid,
-  sentence: state.assignment.sentence
+  sentence: state.assignment.sentence,
+  whichCourse: state.route.courseID
 });
 
 const mapDispatchToProps = (dispatch) => ({

@@ -95,6 +95,15 @@ class ConstructSentence extends Component {
     return result;
   };
 
+  handleSubmitAssignment = (sentence) => {
+    console.log("Student Sentence: ");
+    console.log(sentence);
+
+    // this will give us the course ID from 'route' in state
+    // available are: assignmentID, courseID, sectionID
+    console.log("Student CourseID: " + this.props.whichCourse);
+  };
+
   render() {
     const { assignmentType } = this.state;
     const { assignment, bottomGrid } = this.props;
@@ -105,6 +114,13 @@ class ConstructSentence extends Component {
         <div className='construct-sentence'>
           <div className='construct-sentence__sentence-overview-container'>
             <p className='construct-sentence__sentence-label'>Your Language:</p>
+            <button
+              className='filter-btn--applied-clear-all bold--sm'
+              style={{ backgroundColor: "#00EB00" }}
+              onClick={() => this.handleSubmitAssignment({ sentence })}>
+              <FontAwesomeIcon className='mr-10' icon='check-circle' />
+              Submit Assignment
+            </button>
             <button
               className='filter-btn--applied-clear-all bold--sm'
               onClick={this.handleDeleteAll}>
@@ -162,7 +178,8 @@ const mapStateToProps = (state) => ({
   bottomGrid: state.tray.bottomGrid,
   assignmentStore: state.assignment,
   positions: state.assignment.positionsArr,
-  sentence: state.assignment.sentence
+  sentence: state.assignment.sentence,
+  whichCourse: state.route.courseID
 });
 
 const mapDispatchToProps = (dispatch) => ({
