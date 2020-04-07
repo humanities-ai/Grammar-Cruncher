@@ -304,7 +304,6 @@ class DropContainer extends Component {
         this.grid.remove(arr, { removeElements: true });
       }
     }
-    this.props.updateDroppedItems("makeDarker");
   };
 
   handleFocusRoute = () => {

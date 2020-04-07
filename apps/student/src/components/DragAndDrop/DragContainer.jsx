@@ -431,8 +431,8 @@ class DragContainer extends Component {
   };
 
   handleMouseDownEvent = (event) => {
+    console.log(event.target.innerText);
     if (event.shiftKey) {
-      alert("The SHIFT key was pressed!");
       this.handleClick();
     }
   };
@@ -443,6 +443,10 @@ class DragContainer extends Component {
     let newString = "";
 
     for (let i = 0; i < selectedWord.length; i++) {
+      // if (selectedWord[i] !== " ") {
+      //   newString += selectedWord[i];
+      //   continue;
+      // }
       if (redirect === true && selectedWord[i] !== "]") {
         newString += selectedWord[i];
         continue;
@@ -463,13 +467,9 @@ class DragContainer extends Component {
   };
 
   render() {
-    let newStyle;
-    if (this.props.droppedItems === "makeDarker") {
-      newStyle = "newStyle";
-    }
+    // console.log(this.state.isToggleOn);
 
-    // let newStyle = this.state.isToggleOn ? "newStyle" : "";
-    // let newStyle = "newStyle";
+    let newStyle = this.props.droppedItems ? "newStyle" : "";
     const classes = `dnd__draggable-item ${newStyle}`;
     // this.handleClick();
 
@@ -496,9 +496,8 @@ class DragContainer extends Component {
               word = wordInfo.word;
               redirect = wordInfo.redirect;
             } else {
-              word = item[labelKey];
               // grabs the words in mapped list
-              // console.log(word);
+              word = item[labelKey];
               redirect = false;
             }
 

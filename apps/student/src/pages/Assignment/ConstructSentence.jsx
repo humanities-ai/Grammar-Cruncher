@@ -79,6 +79,7 @@ class ConstructSentence extends Component {
 
   handleRenderSentence = () => {
     const { positions, sentence } = this.props;
+
     let result = "";
     positions.forEach((position) => {
       if (position.num in sentence) {
@@ -91,7 +92,7 @@ class ConstructSentence extends Component {
             id === sentence[position.num].text.length - 1 &&
             sentence[position.num].text.length > 0
           ) {
-            result += " | ";
+            result += " |² ";
           }
           return result;
         });
