@@ -433,7 +433,8 @@ class DragContainer extends Component {
   handleMouseDownEvent = (event) => {
     console.log(event.target.innerText);
     if (event.shiftKey) {
-      this.handleClick();
+      // this.handleClick();
+      this.forceUpdate();
     }
   };
 
