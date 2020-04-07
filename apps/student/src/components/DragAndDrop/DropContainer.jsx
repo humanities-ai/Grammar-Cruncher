@@ -5,7 +5,7 @@ import {
   updateDragClone,
   updateSentence,
 } from "../../actions/pages/assignmentActions";
-import { updateDroppedItems } from "../../actions/components/dragDropActions";
+// import { updateDroppedItems } from "../../actions/components/dragDropActions";
 import {
   addNewDraggable,
   cloneItem,

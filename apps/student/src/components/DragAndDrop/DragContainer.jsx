@@ -376,15 +376,13 @@ class DragContainer extends Component {
     // console.log(this.grid._items[1]);
   }
 
-  /*
-
-  // componentWillUnmount() {
-  //   //this.grid.destroy();
-  //   this.grid.destroy(true);
-  //   clearAllBodyScrollLocks();
-  // }
-
   */
+
+  componentWillUnmount() {
+    //this.grid.destroy();
+    // this.grid.destroy(true);
+    clearAllBodyScrollLocks();
+  }
 
   componentDidUpdate() {
     this.createGrid();

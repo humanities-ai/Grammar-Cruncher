@@ -80,35 +80,25 @@ class ConstructSentence extends Component {
   handleRenderSentence = () => {
     const { positions, sentence } = this.props;
     let result = "";
-    positions.forEach((item) => {
-      if (item.num in sentence) {
-        return sentence[item.num].text.map((item) => {
+    positions.forEach((position) => {
+      if (position.num in sentence) {
+        return sentence[position.num].text.map((item, id) => {
           if (item === "." || item === ",") {
             return (result += item);
           }
           result += " " + item;
+          if (
+            id === sentence[position.num].text.length - 1 &&
+            sentence[position.num].text.length > 0
+          ) {
+            result += " | ";
+          }
           return result;
         });
       }
     });
 
     return result;
-
-    // const { positions, sentence } = this.props;
-    // let result = "";
-    // positions.forEach((item) => {
-    //   if (item.num in sentence) {
-    //     return sentence[item.num].text.map((item) => {
-    //       if (item === "." || item === ",") {
-    //         return (result += item + " | ");
-    //       }
-    //       result += " " + item + " | ";
-    //       return result;
-    //     });
-    //   }
-    // });
-
-    // return result;
   };
 
   handleSubmitAssignment = (sentence) => {
@@ -133,7 +123,7 @@ class ConstructSentence extends Component {
             <button
               className='filter-btn--applied-clear-all bold--sm'
               style={{ backgroundColor: "#00EB00" }}
-              onClick={() => this.handleSubmitAssignment({ sentence })}>
+              onClick={() => this.handleSubmitAssignment(sentence)}>
               <FontAwesomeIcon className='mr-10' icon='check-circle' />
               Submit Assignment
             </button>
