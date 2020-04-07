@@ -9,6 +9,7 @@ import routeReducer from "./routes/routeReducer";
 import searchFilterReducer from "./components/searchFilterReducer";
 import tabListReducer from "./components/tabListReducer";
 import trayReducer from "./components/trayReducer";
+import dropContainerReducer from "./components/dropContainerReducer";
 
 export default combineReducers({
   assignment: assignmentReducer,
@@ -19,5 +20,6 @@ export default combineReducers({
   route: routeReducer,
   searchFilter: searchFilterReducer,
   tabList: tabListReducer,
-  tray: trayReducer
+  tray: trayReducer,
+  dropContainer: dropContainerReducer,
 });

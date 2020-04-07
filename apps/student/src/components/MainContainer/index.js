@@ -8,18 +8,18 @@ class MainContainer extends Component {
     const { toggle, trayRender } = this.props;
 
     return (
-      <main id="main-container" className="main">
-        <div className="main__test">
-          <div className="main__container">
-            <div className="main__header">
+      <main id='main-container' className='main'>
+        <div className='main__test'>
+          <div className='main__container'>
+            <div className='main__header'>
               <h1>{this.props.pageTitle}</h1>
             </div>
-            <div className="main__container--body">
-              <div className="main__body">{this.props.children}</div>
+            <div className='main__container--body'>
+              <div className='main__body'>{this.props.children}</div>
             </div>
           </div>
         </div>
-        {toggle && <div className="tray__overlay" />}
+        {toggle && <div className='tray__overlay' />}
         {trayRender && <Tray />}
       </main>
     );
@@ -33,7 +33,7 @@ MainContainer.propTypes = {
   ]).isRequired
 };
 
-const mapStateToProps = state => ({
+const mapStateToProps = (state) => ({
   pageTitle: state.mainContainer.pageTitle,
   trayRender: state.tray.render,
   toggle: state.tray.toggle

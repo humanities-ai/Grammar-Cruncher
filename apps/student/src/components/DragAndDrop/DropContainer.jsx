@@ -3,13 +3,14 @@ import Muuri from "muuri";
 import { connect } from "react-redux";
 import {
   updateDragClone,
-  updateSentence
+  updateSentence,
 } from "../../actions/pages/assignmentActions";
+import { updateDroppedItems } from "../../actions/components/dragDropActions";
 import {
   addNewDraggable,
   cloneItem,
   createPlaceholder,
-  grabItemIndex
+  grabItemIndex,
 } from "../../utils/dndUtils";
 import { strToArray } from "../../utils/arrUtils";
 import EditModal from "./EditModal";
@@ -27,13 +28,23 @@ class DropContainer extends Component {
     positionIndex: null,
     btnText: "",
     forwardTab: true,
-    toggleDesc: false
+    toggleDesc: false,
   };
 
   dropContainer = React.createRef();
   grid;
   autoScroll = false;
   container;
+
+  checkForDraggedItem = (droppedItem) => {
+    let x = document.querySelectorAll("div.dnd__drag-grid .dnd__item");
+    x.forEach((thing) => {
+      if (thing.innerText === droppedItem) {
+        // thing.style.backgroundColor = "red";
+        thing.classList += " highlightedItem";
+      }
+    });
+  };
 
   componentDidMount() {
     // this will give us the course ID from 'route' in state
@@ -49,7 +60,7 @@ class DropContainer extends Component {
       dragEnabled: true,
       dragContainer: document.body,
       dragSortHeuristics: {
-        sortInterval: 10
+        sortInterval: 10,
       },
       dragPlaceholder: {
         enabled: true,
@@ -57,12 +68,12 @@ class DropContainer extends Component {
         easing: "ease-out",
         createElement() {
           return createPlaceholder();
-        }
+        },
       },
       dragSort: () => [
         ...this.props.bottomGrid,
         this.props.deleteGrid,
-        this.grid
+        this.grid,
       ],
       dragStartPredicate: (item, event) => {
         if (item._element.hasAttribute("data-type")) {
@@ -81,13 +92,13 @@ class DropContainer extends Component {
           } else if (dragResult.index === -1) {
             return {
               ...dragResult,
-              index: dragResult.grid._items.length - 1
+              index: dragResult.grid._items.length - 1,
             };
           } else {
             return dragResult;
           }
         }
-      }
+      },
     })
       .on("dragEnd", (item, e) => {
         if (e.distance < 10) {
@@ -96,7 +107,7 @@ class DropContainer extends Component {
             title: "Edit word:",
             item: item,
             modalIsOpen: true,
-            btnText: "Update"
+            btnText: "Update",
           });
         }
 
@@ -130,6 +141,9 @@ class DropContainer extends Component {
            * the zeroth index)
            */
           // console.log(items);
+          // this.props.updateDroppedItems(items[0]);
+          // console.log(this.props.droppedItems);
+
           if (item._element.innerText.length) {
             items = [...items, item._element.innerText];
           }
@@ -137,6 +151,8 @@ class DropContainer extends Component {
         });
 
         this.props.updateSentence(this.props.num, items, this.grid._id);
+        // testing
+        // this.props.updateDroppedItems(items);
       })
       .on("dragReleaseStart", (item) => {
         const cloneData = this.props.dragClone[item._id];
@@ -147,6 +163,7 @@ class DropContainer extends Component {
           cloneData.grid.synchronize();
           this.props.updateDragClone({});
         }
+        this.checkForDraggedItem(this.props.droppedItems);
       })
       .on("dragMove", (item, event) => {
         const containerRect = this.container.getBoundingClientRect();
@@ -266,7 +283,7 @@ class DropContainer extends Component {
       title: `Edit position ${this.props.num}`,
       desc: this.props.desc,
       modalIsOpen: true,
-      btnText: strArr.length === 0 ? "Add" : "Update"
+      btnText: strArr.length === 0 ? "Add" : "Update",
     });
   };
 
@@ -287,6 +304,7 @@ class DropContainer extends Component {
         this.grid.remove(arr, { removeElements: true });
       }
     }
+    this.props.updateDroppedItems("makeDarker");
   };
 
   handleFocusRoute = () => {
@@ -295,7 +313,7 @@ class DropContainer extends Component {
     if (firstItem === "position") {
       this.grid.add(createPlaceholder(), {
         index: 1,
-        layout: "instant"
+        layout: "instant",
       });
       this.grid.synchronize();
       this.grid._items[1]._element.focus();
@@ -316,8 +334,10 @@ class DropContainer extends Component {
 
   render() {
     const { punctuation } = this.props;
-
     const gridID = this.grid !== undefined ? this.grid._id : "";
+
+    // this.props.updateDroppedItems("makeDarker");
+    // console.log(this.props.droppedItems);
 
     return (
       <React.Fragment>
@@ -392,7 +412,7 @@ class DropContainer extends Component {
                       modalIsOpen: false,
                       item: null,
                       positionIndex: null,
-                      btnIndex: ""
+                      btnIndex: "",
                     })
                   }
                   openModal={this.state.modalIsOpen}
@@ -410,7 +430,7 @@ DropContainer.propTypes = {
   desc: PropTypes.string.isRequired,
   gridInstance: PropTypes.func.isRequired,
   punctuation: PropTypes.string,
-  num: PropTypes.number.isRequired
+  num: PropTypes.number.isRequired,
 };
 
 const mapStateToProps = (state) => ({
@@ -418,13 +438,15 @@ const mapStateToProps = (state) => ({
   bottomGrid: state.tray.bottomGrid,
   deleteGrid: state.tray.deleteGrid,
   sentence: state.assignment.sentence,
-  whichCourse: state.route.courseID
+  whichCourse: state.route.courseID,
+  droppedItems: state.dropContainer.droppedItems,
 });
 
 const mapDispatchToProps = (dispatch) => ({
+  // updateDroppedItems: (value) => dispatch(updateDroppedItems(value)),
   updateDragClone: (value) => dispatch(updateDragClone(value)),
   updateSentence: (position, arr, id) =>
-    dispatch(updateSentence(position, arr, id))
+    dispatch(updateSentence(position, arr, id)),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(DropContainer);

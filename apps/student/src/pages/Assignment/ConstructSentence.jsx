@@ -2,7 +2,7 @@ import React, { Component } from "react";
 import { connect } from "react-redux";
 import {
   updateRenderTray,
-  resetTray
+  resetTray,
 } from "../../actions/components/trayActions";
 import { updateSentence } from "../../actions/pages/assignmentActions";
 import PageTemplate from "../../components/PageTemplate";
@@ -21,7 +21,7 @@ class ConstructSentence extends Component {
     const { assignment, updateRenderTray } = this.props;
 
     this.setState({
-      assignmentType: assignment.type === "vocab list" ? "Vocab" : "Passage"
+      assignmentType: assignment.type === "vocab list" ? "Vocab" : "Passage",
     });
     updateRenderTray(true);
   }
@@ -39,7 +39,7 @@ class ConstructSentence extends Component {
 
     this.setState(
       {
-        copyBTNClicked: true
+        copyBTNClicked: true,
       },
       () => {
         setTimeout(() => this.setState({ copyBTNClicked: false }), 700);
@@ -93,6 +93,22 @@ class ConstructSentence extends Component {
     });
 
     return result;
+
+    // const { positions, sentence } = this.props;
+    // let result = "";
+    // positions.forEach((item) => {
+    //   if (item.num in sentence) {
+    //     return sentence[item.num].text.map((item) => {
+    //       if (item === "." || item === ",") {
+    //         return (result += item + " | ");
+    //       }
+    //       result += " " + item + " | ";
+    //       return result;
+    //     });
+    //   }
+    // });
+
+    // return result;
   };
 
   handleSubmitAssignment = (sentence) => {
@@ -179,14 +195,14 @@ const mapStateToProps = (state) => ({
   assignmentStore: state.assignment,
   positions: state.assignment.positionsArr,
   sentence: state.assignment.sentence,
-  whichCourse: state.route.courseID
+  whichCourse: state.route.courseID,
 });
 
 const mapDispatchToProps = (dispatch) => ({
   updateRenderTray: (value) => dispatch(updateRenderTray(value)),
   updateSentence: (sentenceID, arr, gridID) =>
     dispatch(updateSentence(sentenceID, arr, gridID)),
-  resetTray: () => dispatch(resetTray())
+  resetTray: () => dispatch(resetTray()),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(ConstructSentence);

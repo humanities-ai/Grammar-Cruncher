@@ -10,6 +10,11 @@ export const HeaderActions = {
   UPDATE_TITLE: "UPDATE_TITLE"
 };
 
+// ######################## COMPONENTS > Drop Container ########################
+export const DragDropActions = {
+  UPDATE_DROPPED_ITEMS: "UPDATE_DROPPED_ITEMS"
+};
+
 // ######################## COMPONENTS > MENU BUTTON ########################
 export const MenuBTNActions = {
   TOGGLE_MENU: "TOGGLE_MENU"

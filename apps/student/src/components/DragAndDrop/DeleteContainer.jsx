@@ -10,7 +10,7 @@ class DeleteContainer extends Component {
 
     const grid = new Muuri(this.deleteDropTarget.current, {
       dragEnabled: true,
-      dragContainer: document.body
+      dragContainer: document.body,
     })
       .on("send", () => {
         this.deleteDropEffects("remove");
@@ -18,11 +18,11 @@ class DeleteContainer extends Component {
       .on("receive", () => {
         this.deleteDropEffects("add");
       })
-      .on("dragReleaseEnd", item => {
+      .on("dragReleaseEnd", (item) => {
         grid.hide(item, {
-          onFinish: items => {
+          onFinish: (items) => {
             grid.remove(item, { removeElements: true });
-          }
+          },
         });
         this.deleteDropEffects("remove");
       });
@@ -30,7 +30,7 @@ class DeleteContainer extends Component {
     if (gridInstance) gridInstance(grid);
   }
 
-  deleteDropEffects = type => {
+  deleteDropEffects = (type) => {
     const { parentID } = this.props;
 
     if (parentID) {
@@ -42,8 +42,8 @@ class DeleteContainer extends Component {
 
   render() {
     return (
-      <section className="dnd__delete-container">
-        <div ref={this.deleteDropTarget} className="dnd__delete-target" />
+      <section className='dnd__delete-container'>
+        <div ref={this.deleteDropTarget} className='dnd__delete-target' />
       </section>
     );
   }
@@ -51,7 +51,7 @@ class DeleteContainer extends Component {
 
 DeleteContainer.propTypes = {
   gridInstance: PropTypes.func,
-  parentID: PropTypes.string
+  parentID: PropTypes.string,
 };
 
 export default DeleteContainer;
