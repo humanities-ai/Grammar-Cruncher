@@ -31,7 +31,6 @@ class DragContainer extends Component {
   body;
 
   createGrid() {
-    // this.handleClick();
     this.body = document.getElementsByTagName("body");
     this.container = document.getElementById("tray-container");
     const { updateDragClone, updateTrayToggle } = this.props;
@@ -123,7 +122,6 @@ class DragContainer extends Component {
       .on("dragEnd", (item, e) => {
         let elemInner = item._element.innerText;
         this.props.updateDroppedItems(elemInner);
-        // let test = this.grid._items[0]._id;
         if (e.distance < 10) {
           const { controlSearchUpdate } = this.props;
           if (controlSearchUpdate) {
@@ -409,29 +407,10 @@ class DragContainer extends Component {
     }
   };
 
-  handleModifierKey = (e) => {
-    let key;
-    let isShift;
-    if (window.event) {
-      key = window.event.keyCode;
-      isShift = !!window.event.shiftKey;
-    } else {
-      key = e.which;
-      isShift = !!e.shiftKey;
-    }
-    if (isShift) {
-      switch (key) {
-        case 16:
-          break;
-        default:
-          alert("testing modifier key press");
-          break;
-      }
-    }
-  };
-
   handleMouseDownEvent = (event) => {
+    // console.log(event.target.style.color);
     console.log(event.target.innerText);
+    // event.target.style.color = "red";
     if (event.shiftKey) {
       // this.handleClick();
       this.forceUpdate();
@@ -468,15 +447,10 @@ class DragContainer extends Component {
   };
 
   render() {
-    // console.log(this.state.isToggleOn);
-
     let newStyle = this.props.droppedItems ? "newStyle" : "";
     const classes = `dnd__draggable-item ${newStyle}`;
-    // this.handleClick();
-
     // console.log(this.state.componentData);
     // console.log(this.state.gridItems);
-    // this.handleModifierKey();
 
     const { direction, labelKey, list } = this.props;
     // console.log(list[0].posid);
@@ -491,13 +465,11 @@ class DragContainer extends Component {
         <div ref={this.dragContainer} className='dnd__drag-grid'>
           {list.map((item, index) => {
             let word, redirect;
-            // maps from items which are objects with keys - posid and spelling
             if (typeof item === "string") {
               const wordInfo = this.wordParser(item);
               word = wordInfo.word;
               redirect = wordInfo.redirect;
             } else {
-              // grabs the words in mapped list
               word = item[labelKey];
               redirect = false;
             }
@@ -510,31 +482,16 @@ class DragContainer extends Component {
                 key={uuid()}
                 tabIndex='0'
                 onKeyUp={this.handleKeyPress}
-                // onKeyPress={this.handleModifierKey}
                 onMouseDown={this.handleMouseDownEvent}>
-                <div
-                  className={classes}
-                  // style={{
-                  //   backgroundColor: { test }
-                  // }}
-                  // style={{ backgroundColor: "black" }}
-                >
+                <div className={classes}>
                   <div className='dnd__draggable-container'>
                     <FontAwesomeIcon
                       className='dnd__draggable-icon'
                       icon='grip-vertical'
                     />
-
                     <div id='nested'>
                       <span id='wordSpan'>{word}</span>
                     </div>
-
-                    {/* <span>{this.state.keepShadow ? word : ""}</span> */}
-
-                    {/* <div
-                      style={{ display: this.state.keepShadow ? "none" : "" }}>
-                      <span>{word}</span>
-                    </div> */}
                   </div>
                 </div>
               </article>
