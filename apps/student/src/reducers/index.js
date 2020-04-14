@@ -11,6 +11,7 @@ import tabListReducer from "./components/tabListReducer";
 import trayReducer from "./components/trayReducer";
 import dropContainerReducer from "./components/dropContainerReducer";
 import combinedWordsReducer from "./components/combinedWordsReducer";
+import genericToggleReducer from "./components/genericToggleReducer";
 
 export default combineReducers({
   assignment: assignmentReducer,
@@ -24,4 +25,5 @@ export default combineReducers({
   tray: trayReducer,
   dropContainer: dropContainerReducer,
   combinedWords: combinedWordsReducer,
+  genericToggle: genericToggleReducer,
 });

@@ -5,6 +5,7 @@ import { updateDragClone } from "../../actions/pages/assignmentActions";
 import { updateTrayToggle } from "../../actions/components/trayActions";
 import { updateDroppedItems } from "../../actions/components/dragDropActions";
 import { updateCombinedWords } from "../../actions/components/combinedWordActions";
+import { updateGenericToggle } from "../../actions/components/genericToggle";
 
 import Muuri from "muuri";
 import {
@@ -24,6 +25,11 @@ class DragContainer extends Component {
     this.handleClick = this.handleClick.bind(this);
     this.state = { showContainer: false };
   }
+
+  dismiss() {
+    this.props.unmountMe();
+  }
+
   dragContainer = React.createRef();
   dragContainer2 = React.createRef();
 
@@ -123,6 +129,8 @@ class DragContainer extends Component {
       .on("dragEnd", (item, e) => {
         let elemInner = item._element.innerText;
         this.props.updateDroppedItems(elemInner);
+        this.props.updateGenericToggle();
+
         if (e.distance < 10) {
           // workaround to capture click - if the item didn't move, search the dictionary
           const { controlSearchUpdate } = this.props;
@@ -144,7 +152,6 @@ class DragContainer extends Component {
         initMove = true;
         this.autoScroll = false;
         this.handleScroll(null, null, true);
-        // ReactDOM.unmountComponentAtNode(document.getElementById("root"));
       });
 
     // const getItems = this.grid.getItems();
@@ -174,16 +181,21 @@ class DragContainer extends Component {
   }
 
   componentDidMount() {
+    console.log("Drag Container mounted.");
+
     this.createGrid();
   }
 
   componentWillUnmount() {
     // this.grid.destroy(true);
     clearAllBodyScrollLocks();
+    console.log("Drag Container unmounted.");
   }
 
   componentDidUpdate() {
     this.createGrid();
+    // this.props.updateGenericToggle(true);
+    console.log("Drag Container updated.");
   }
 
   handleScroll = (dir, time, clear = false) => {
@@ -214,6 +226,7 @@ class DragContainer extends Component {
     // event.target.style.color = "red";
     if (event.shiftKey) {
       this.setState({ showContainer: true });
+      // this.props.updateGenericToggle();
       // console.log(innerWordText);
       this.props.updateCombinedWords(innerWordText);
     }
@@ -253,6 +266,7 @@ class DragContainer extends Component {
     const classes = `dnd__draggable-item ${newStyle}`;
     // console.log(this.state.componentData);
     // console.log(this.state.gridItems);
+    console.log(this.props.genericToggle);
 
     const { direction, labelKey, list } = this.props;
 
@@ -339,6 +353,7 @@ DragContainer.propTypes = {
 const mapStateToProps = (state) => ({
   whichCourse: state.route.courseID,
   combinedWords: state.combinedWords.combinedWordsList,
+  genericToggle: state.genericToggle.genericToggle,
 
   // droppedItems: state.dropContainer.droppedItems,
 });
@@ -348,6 +363,7 @@ const mapDispatchToProps = (dispatch) => ({
   updateDragClone: (value) => dispatch(updateDragClone(value)),
   updateDroppedItems: (value) => dispatch(updateDroppedItems(value)),
   updateCombinedWords: (value) => dispatch(updateCombinedWords(value)),
+  updateGenericToggle: (value) => dispatch(updateGenericToggle(value)),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(DragContainer);

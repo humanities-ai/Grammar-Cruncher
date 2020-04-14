@@ -1,3 +1,8 @@
+// ######################## COMPONENTS > Generic Toggle ########################
+export const GenericActions = {
+  UPDATE_TOGGLE: "UPDATE_TOGGLE",
+};
+
 // ######################## COMPONENTS > Dictionary ########################
 export const DictionaryActions = {
   DICTIONARY_RESET: "DICTIONARY_RESET",

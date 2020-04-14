@@ -121,13 +121,6 @@ class ConstructSentence extends Component {
               <p className='construct-sentence__sentence-label'>
                 Your Language:
               </p>
-              {/* <button
-                className='filter-btn--applied-clear-all bold--sm'
-                style={{ backgroundColor: "#00EB00" }}
-                onClick={() => this.handleSubmitAssignment(sentence)}>
-                <FontAwesomeIcon className='mr-10' icon='check-circle' />
-                Submit Assignment
-              </button> */}
               <button
                 className='filter-btn--applied-clear-all bold--sm'
                 onClick={this.handleDeleteAll}>

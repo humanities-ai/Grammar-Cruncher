@@ -9,13 +9,12 @@ import PropTypes from "prop-types";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import TwoColumnList from "../TwoColumnList";
 
-const BackBTN = props => (
+const BackBTN = (props) => (
   <button
-    type="button"
-    className="bold--md link-btn--light mb-50"
-    onClick={props.controlReset}
-  >
-    <FontAwesomeIcon icon="arrow-left" /> Back to Passage
+    type='button'
+    className='bold--md link-btn--light mb-50'
+    onClick={props.controlReset}>
+    <FontAwesomeIcon icon='arrow-left' /> Back to Passage
   </button>
 );
 
@@ -24,17 +23,17 @@ class Passage extends Component {
 
   componentDidMount() {
     this.setState({
-      arr: strToArray(this.props.list)
+      arr: strToArray(this.props.list),
     });
   }
 
-  handleSearchUpdate = word =>
+  handleSearchUpdate = (word) =>
     this.setState({ selectedWord: word, wordNotFound: false, match: [] });
 
   handleReset = () =>
     this.setState({ selectedWord: "", wordNotFound: false, match: [] });
 
-  handleNotFound = value => {
+  handleNotFound = (value) => {
     if (value === true) {
       this.props.getAllWords().then(() => {
         const match = findMatch(
@@ -60,10 +59,10 @@ class Passage extends Component {
         <div>
           <BackBTN controlReset={this.handleReset} />
           {match.result.length <= 0 ? (
-            <p className="bold--md mb-25">No results found</p>
+            <p className='bold--md mb-25'>No results found</p>
           ) : (
             <React.Fragment>
-              <p className="bold--md mb-25">
+              <p className='bold--md mb-25'>
                 Exact match not found, below are the closest matches:
               </p>
               <TwoColumnList
@@ -89,11 +88,13 @@ class Passage extends Component {
             controlNotFound={this.handleNotFound}
           />
         ) : (
-          <div className="passage__drag-container">
+          <div className='passage__drag-container'>
+            {/* Key value is used to repeatedly mount/unmount component to work around re-render issues */}
             <DragContainer
               controlSearchUpdate={this.handleSearchUpdate}
               dragInto={this.props.bottomGrid}
               list={this.state.arr}
+              key={this.props.genericToggle}
             />
           </div>
         )}
@@ -103,18 +104,16 @@ class Passage extends Component {
 }
 
 Passage.propTypes = {
-  bottomGrid: PropTypes.array.isRequired
+  bottomGrid: PropTypes.array.isRequired,
 };
 
-const mapStateToProps = state => ({
-  allWords: state.get.allWords
+const mapStateToProps = (state) => ({
+  allWords: state.get.allWords,
+  genericToggle: state.genericToggle.genericToggle,
 });
 
-const mapDispatchToProps = dispatch => ({
-  getAllWords: async () => dispatch(getAllWords())
+const mapDispatchToProps = (dispatch) => ({
+  getAllWords: async () => dispatch(getAllWords()),
 });
 
-export default connect(
-  mapStateToProps,
-  mapDispatchToProps
-)(Passage);
+export default connect(mapStateToProps, mapDispatchToProps)(Passage);
