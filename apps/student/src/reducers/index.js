@@ -10,6 +10,7 @@ import searchFilterReducer from "./components/searchFilterReducer";
 import tabListReducer from "./components/tabListReducer";
 import trayReducer from "./components/trayReducer";
 import dropContainerReducer from "./components/dropContainerReducer";
+import combinedWordsReducer from "./components/combinedWordsReducer";
 
 export default combineReducers({
   assignment: assignmentReducer,
@@ -22,4 +23,5 @@ export default combineReducers({
   tabList: tabListReducer,
   tray: trayReducer,
   dropContainer: dropContainerReducer,
+  combinedWords: combinedWordsReducer,
 });

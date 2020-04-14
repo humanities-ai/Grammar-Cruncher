@@ -1,4 +1,5 @@
 import React, { Component } from "react";
+
 import Muuri from "muuri";
 import { connect } from "react-redux";
 import {
@@ -37,19 +38,18 @@ class DropContainer extends Component {
   container;
 
   checkForDraggedItem = (droppedItem) => {
-    let x = document.querySelectorAll("div.dnd__drag-grid .dnd__item");
-    x.forEach((thing) => {
-      if (thing.innerText === droppedItem) {
-        // thing.style.backgroundColor = "red";
-        thing.classList += " highlightedItem";
+    let draggableTiles = document.querySelectorAll(
+      "div.dnd__drag-grid .dnd__item"
+    );
+    draggableTiles.forEach((tile) => {
+      if (tile.innerText === droppedItem) {
+        // tile.style.backgroundColor = "red";
+        tile.classList += " highlightedItem";
       }
     });
   };
 
   componentDidMount() {
-    // this will give us the course ID from 'route' in state
-    // available are: assignmentID, courseID, sectionID
-    // console.log(this.props.whichCourse);
     const { gridInstance, punctuation } = this.props;
     const body = document.getElementsByTagName("body")[0];
     body.addEventListener("keyup", this.handleTabFocus);
@@ -77,6 +77,7 @@ class DropContainer extends Component {
       ],
       dragStartPredicate: (item, event) => {
         if (item._element.hasAttribute("data-type")) {
+          // 'position' indicates punctuation and punctuation shouldn't move
           if (item._element.getAttribute("data-type") === "position") {
             return false;
           }
@@ -204,6 +205,8 @@ class DropContainer extends Component {
   componentWillUnmount() {
     accessibilityPlugin(undefined, undefined, true);
   }
+
+  componentDidUpdate() {}
 
   handleTabFocus = (e) => {
     const key = e.which || e.keyCode;
@@ -339,7 +342,7 @@ class DropContainer extends Component {
     // console.log(this.props.droppedItems);
 
     return (
-      <React.Fragment>
+      <>
         {this.props.index !== 0 && <hr className='position__hr' />}
         <div className='position__container--header'>
           <div>
@@ -420,7 +423,7 @@ class DropContainer extends Component {
             </div>
           </div>
         </div>
-      </React.Fragment>
+      </>
     );
   }
 }

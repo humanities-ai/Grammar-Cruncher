@@ -3,15 +3,15 @@ import { connect } from "react-redux";
 import { Redirect, withRouter } from "react-router-dom";
 import {
   getAllAssignments,
-  getAssignment
+  getAssignment,
 } from "../../actions/HTTP-requests/getActions";
 import {
   resetAssignment,
-  updatePositions
+  updatePositions,
 } from "../../actions/pages/assignmentActions";
 import {
   updateCourseID,
-  updateSectionID
+  updateSectionID,
 } from "../../actions/routes/routeActions";
 import { updateRenderTray } from "../../actions/components/trayActions";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -24,7 +24,7 @@ class Assignment extends Component {
     assignmentLoaded: false,
     bypassDirections: false,
     validAssignment: true,
-    step: 0
+    step: 0,
   };
 
   componentDidMount() {
@@ -42,9 +42,9 @@ class Assignment extends Component {
       allAssignments,
       getAssignment,
       updateCourseID,
-      updateSectionID
+      updateSectionID,
     } = this.props;
-    const valid = allAssignments.some(assignment => {
+    const valid = allAssignments.some((assignment) => {
       if (assignment.id === params.get("a")) {
         if (
           assignment.course.id === params.get("c") &&
@@ -61,13 +61,15 @@ class Assignment extends Component {
       updateSectionID(params.get("s"));
       return getAssignment(params.get("a"))
         .then(() => this.createPositionObj())
-        .then(() => this.setState({
-          assignmentLoaded: true,
-          step: params.get("bypass") === 'true' ? 1 : 0
-        }));
+        .then(() =>
+          this.setState({
+            assignmentLoaded: true,
+            step: params.get("bypass") === "true" ? 1 : 0,
+          })
+        );
     } else {
       return this.setState({
-        validAssignment: false
+        validAssignment: false,
       });
     }
   };
@@ -123,8 +125,8 @@ class Assignment extends Component {
       return <Redirect to={`/`} />;
     } else if (!assignmentLoaded) {
       return (
-        <PageTemplate title="Directions">
-          <div className="loader">Loading...</div>
+        <PageTemplate title='Directions'>
+          <div className='loader'>Loading...</div>
         </PageTemplate>
       );
     }
@@ -136,19 +138,18 @@ class Assignment extends Component {
         <hr />
 
         {firstStep && (
-          <div className="flex flex-end">
-            <button className="primary-btn bold--md" onClick={this.addToStep}>
+          <div className='flex flex-end'>
+            <button className='primary-btn bold--md' onClick={this.addToStep}>
               Next
-              <FontAwesomeIcon className="ml-10" icon="arrow-right" />
+              <FontAwesomeIcon className='ml-10' icon='arrow-right' />
             </button>
           </div>
         )}
         {!firstStep && (
           <button
-            className="secondary-btn bold--md mr-25"
-            onClick={this.subtractFromStep}
-          >
-            <FontAwesomeIcon className="mr-10" icon="arrow-left" />
+            className='secondary-btn bold--md mr-25'
+            onClick={this.subtractFromStep}>
+            <FontAwesomeIcon className='mr-10' icon='arrow-left' />
             Directions
           </button>
         )}
@@ -157,25 +158,22 @@ class Assignment extends Component {
   }
 }
 
-const mapStateToProps = state => ({
+const mapStateToProps = (state) => ({
   allAssignments: state.get.allAssignments,
   assignment: state.get.assignment,
-  sessionExpired: state.get.sessionExpired
+  sessionExpired: state.get.sessionExpired,
 });
 
-const mapDispatchToProps = dispatch => ({
+const mapDispatchToProps = (dispatch) => ({
   getAllAssignments: async () => dispatch(getAllAssignments()),
-  getAssignment: async value => dispatch(getAssignment(value)),
+  getAssignment: async (value) => dispatch(getAssignment(value)),
   resetAssignment: () => dispatch(resetAssignment()),
   updatePositions: (obj, arr) => dispatch(updatePositions(obj, arr)),
-  updateCourseID: value => dispatch(updateCourseID(value)),
-  updateRenderTray: value => dispatch(updateRenderTray(value)),
-  updateSectionID: value => dispatch(updateSectionID(value))
+  updateCourseID: (value) => dispatch(updateCourseID(value)),
+  updateRenderTray: (value) => dispatch(updateRenderTray(value)),
+  updateSectionID: (value) => dispatch(updateSectionID(value)),
 });
 
 export default withRouter(
-  connect(
-    mapStateToProps,
-    mapDispatchToProps
-  )(Assignment)
+  connect(mapStateToProps, mapDispatchToProps)(Assignment)
 );

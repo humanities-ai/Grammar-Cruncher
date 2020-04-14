@@ -4,6 +4,7 @@ import smoothscroll from "smoothscroll-polyfill";
 import { updateDragClone } from "../../actions/pages/assignmentActions";
 import { updateTrayToggle } from "../../actions/components/trayActions";
 import { updateDroppedItems } from "../../actions/components/dragDropActions";
+import { updateCombinedWords } from "../../actions/components/combinedWordActions";
 
 import Muuri from "muuri";
 import {
@@ -20,12 +21,12 @@ class DragContainer extends Component {
   constructor(props) {
     super(props);
     this.state = { isToggleOn: false };
-    this.state = { draggableItemColor: "orange" };
     this.handleClick = this.handleClick.bind(this);
-    this.state = { theIntialGridItems: undefined };
-    this.state = { text: undefined };
+    this.state = { showContainer: false };
   }
   dragContainer = React.createRef();
+  dragContainer2 = React.createRef();
+
   container;
   grid;
   body;
@@ -123,8 +124,10 @@ class DragContainer extends Component {
         let elemInner = item._element.innerText;
         this.props.updateDroppedItems(elemInner);
         if (e.distance < 10) {
+          // workaround to capture click - if the item didn't move, search the dictionary
           const { controlSearchUpdate } = this.props;
           if (controlSearchUpdate) {
+            // 'data-redirect' is used to replace the dictionary lookup target
             const redirect = item._element.getAttribute("data-redirect");
             if (redirect === "false") {
               controlSearchUpdate(item._element.innerText);
@@ -141,22 +144,23 @@ class DragContainer extends Component {
         initMove = true;
         this.autoScroll = false;
         this.handleScroll(null, null, true);
+        // ReactDOM.unmountComponentAtNode(document.getElementById("root"));
       });
 
-    const getItems = this.grid.getItems();
-    if (this.state.theIntialGridItems === undefined) {
-      this.setState({
-        theIntialGridItems: getItems,
-      });
-    }
+    // const getItems = this.grid.getItems();
+    // if (this.state.theIntialGridItems === undefined) {
+    //   this.setState({
+    //     theIntialGridItems: getItems,
+    //   });
+    // }
 
-    let items = [];
-    getItems.map((item) => {
-      if (item._element.innerText) {
-        items = [...items];
-      }
-      return items;
-    });
+    // let items = [];
+    // getItems.map((item) => {
+    //   if (item._element.innerText) {
+    //     items = [...items];
+    //   }
+    //   return items;
+    // });
   }
 
   handleClick() {
@@ -171,213 +175,9 @@ class DragContainer extends Component {
 
   componentDidMount() {
     this.createGrid();
-    // console.log(this.props.whichCourse);
   }
-
-  /*
-
-  componentDidMount() {
-    // array to hold initial item objects
-    // const initialItemsArray = [];
-    this.body = document.getElementsByTagName("body");
-    this.container = document.getElementById("tray-container");
-    const { updateDragClone, updateTrayToggle } = this.props;
-    let initMove = true;
-    smoothscroll.polyfill();
-
-    this.grid = new Muuri(this.dragContainer.current, {
-      items: ".dnd__item",
-      dragEnabled: true,
-      dragContainer: document.body,
-      dragSortHeuristics: {
-        sortInterval: 10
-      },
-      dragPlaceholder: {
-        enabled: true,
-        duration: 400,
-        easing: "ease-out",
-        createElement() {
-          return createPlaceholder();
-        }
-      },
-      visibleStyles: {
-        opacity: 1,
-        transform: "scale(1)"
-      },
-      hiddenStyles: {
-        opacity: 0,
-        transform: "scale(0.5)"
-      },
-      dragCssProps: {
-        touchAction: "none",
-        userSelect: "none",
-        userDrag: "none",
-        tapHighlightColor: "rgba(0, 0, 0, 0)",
-        touchCallout: "none",
-        contentZooming: "none"
-      },
-      dragSort: () => {
-        return this.props.dragInto;
-      },
-      // dragStartPredicate: (item, event) => {
-      //   const a = this.grid._items;
-      // },
-      dragSortPredicate: (item) => {
-        const dragResult = Muuri.ItemDrag.defaultSortPredicate(item, {
-          actions: "swap",
-          threshold: 50
-        });
-
-        if (dragResult) {
-          if (dragResult.index === dragResult.grid._items.length - 1) {
-            return false;
-          } else if (dragResult.index === -1) {
-            return {
-              ...dragResult,
-              index: dragResult.grid._items.length - 1
-            };
-          } else {
-            return dragResult;
-          }
-        }
-      }
-    })
-      .on("dragMove", (item, event) => {
-        if (event.distance >= 10 && initMove) {
-          if (updateTrayToggle) {
-            updateTrayToggle(true);
-            disableBodyScroll(this.body);
-          }
-          initMove = false;
-        }
-        if (!initMove) {
-          const containerRect = this.container.getBoundingClientRect();
-
-          if (
-            containerRect.top + 50 > event.clientY &&
-            containerRect.top - 15 < event.clientY
-          ) {
-            const intensity = Math.floor(
-              event.clientY - (containerRect.top - 15)
-            );
-            this.autoScroll = true;
-            this.handleScroll(-10, intensity);
-          } else if (
-            containerRect.bottom - 50 < event.clientY &&
-            containerRect.bottom + 15 > event.clientY
-          ) {
-            const intensity = Math.floor(
-              containerRect.bottom + 15 - event.clientY
-            );
-            this.autoScroll = true;
-            this.handleScroll(10, intensity);
-          } else if (this.autoScroll) {
-            this.autoScroll = false;
-            this.handleScroll(null, null, true);
-          }
-        }
-      })
-      .on("send", (data) => {
-        const cloneMap = {};
-        cloneMap[data.item._id] = {
-          item: data.item,
-          grid: data.fromGrid,
-          index: data.fromIndex
-        };
-        updateDragClone(cloneMap);
-      })
-      .on("dragEnd", (item, e) => {
-        // this.handleClick();
-        // this.setState({ draggableItemColor: "black" });
-        // let itemDragged = item;
-        // console.log(itemDragged);
-        // allGridItems.push(itemDragged);
-        // console.log(allGridItems);
-        // console.log(initialItemsArray);
-
-        // console.log(this.grid._items);
-        // console.log(initialItemsArray);
-
-        // this.returnNested();
-        // initialItemsArray.push(item._id);
-        // console.log(initialItemsArray);
-        // console.log("this is the id of the word(s) you grabbed: " + initialItemsArray);
-        // this.grid.hide([item]);
-
-        // start loop
-        // for (let i = 0; i < initialItemsArray.length; i++) {
-        //   // console.log(initialItemsArray);
-        //   // console.log(item._id);
-
-        //   if (initialItemsArray[i] === item._id) {
-        //     // console.log(item.getElement());
-        //     // alert("there is a match!");
-        //     // this.grid.remove(item._id, { removeElements: true });
-        //     // this.grid.hide(item._id, {
-        //     //   onFinish: function(item) {
-        //     //     console.log(item);
-        //     //     var items = item[0];
-        //     //     this.grid.remove(items, { removeElements: true });
-        //     //   }
-        //     // });
-        //   }
-        // }
-        if (e.distance < 10) {
-          const { controlSearchUpdate } = this.props;
-          if (controlSearchUpdate) {
-            const redirect = item._element.getAttribute("data-redirect");
-            if (redirect === "false") {
-              controlSearchUpdate(item._element.innerText);
-            } else {
-              controlSearchUpdate(`${item._element.innerText}[${redirect}]`);
-            }
-          }
-        } else {
-          setTimeout(() => {
-            updateTrayToggle(false);
-            enableBodyScroll(this.body);
-          }, 520);
-        }
-        initMove = true;
-        this.autoScroll = false;
-        this.handleScroll(null, null, true);
-        // this.setState({ keepShadow: true });
-      });
-    // this.grid_items will give us the initial draggable containers on the
-    // grid along with their respective IDs
-    // initialItemsArray.push(this.grid._items);
-    // console.log(initialItemsArray);
-    // console.log(this.grid._items);
-
-    // console.log(this.grid._items[0]._id);
-
-    // let a = this.state.initialItemsArray.slice();
-    // this.theIntialGridItems = this.grid._items;
-    // this.setState({ theIntialGridItems: this.grid._items });
-
-    // this.b = "hello";
-    // console.log(a);
-
-    // this.setState({ initialItemsArray: a });
-    // console.log(this.state.initialItemsArray);
-    // this.handleInitialItemsArrayUpdate(this.grid._items);
-    // var allItems = this.grid.getItems();
-    // console.log(allItems);
-    // const allGridItems = this.grid._items;
-    // console.log(allGridItems);
-    // for (let i = 0; i < allGridItems.length; i++) {
-    //   if (allGridItems[i]._id === 18) {
-    //     // console.log("there is an item with an id of 18");
-    //   }
-    // }
-    // this.setState({ draggableItemColor: "blue" });
-    // console.log(this.grid._items[1]);
-  }
-
-  */
 
   componentWillUnmount() {
-    //this.grid.destroy();
     // this.grid.destroy(true);
     clearAllBodyScrollLocks();
   }
@@ -409,11 +209,13 @@ class DragContainer extends Component {
 
   handleMouseDownEvent = (event) => {
     // console.log(event.target.style.color);
-    console.log(event.target.innerText);
+    let innerWordText = event.target.innerText;
+    // let innerWords = [];
     // event.target.style.color = "red";
     if (event.shiftKey) {
-      // this.handleClick();
-      this.forceUpdate();
+      this.setState({ showContainer: true });
+      // console.log(innerWordText);
+      this.props.updateCombinedWords(innerWordText);
     }
   };
 
@@ -453,36 +255,53 @@ class DragContainer extends Component {
     // console.log(this.state.gridItems);
 
     const { direction, labelKey, list } = this.props;
-    // console.log(list[0].posid);
-    // console.log(list);
-
-    // const something = (event) => {
-    //   console.log(event.style);
-    // };
 
     return (
-      <div className={`dnd__${direction}`}>
-        <div ref={this.dragContainer} className='dnd__drag-grid'>
-          {list.map((item, index) => {
-            let word, redirect;
-            if (typeof item === "string") {
-              const wordInfo = this.wordParser(item);
-              word = wordInfo.word;
-              redirect = wordInfo.redirect;
-            } else {
-              word = item[labelKey];
-              redirect = false;
-            }
+      <>
+        <div className={`dnd__${direction}`}>
+          <div ref={this.dragContainer} className='dnd__drag-grid'>
+            {list.map((item, index) => {
+              let word, redirect;
+              if (typeof item === "string") {
+                const wordInfo = this.wordParser(item);
+                word = wordInfo.word;
+                redirect = wordInfo.redirect;
+              } else {
+                word = item[labelKey];
+                redirect = false;
+              }
 
-            return (
+              return (
+                <article
+                  className='dnd__item'
+                  data-type='draggable'
+                  data-redirect={redirect}
+                  key={uuid()}
+                  tabIndex='0'
+                  onKeyUp={this.handleKeyPress}
+                  onMouseDown={this.handleMouseDownEvent}>
+                  <div className={classes}>
+                    <div className='dnd__draggable-container'>
+                      <FontAwesomeIcon
+                        className='dnd__draggable-icon'
+                        icon='grip-vertical'
+                      />
+                      <div id='nested'>
+                        <span id='wordSpan'>{word}</span>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+            {this.state.showContainer && (
               <article
                 className='dnd__item'
                 data-type='draggable'
-                data-redirect={redirect}
+                data-redirect={false}
                 key={uuid()}
                 tabIndex='0'
-                onKeyUp={this.handleKeyPress}
-                onMouseDown={this.handleMouseDownEvent}>
+                onKeyUp={this.handleKeyPress}>
                 <div className={classes}>
                   <div className='dnd__draggable-container'>
                     <FontAwesomeIcon
@@ -490,15 +309,16 @@ class DragContainer extends Component {
                       icon='grip-vertical'
                     />
                     <div id='nested'>
-                      <span id='wordSpan'>{word}</span>
+                      <span id='wordSpan'>{this.props.combinedWords}</span>
                     </div>
                   </div>
                 </div>
               </article>
-            );
-          })}
+            )}
+            {/* <DropContainer /> */}
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 }
@@ -518,6 +338,8 @@ DragContainer.propTypes = {
 
 const mapStateToProps = (state) => ({
   whichCourse: state.route.courseID,
+  combinedWords: state.combinedWords.combinedWordsList,
+
   // droppedItems: state.dropContainer.droppedItems,
 });
 
@@ -525,6 +347,7 @@ const mapDispatchToProps = (dispatch) => ({
   updateTrayToggle: (value) => dispatch(updateTrayToggle(value)),
   updateDragClone: (value) => dispatch(updateDragClone(value)),
   updateDroppedItems: (value) => dispatch(updateDroppedItems(value)),
+  updateCombinedWords: (value) => dispatch(updateCombinedWords(value)),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(DragContainer);

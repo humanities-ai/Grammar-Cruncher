@@ -11,11 +11,13 @@ import Passage from "../../components/Passage";
 import VocabList from "../../components/VocabList";
 import Dictionary from "../../components/Dictionary";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faPaperPlane } from "@fortawesome/free-solid-svg-icons";
+import Submission from "../../components/Submission";
 
 class ConstructSentence extends Component {
   sentenceDisplay = React.createRef();
   copyBTN = React.createRef();
-  state = { assignmentType: "", copyBTNClicked: false };
+  state = { assignmentType: "", copyBTNClicked: false, submit: false };
 
   componentDidMount() {
     const { assignment, updateRenderTray } = this.props;
@@ -26,26 +28,26 @@ class ConstructSentence extends Component {
     updateRenderTray(true);
   }
 
-  handleCopyToClipboard = () => {
-    const textArea = document.createElement("textarea");
-    textArea.value = this.sentenceDisplay.current.innerText;
-    document.body.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
-    document.execCommand("copy");
-    document.body.removeChild(textArea);
-    this.copyBTN.current.focus();
-    window.scrollTo(0, 0);
+  // handleCopyToClipboard = () => {
+  //   const textArea = document.createElement("textarea");
+  //   textArea.value = this.sentenceDisplay.current.innerText;
+  //   document.body.appendChild(textArea);
+  //   textArea.focus();
+  //   textArea.select();
+  //   document.execCommand("copy");
+  //   document.body.removeChild(textArea);
+  //   this.copyBTN.current.focus();
+  //   window.scrollTo(0, 0);
 
-    this.setState(
-      {
-        copyBTNClicked: true,
-      },
-      () => {
-        setTimeout(() => this.setState({ copyBTNClicked: false }), 700);
-      }
-    );
-  };
+  //   this.setState(
+  //     {
+  //       copyBTNClicked: true,
+  //     },
+  //     () => {
+  //       setTimeout(() => this.setState({ copyBTNClicked: false }), 700);
+  //     }
+  //   );
+  // };
 
   handleDeleteAll = () => {
     const { bottomGrid } = this.props;
@@ -102,13 +104,8 @@ class ConstructSentence extends Component {
     return result;
   };
 
-  handleSubmitAssignment = (sentence) => {
-    console.log("Student Sentence: ");
-    console.log(sentence);
-
-    // this will give us the course ID from 'route' in state
-    // available are: assignmentID, courseID, sectionID
-    console.log("Student CourseID: " + this.props.whichCourse);
+  handleSubmitAssignment = () => {
+    this.setState({ submit: true });
   };
 
   render() {
@@ -117,33 +114,36 @@ class ConstructSentence extends Component {
     const sentence = this.handleRenderSentence();
 
     return (
-      <PageTemplate title='Language Set'>
-        <div className='construct-sentence'>
-          <div className='construct-sentence__sentence-overview-container'>
-            <p className='construct-sentence__sentence-label'>Your Language:</p>
-            <button
-              className='filter-btn--applied-clear-all bold--sm'
-              style={{ backgroundColor: "#00EB00" }}
-              onClick={() => this.handleSubmitAssignment(sentence)}>
-              <FontAwesomeIcon className='mr-10' icon='check-circle' />
-              Submit Assignment
-            </button>
-            <button
-              className='filter-btn--applied-clear-all bold--sm'
-              onClick={this.handleDeleteAll}>
-              <FontAwesomeIcon className='mr-10' icon='times-circle' />
-              Clear All
-            </button>
-          </div>
-          <div className='construct-sentence__sentence-container'>
-            <div
-              ref={this.sentenceDisplay}
-              className='construct-sentence__sentence bold--md'>
-              {sentence}
+      <>
+        <PageTemplate title='Language Set'>
+          <div className='construct-sentence'>
+            <div className='construct-sentence__sentence-overview-container'>
+              <p className='construct-sentence__sentence-label'>
+                Your Language:
+              </p>
+              {/* <button
+                className='filter-btn--applied-clear-all bold--sm'
+                style={{ backgroundColor: "#00EB00" }}
+                onClick={() => this.handleSubmitAssignment(sentence)}>
+                <FontAwesomeIcon className='mr-10' icon='check-circle' />
+                Submit Assignment
+              </button> */}
+              <button
+                className='filter-btn--applied-clear-all bold--sm'
+                onClick={this.handleDeleteAll}>
+                <FontAwesomeIcon className='mr-10' icon='times-circle' />
+                Clear All
+              </button>
             </div>
-            <button
-              ref={this.copyBTN}
-              className={`
+            <div className='construct-sentence__sentence-container'>
+              <div
+                ref={this.sentenceDisplay}
+                className='construct-sentence__sentence bold--md'>
+                {sentence}
+              </div>
+              <button
+                ref={this.copyBTN}
+                className={`
             construct-sentence__copy-btn
                     ${
                       this.state.copyBTNClicked
@@ -151,31 +151,33 @@ class ConstructSentence extends Component {
                         : ""
                     }
                   `}
-              onClick={this.handleCopyToClipboard}>
-              {this.state.copyBTNClicked ? (
-                <FontAwesomeIcon icon='check' />
-              ) : (
-                <FontAwesomeIcon icon='clipboard' />
-              )}
-            </button>
+                onClick={this.handleSubmitAssignment}>
+                {this.state.copyBTNClicked ? (
+                  <FontAwesomeIcon icon='check' />
+                ) : (
+                  <FontAwesomeIcon icon={faPaperPlane} />
+                )}
+              </button>
+            </div>
           </div>
-        </div>
 
-        {bottomGrid ? (
-          <AssignmentTabs tabHeaders={[assignmentType, "Dictionary"]}>
-            <React.Fragment>
-              {assignmentType === "Vocab" ? (
-                <VocabList bottomGrid={bottomGrid} />
-              ) : (
-                <Passage bottomGrid={bottomGrid} list={assignment.passage} />
-              )}
-            </React.Fragment>
-            <Dictionary bottomGrid={bottomGrid} />
-          </AssignmentTabs>
-        ) : (
-          <div>Error: unable to load assignment</div>
-        )}
-      </PageTemplate>
+          {bottomGrid ? (
+            <AssignmentTabs tabHeaders={[assignmentType, "Dictionary"]}>
+              <React.Fragment>
+                {assignmentType === "Vocab" ? (
+                  <VocabList bottomGrid={bottomGrid} />
+                ) : (
+                  <Passage bottomGrid={bottomGrid} list={assignment.passage} />
+                )}
+              </React.Fragment>
+              <Dictionary bottomGrid={bottomGrid} />
+            </AssignmentTabs>
+          ) : (
+            <div>Error: unable to load assignment</div>
+          )}
+          <Submission submit={this.state.submit} />
+        </PageTemplate>
+      </>
     );
   }
 }
