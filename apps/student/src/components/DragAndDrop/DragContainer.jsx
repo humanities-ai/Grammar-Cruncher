@@ -130,6 +130,7 @@ class DragContainer extends Component {
         let elemInner = item._element.innerText;
         this.props.updateDroppedItems(elemInner);
         this.props.updateGenericToggle();
+        this.props.updateCombinedWords("reset");
 
         if (e.distance < 10) {
           // workaround to capture click - if the item didn't move, search the dictionary
@@ -181,7 +182,7 @@ class DragContainer extends Component {
   }
 
   componentDidMount() {
-    console.log("Drag Container mounted.");
+    // console.log("Drag Container mounted.");
 
     this.createGrid();
   }
@@ -189,13 +190,13 @@ class DragContainer extends Component {
   componentWillUnmount() {
     // this.grid.destroy(true);
     clearAllBodyScrollLocks();
-    console.log("Drag Container unmounted.");
+    // console.log("Drag Container unmounted.");
   }
 
   componentDidUpdate() {
     this.createGrid();
     // this.props.updateGenericToggle(true);
-    console.log("Drag Container updated.");
+    // console.log("Drag Container updated.");
   }
 
   handleScroll = (dir, time, clear = false) => {
@@ -222,12 +223,9 @@ class DragContainer extends Component {
   handleMouseDownEvent = (event) => {
     // console.log(event.target.style.color);
     let innerWordText = event.target.innerText;
-    // let innerWords = [];
     // event.target.style.color = "red";
-    if (event.shiftKey) {
+    if (event.shiftKey || event.touches.length > 1) {
       this.setState({ showContainer: true });
-      // this.props.updateGenericToggle();
-      // console.log(innerWordText);
       this.props.updateCombinedWords(innerWordText);
     }
   };
@@ -237,11 +235,9 @@ class DragContainer extends Component {
     let displayWord = "";
     let newString = "";
 
+    selectedWord = selectedWord.replace(/_/g, " ");
+
     for (let i = 0; i < selectedWord.length; i++) {
-      // if (selectedWord[i] !== " ") {
-      //   newString += selectedWord[i];
-      //   continue;
-      // }
       if (redirect === true && selectedWord[i] !== "]") {
         newString += selectedWord[i];
         continue;
@@ -266,7 +262,6 @@ class DragContainer extends Component {
     const classes = `dnd__draggable-item ${newStyle}`;
     // console.log(this.state.componentData);
     // console.log(this.state.gridItems);
-    console.log(this.props.genericToggle);
 
     const { direction, labelKey, list } = this.props;
 
@@ -293,7 +288,8 @@ class DragContainer extends Component {
                   key={uuid()}
                   tabIndex='0'
                   onKeyUp={this.handleKeyPress}
-                  onMouseDown={this.handleMouseDownEvent}>
+                  onMouseDown={this.handleMouseDownEvent}
+                  onTouchStart={this.handleMouseDownEvent}>
                   <div className={classes}>
                     <div className='dnd__draggable-container'>
                       <FontAwesomeIcon
