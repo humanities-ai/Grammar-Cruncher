@@ -21,10 +21,10 @@ class Tray extends Component {
 
   componentDidMount() {
     this.body = document.getElementsByTagName("body");
-    document.addEventListener("keydown", this.handleEnterKeyPress);
+    document.addEventListener("keydown", this.handleTrayToggleKeyPress);
   }
 
-  handleEnterKeyPress = (event) => {
+  handleTrayToggleKeyPress = (event) => {
     const { updateTrayToggle, toggle } = this.props;
     if (event.key === "ArrowUp" && event.altKey) {
       updateTrayToggle(!toggle);
