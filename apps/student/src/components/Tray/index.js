@@ -26,7 +26,7 @@ class Tray extends Component {
 
   handleEnterKeyPress = (event) => {
     const { updateTrayToggle, toggle } = this.props;
-    if (event.key === "Enter") {
+    if (event.key === "ArrowUp" && event.altKey) {
       updateTrayToggle(!toggle);
     }
   };
