@@ -226,7 +226,7 @@ class DragContainer extends Component {
     // event.target.style.color = "red";
     if (
       event.shiftKey ||
-      (event.touches !== undefined && event.touches.length > 1)
+      (event.touches !== undefined && event.touches.length > 0)
     ) {
       this.setState({ showContainer: true });
       this.props.updateCombinedWords(innerWordText);
