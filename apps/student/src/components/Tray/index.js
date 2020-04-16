@@ -3,13 +3,13 @@ import { connect } from "react-redux";
 import {
   updateBottomGrid,
   updateDeleteGrid,
-  updateTrayToggle
+  updateTrayToggle,
 } from "../../actions/components/trayActions";
 import { updateSentence } from "../../actions/pages/assignmentActions";
 import {
   disableBodyScroll,
   enableBodyScroll,
-  clearAllBodyScrollLocks
+  clearAllBodyScrollLocks,
 } from "body-scroll-lock";
 import DeleteContainer from "../DragAndDrop/DeleteContainer";
 import Containers from "./Containers";
@@ -21,7 +21,15 @@ class Tray extends Component {
 
   componentDidMount() {
     this.body = document.getElementsByTagName("body");
+    document.addEventListener("keydown", this.handleEnterKeyPress);
   }
+
+  handleEnterKeyPress = (event) => {
+    const { updateTrayToggle, toggle } = this.props;
+    if (event.key === "Enter") {
+      updateTrayToggle(!toggle);
+    }
+  };
 
   componentWillUnmount() {
     clearAllBodyScrollLocks();
@@ -83,7 +91,7 @@ const mapStateToProps = (state) => ({
   bottomGrid: state.tray.bottomGrid,
   positions: state.assignment.positionsArr,
   sentence: state.assignment.sentence,
-  toggle: state.tray.toggle
+  toggle: state.tray.toggle,
 });
 
 const mapDispatchToProps = (dispatch) => ({
@@ -91,7 +99,7 @@ const mapDispatchToProps = (dispatch) => ({
   updateDeleteGrid: (value) => dispatch(updateDeleteGrid(value)),
   updateSentence: (sentenceID, arr, gridID) =>
     dispatch(updateSentence(sentenceID, arr, gridID)),
-  updateTrayToggle: (value) => dispatch(updateTrayToggle(value))
+  updateTrayToggle: (value) => dispatch(updateTrayToggle(value)),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(Tray);
