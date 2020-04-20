@@ -2,15 +2,15 @@ import { DragDropActions } from "../../actions/types";
 const { UPDATE_DROPPED_ITEMS } = DragDropActions;
 
 const initialState = {
-  droppedItems: "test"
+  droppedItems: "",
 };
 
-export default function(state = initialState, action) {
+export default function (state = initialState, action) {
   switch (action.type) {
     case UPDATE_DROPPED_ITEMS:
       return {
         ...state,
-        droppedItems: action.payload
+        droppedItems: [...state.droppedItems, action.payload],
       };
     default:
       return state;

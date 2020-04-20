@@ -182,21 +182,16 @@ class DragContainer extends Component {
   }
 
   componentDidMount() {
-    // console.log("Drag Container mounted.");
-
     this.createGrid();
   }
 
   componentWillUnmount() {
     // this.grid.destroy(true);
     clearAllBodyScrollLocks();
-    // console.log("Drag Container unmounted.");
   }
 
   componentDidUpdate() {
     this.createGrid();
-    // this.props.updateGenericToggle(true);
-    // console.log("Drag Container updated.");
   }
 
   handleScroll = (dir, time, clear = false) => {
@@ -261,12 +256,16 @@ class DragContainer extends Component {
   };
 
   render() {
-    let newStyle = this.props.droppedItems ? "newStyle" : "";
-    const classes = `dnd__draggable-item ${newStyle}`;
-    // console.log(this.state.componentData);
-    // console.log(this.state.gridItems);
-
     const { direction, labelKey, list } = this.props;
+
+    // if (list.includes(this.props.droppedItems)) {
+    //   console.log("yup");
+    // }
+
+    // let newStyle = this.props.droppedItems ? "highlightedItem" : "";
+    // console.log(this.props.droppedItems);
+    // const classes = `dnd__draggable-item ${newStyle}`;
+    const classes = `dnd__draggable-item `;
 
     return (
       <>
@@ -278,6 +277,7 @@ class DragContainer extends Component {
                 const wordInfo = this.wordParser(item);
                 word = wordInfo.word;
                 redirect = wordInfo.redirect;
+                // console.log(word);
               } else {
                 word = item[labelKey];
                 redirect = false;
@@ -328,7 +328,6 @@ class DragContainer extends Component {
                 </div>
               </article>
             )}
-            {/* <DropContainer /> */}
           </div>
         </div>
       </>
@@ -353,8 +352,6 @@ const mapStateToProps = (state) => ({
   whichCourse: state.route.courseID,
   combinedWords: state.combinedWords.combinedWordsList,
   genericToggle: state.genericToggle.genericToggle,
-
-  // droppedItems: state.dropContainer.droppedItems,
 });
 
 const mapDispatchToProps = (dispatch) => ({

@@ -6,7 +6,6 @@ import {
   updateDragClone,
   updateSentence,
 } from "../../actions/pages/assignmentActions";
-// import { updateDroppedItems } from "../../actions/components/dragDropActions";
 import {
   addNewDraggable,
   cloneItem,
@@ -38,12 +37,16 @@ class DropContainer extends Component {
   container;
 
   checkForDraggedItem = (droppedItem) => {
+    console.log(droppedItem);
     let draggableTiles = document.querySelectorAll(
       "div.dnd__drag-grid .dnd__item"
     );
     draggableTiles.forEach((tile) => {
-      if (tile.innerText === droppedItem) {
-        // tile.style.backgroundColor = "red";
+      // if (tile.innerText === droppedItem) {
+      //   // tile.style.backgroundColor = "red";
+      //   tile.classList += " highlightedItem";
+      // }
+      if (droppedItem.includes(tile.innerText)) {
         tile.classList += " highlightedItem";
       }
     });
@@ -136,17 +139,12 @@ class DropContainer extends Component {
         const getItems = this.grid.getItems();
         let items = [];
         getItems.map((item) => {
-          /* these are the items that are dragged into the 'your positions' container
-           * 'items' is an array and it is updated to reflect any new item that is
-           * dragged into the container (and it keeps the items in order....starting with
-           * the zeroth index)
-           */
-          // console.log(items);
           // this.props.updateDroppedItems(items[0]);
           // console.log(this.props.droppedItems);
 
           if (item._element.innerText.length) {
             items = [...items, item._element.innerText];
+            // console.log(items);
           }
           return undefined;
         });
