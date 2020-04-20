@@ -21,8 +21,6 @@ import PropTypes from "prop-types";
 class DragContainer extends Component {
   constructor(props) {
     super(props);
-    this.state = { isToggleOn: false };
-    this.handleClick = this.handleClick.bind(this);
     this.state = { showContainer: false };
   }
 
@@ -171,12 +169,6 @@ class DragContainer extends Component {
     // });
   }
 
-  handleClick() {
-    this.setState((state) => ({
-      isToggleOn: !state.isToggleOn,
-    }));
-  }
-
   destroyGrid() {
     this.grid.destroy();
   }
@@ -216,8 +208,9 @@ class DragContainer extends Component {
   };
 
   handleMouseDownEvent = (event) => {
-    // console.log(event.target.style.color);
-    let innerWordText = event.target.innerText;
+    let innerWordText = event.target.innerText
+      ? event.target.innerText + " "
+      : "";
     // event.target.style.color = "red";
     if (
       event.shiftKey ||
@@ -263,7 +256,6 @@ class DragContainer extends Component {
     // }
 
     // let newStyle = this.props.droppedItems ? "highlightedItem" : "";
-    // console.log(this.props.droppedItems);
     // const classes = `dnd__draggable-item ${newStyle}`;
     const classes = `dnd__draggable-item `;
 
@@ -277,7 +269,6 @@ class DragContainer extends Component {
                 const wordInfo = this.wordParser(item);
                 word = wordInfo.word;
                 redirect = wordInfo.redirect;
-                // console.log(word);
               } else {
                 word = item[labelKey];
                 redirect = false;
@@ -349,7 +340,6 @@ DragContainer.propTypes = {
 };
 
 const mapStateToProps = (state) => ({
-  whichCourse: state.route.courseID,
   combinedWords: state.combinedWords.combinedWordsList,
   genericToggle: state.genericToggle.genericToggle,
 });

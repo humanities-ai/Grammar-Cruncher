@@ -6,6 +6,9 @@ import {
   updateDragClone,
   updateSentence,
 } from "../../actions/pages/assignmentActions";
+import { updateDroppedItems } from "../../actions/components/dragDropActions";
+import { updateGenericToggle } from "../../actions/components/genericToggle";
+
 import {
   addNewDraggable,
   cloneItem,
@@ -37,7 +40,6 @@ class DropContainer extends Component {
   container;
 
   checkForDraggedItem = (droppedItem) => {
-    console.log(droppedItem);
     let draggableTiles = document.querySelectorAll(
       "div.dnd__drag-grid .dnd__item"
     );
@@ -139,19 +141,13 @@ class DropContainer extends Component {
         const getItems = this.grid.getItems();
         let items = [];
         getItems.map((item) => {
-          // this.props.updateDroppedItems(items[0]);
-          // console.log(this.props.droppedItems);
-
           if (item._element.innerText.length) {
             items = [...items, item._element.innerText];
-            // console.log(items);
           }
           return undefined;
         });
 
         this.props.updateSentence(this.props.num, items, this.grid._id);
-        // testing
-        // this.props.updateDroppedItems(items);
       })
       .on("dragReleaseStart", (item) => {
         const cloneData = this.props.dragClone[item._id];
@@ -258,7 +254,6 @@ class DropContainer extends Component {
     });
 
     this.grid.synchronize();
-
     this.props.updateSentence(this.props.num, items, this.grid._id);
   };
 
@@ -289,6 +284,9 @@ class DropContainer extends Component {
   };
 
   handleDeleteSentence = () => {
+    this.props.updateDroppedItems("reset");
+    this.props.updateGenericToggle();
+
     const { sentence, updateSentence } = this.props;
     for (let item in sentence) {
       if (sentence[item].id === this.grid._id && this.grid._items.length > 1) {
@@ -335,9 +333,6 @@ class DropContainer extends Component {
   render() {
     const { punctuation } = this.props;
     const gridID = this.grid !== undefined ? this.grid._id : "";
-
-    // this.props.updateDroppedItems("makeDarker");
-    // console.log(this.props.droppedItems);
 
     return (
       <>
@@ -438,15 +433,16 @@ const mapStateToProps = (state) => ({
   bottomGrid: state.tray.bottomGrid,
   deleteGrid: state.tray.deleteGrid,
   sentence: state.assignment.sentence,
-  whichCourse: state.route.courseID,
   droppedItems: state.dropContainer.droppedItems,
+  genericToggle: state.genericToggle.genericToggle,
 });
 
 const mapDispatchToProps = (dispatch) => ({
-  // updateDroppedItems: (value) => dispatch(updateDroppedItems(value)),
+  updateDroppedItems: (value) => dispatch(updateDroppedItems(value)),
   updateDragClone: (value) => dispatch(updateDragClone(value)),
   updateSentence: (position, arr, id) =>
     dispatch(updateSentence(position, arr, id)),
+  updateGenericToggle: (value) => dispatch(updateGenericToggle(value)),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(DropContainer);

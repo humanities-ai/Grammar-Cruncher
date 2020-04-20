@@ -13,6 +13,7 @@ import Dictionary from "../../components/Dictionary";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPaperPlane } from "@fortawesome/free-solid-svg-icons";
 import Submission from "../../components/Submission";
+import { toSuperscript } from "../../utils/stringUtils";
 
 class ConstructSentence extends Component {
   sentenceDisplay = React.createRef();
@@ -94,7 +95,7 @@ class ConstructSentence extends Component {
             id === sentence[position.num].text.length - 1 &&
             sentence[position.num].text.length > 0
           ) {
-            result += " |² ";
+            result += " |" + toSuperscript(position.num.toString()) + " ";
           }
           return result;
         });
