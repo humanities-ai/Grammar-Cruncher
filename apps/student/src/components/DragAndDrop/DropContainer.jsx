@@ -44,13 +44,19 @@ class DropContainer extends Component {
       "div.dnd__drag-grid .dnd__item"
     );
     draggableTiles.forEach((tile) => {
-      // if (tile.innerText === droppedItem) {
-      //   // tile.style.backgroundColor = "red";
-      //   tile.classList += " highlightedItem";
-      // }
-      if (droppedItem.includes(tile.innerText)) {
+      let containerIDs = tile.attributes.getNamedItem("data-id");
+      if (
+        this.props.droppedID !== null &&
+        containerIDs !== null &&
+        containerIDs.value === this.props.droppedID.value
+      ) {
+        // tile.style.backgroundColor = "red";
         tile.classList += " highlightedItem";
       }
+
+      // if (droppedItem.includes(tile.innerText)) {
+      //   tile.classList += " highlightedItem";
+      // }
     });
   };
 
@@ -435,6 +441,7 @@ const mapStateToProps = (state) => ({
   sentence: state.assignment.sentence,
   droppedItems: state.dropContainer.droppedItems,
   genericToggle: state.genericToggle.genericToggle,
+  droppedID: state.dropContainer.droppedID,
 });
 
 const mapDispatchToProps = (dispatch) => ({

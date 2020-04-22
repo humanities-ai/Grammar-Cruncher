@@ -2,7 +2,7 @@ import { CombinedWordActions } from "../../actions/types";
 const { UPDATE_COMBINED_WORDS } = CombinedWordActions;
 
 const initialState = {
-  combinedWordsList: " ",
+  combinedWordsList: "",
 };
 
 export default function (state = initialState, action) {

@@ -1,6 +1,7 @@
 // ######################## COMPONENTS > Generic Toggle ########################
 export const GenericActions = {
   UPDATE_TOGGLE: "UPDATE_TOGGLE",
+  UPDATE_PHRASE_BUILDER_TOGGLE: "UPDATE_PHRASE_BUILDER_TOGGLE",
 };
 
 // ######################## COMPONENTS > Dictionary ########################
@@ -15,9 +16,11 @@ export const HeaderActions = {
   UPDATE_TITLE: "UPDATE_TITLE",
 };
 
-// ######################## COMPONENTS > Drop Container ########################
+// ######################## COMPONENTS > Drag/Drop Container ########################
 export const DragDropActions = {
   UPDATE_DROPPED_ITEMS: "UPDATE_DROPPED_ITEMS",
+  UPDATE_DROPPED_ID: "UPDATE_DROPPED_ID",
+  UPDATE_SHOW_PHRASE: "UPDATE_SHOW_PHRASE",
 };
 
 // ######################## COMPONENTS > Combined Words ########################

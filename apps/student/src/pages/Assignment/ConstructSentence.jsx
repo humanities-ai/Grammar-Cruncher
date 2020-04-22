@@ -18,7 +18,11 @@ import { toSuperscript } from "../../utils/stringUtils";
 class ConstructSentence extends Component {
   sentenceDisplay = React.createRef();
   copyBTN = React.createRef();
-  state = { assignmentType: "", copyBTNClicked: false, submit: false };
+  state = {
+    assignmentType: "",
+    copyBTNClicked: false,
+    submit: false,
+  };
 
   componentDidMount() {
     const { assignment, updateRenderTray } = this.props;
@@ -52,10 +56,13 @@ class ConstructSentence extends Component {
 
   handleDeleteAll = () => {
     const { bottomGrid } = this.props;
+
     for (let i = 0; i < bottomGrid.length; i++) {
+      // length is being defined with the -1 to account for the dummy item that
+      // exists in all positions
       const length = bottomGrid[i]._items.length - 1;
       // If grid does not contain added objects then exit iteration
-      if (length === 0) continue;
+      // if (length <= 1) continue;
 
       const { sentence, updateSentence } = this.props;
       const lastItem = bottomGrid[i]._items[length]._element.innerText;
@@ -74,7 +81,6 @@ class ConstructSentence extends Component {
           break;
         }
       }
-
       updateSentence(sentenceID, [lastItem], gridID);
       bottomGrid[i].remove(arr, { removeElements: true });
     }
@@ -82,8 +88,8 @@ class ConstructSentence extends Component {
 
   handleRenderSentence = () => {
     const { positions, sentence } = this.props;
-
     let result = "";
+
     positions.forEach((position) => {
       if (position.num in sentence) {
         return sentence[position.num].text.map((item, id) => {
@@ -91,6 +97,7 @@ class ConstructSentence extends Component {
             return (result += item);
           }
           result += " " + item;
+
           if (
             id === sentence[position.num].text.length - 1 &&
             sentence[position.num].text.length > 0
@@ -101,7 +108,6 @@ class ConstructSentence extends Component {
         });
       }
     });
-
     return result;
   };
 
@@ -119,9 +125,7 @@ class ConstructSentence extends Component {
         <PageTemplate title='Language Set'>
           <div className='construct-sentence'>
             <div className='construct-sentence__sentence-overview-container'>
-              <p className='construct-sentence__sentence-label'>
-                Your Language:
-              </p>
+              <p className='construct-sentence__sentence-label'>Your Answer:</p>
               <button
                 className='filter-btn--applied-clear-all bold--sm'
                 onClick={this.handleDeleteAll}>

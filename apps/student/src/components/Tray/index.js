@@ -59,7 +59,7 @@ class Tray extends Component {
             icon={this.props.toggle ? "chevron-up" : "chevron-down"}
             size='1x'
           />
-          {this.props.toggle ? "Language Set" : "Your Positions"}
+          {this.props.toggle ? "Assignment" : "Your Positions"}
         </button>
 
         <article
@@ -92,6 +92,7 @@ const mapStateToProps = (state) => ({
   positions: state.assignment.positionsArr,
   sentence: state.assignment.sentence,
   toggle: state.tray.toggle,
+  assignmentName: state.get.assignment.name,
 });
 
 const mapDispatchToProps = (dispatch) => ({

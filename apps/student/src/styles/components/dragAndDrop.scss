@@ -238,6 +238,29 @@ div.muuri-item-placeholder {
   max-width: 40rem;
 }
 
-.highlightedItem {
-  background-color: $black-60;
+.highlightedItem .dnd__draggable-item {
+  border: solid $active-color;
+  color: $active-color;
+}
+
+.highlightedItem svg.dnd__draggable-icon {
+  color: $active-color;
+}
+
+.activeItem {
+  border: solid $visited-color;
+  color: $visited-color;
+}
+
+/* ############### PHRASE TRAY ###############*/
+
+.phraseContainer {
+  padding: 1.5rem;
+  background-color: $black-50;
+  position: sticky;
+  top: 0;
+}
+
+.phraseContainer .dnd__item {
+  margin: 0;
 }

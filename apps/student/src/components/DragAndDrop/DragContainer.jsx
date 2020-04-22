@@ -3,7 +3,10 @@ import { connect } from "react-redux";
 import smoothscroll from "smoothscroll-polyfill";
 import { updateDragClone } from "../../actions/pages/assignmentActions";
 import { updateTrayToggle } from "../../actions/components/trayActions";
-import { updateDroppedItems } from "../../actions/components/dragDropActions";
+import {
+  updateDroppedItems,
+  updateDroppedID,
+} from "../../actions/components/dragDropActions";
 import { updateCombinedWords } from "../../actions/components/combinedWordActions";
 import { updateGenericToggle } from "../../actions/components/genericToggle";
 
@@ -19,11 +22,6 @@ import uuid from "uuid";
 import PropTypes from "prop-types";
 
 class DragContainer extends Component {
-  constructor(props) {
-    super(props);
-    this.state = { showContainer: false };
-  }
-
   dismiss() {
     this.props.unmountMe();
   }
@@ -125,10 +123,14 @@ class DragContainer extends Component {
         updateDragClone(cloneMap);
       })
       .on("dragEnd", (item, e) => {
+        let currentDroppedId = item._element.attributes.getNamedItem("data-id");
+        // console.log(currentDroppedId);
+        this.props.updateDroppedID(currentDroppedId);
+
         let elemInner = item._element.innerText;
         this.props.updateDroppedItems(elemInner);
         this.props.updateGenericToggle();
-        this.props.updateCombinedWords("reset");
+        // this.props.updateCombinedWords("reset");
 
         if (e.distance < 10) {
           // workaround to capture click - if the item didn't move, search the dictionary
@@ -214,9 +216,10 @@ class DragContainer extends Component {
     // event.target.style.color = "red";
     if (
       event.shiftKey ||
-      (event.touches !== undefined && event.touches.length > 0)
+      (event.touches !== undefined &&
+        event.touches.length > 0 &&
+        event.shiftKey)
     ) {
-      this.setState({ showContainer: true });
       this.props.updateCombinedWords(innerWordText);
     }
   };
@@ -250,10 +253,9 @@ class DragContainer extends Component {
 
   render() {
     const { direction, labelKey, list } = this.props;
+    // let id = new Date().getUTCMilliseconds();
 
-    // if (list.includes(this.props.droppedItems)) {
-    //   console.log("yup");
-    // }
+    // console.log(labelKey);
 
     // let newStyle = this.props.droppedItems ? "highlightedItem" : "";
     // const classes = `dnd__draggable-item ${newStyle}`;
@@ -264,6 +266,7 @@ class DragContainer extends Component {
         <div className={`dnd__${direction}`}>
           <div ref={this.dragContainer} className='dnd__drag-grid'>
             {list.map((item, index) => {
+              // id += 1;
               let word, redirect;
               if (typeof item === "string") {
                 const wordInfo = this.wordParser(item);
@@ -273,10 +276,10 @@ class DragContainer extends Component {
                 word = item[labelKey];
                 redirect = false;
               }
-
               return (
                 <article
                   className='dnd__item'
+                  data-id={index}
                   data-type='draggable'
                   data-redirect={redirect}
                   key={uuid()}
@@ -298,27 +301,6 @@ class DragContainer extends Component {
                 </article>
               );
             })}
-            {this.state.showContainer && (
-              <article
-                className='dnd__item'
-                data-type='draggable'
-                data-redirect={false}
-                key={uuid()}
-                tabIndex='0'
-                onKeyUp={this.handleKeyPress}>
-                <div className={classes}>
-                  <div className='dnd__draggable-container'>
-                    <FontAwesomeIcon
-                      className='dnd__draggable-icon'
-                      icon='grip-vertical'
-                    />
-                    <div id='nested'>
-                      <span id='wordSpan'>{this.props.combinedWords}</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            )}
           </div>
         </div>
       </>
@@ -350,6 +332,7 @@ const mapDispatchToProps = (dispatch) => ({
   updateDroppedItems: (value) => dispatch(updateDroppedItems(value)),
   updateCombinedWords: (value) => dispatch(updateCombinedWords(value)),
   updateGenericToggle: (value) => dispatch(updateGenericToggle(value)),
+  updateDroppedID: (value) => dispatch(updateDroppedID(value)),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(DragContainer);

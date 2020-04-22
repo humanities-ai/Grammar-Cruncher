@@ -10,10 +10,10 @@ class Containers extends PureComponent {
       <React.Fragment>
         {positions.map((item, index) => {
           return (
-            <article className="position" key={uuid()}>
+            <article className='position' key={uuid()}>
               <DropContainer
                 desc={item.desc}
-                gridInstance={value => controlGrid(value)}
+                gridInstance={(value) => controlGrid(value)}
                 num={item.num}
                 punctuation={item.punc}
                 index={index}
@@ -28,7 +28,7 @@ class Containers extends PureComponent {
 
 Containers.propTypes = {
   controlGrid: PropTypes.func.isRequired,
-  positions: PropTypes.array.isRequired
+  positions: PropTypes.array.isRequired,
 };
 
 export default Containers;
