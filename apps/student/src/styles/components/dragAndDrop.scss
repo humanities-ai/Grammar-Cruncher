@@ -287,3 +287,44 @@ div.muuri-item-placeholder {
   border-radius: 1.2rem;
   transition: background-color 50ms ease-in-out;
 }
+
+.phraseBuilderTitleContainer {
+  display: flex;
+  justify-content: center;
+}
+
+.phraseBuilderTitleContainer .phraseBuilderTitle {
+  color: #ffb173;
+  font-size: large;
+  font-weight: bold;
+  border: none;
+  // border-radius: 1.2rem 1.2rem 1.2rem 1.2rem;
+  cursor: pointer;
+  display: block;
+  padding: 0.7rem 3rem;
+  margin: 0 auto 0.5rem auto;
+}
+
+// .phraseBuilderTitleContainer span {
+//   display: inline-block;
+//   position: relative;
+// }
+
+// .phraseBuilderTitleContainer span:before,
+// .phraseBuilderTitleContainer span:after {
+//   content: "";
+//   position: absolute;
+//   border-bottom: 1px solid #ffb173;
+//   border-top: 1px solid #ffb173;
+//   top: 1.5rem;
+//   width: 600px;
+// }
+
+// .phraseBuilderTitleContainer span:before {
+//   right: 100%;
+//   margin-right: 15px;
+// }
+// .phraseBuilderTitleContainer span:after {
+//   left: 100%;
+//   margin-left: 15px;
+// }

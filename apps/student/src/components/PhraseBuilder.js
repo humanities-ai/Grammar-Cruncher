@@ -244,6 +244,9 @@ class PhraseBuilder extends Component {
     return (
       <>
         <div className='phraseContainer'>
+          <div className='phraseBuilderTitleContainer'>
+            <span className='phraseBuilderTitle'>PHRASE BUILDER</span>
+          </div>
           <div className='phraseButtonGroup'>
             <button
               className='phraseUndoButton bold--sm'
