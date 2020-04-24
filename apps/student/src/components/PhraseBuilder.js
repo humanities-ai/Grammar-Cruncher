@@ -244,18 +244,20 @@ class PhraseBuilder extends Component {
     return (
       <>
         <div className='phraseContainer'>
-          <button
-            className='filter-btn--applied-clear-all bold--sm'
-            onClick={this.handlePhraseBuilderUndo}>
-            <FontAwesomeIcon className='mr-10' icon='times-circle' />
-            Undo
-          </button>
-          <button
-            className='filter-btn--applied-clear-all bold--sm'
-            onClick={this.handlePhraseBuilderClear}>
-            <FontAwesomeIcon className='mr-10' icon='times-circle' />
-            Clear
-          </button>
+          <div className='phraseButtonGroup'>
+            <button
+              className='phraseUndoButton bold--sm'
+              onClick={this.handlePhraseBuilderUndo}>
+              <FontAwesomeIcon className='mr-10' icon='times-circle' />
+              Undo
+            </button>
+            <button
+              className='phraseClearButton bold--sm'
+              onClick={this.handlePhraseBuilderClear}>
+              <FontAwesomeIcon className='mr-10' icon='times-circle' />
+              Clear
+            </button>
+          </div>
           <div className={`dnd__${direction}`}>
             <div className='dnd__drop-container'>
               <div ref={this.dragContainer} className='dnd__drag-grid'>

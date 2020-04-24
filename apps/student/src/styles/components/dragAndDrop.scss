@@ -264,3 +264,26 @@ div.muuri-item-placeholder {
 .phraseContainer .dnd__item {
   margin: 0;
 }
+
+.phraseButtonGroup {
+  background-color: $black-50;
+  margin-bottom: 1rem;
+  display: flex;
+  // align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.phraseButtonGroup .phraseUndoButton {
+  background-color: $green-60;
+  // color: $white-50;
+  border: 0.1rem solid #54595e;
+  border-radius: 1.2rem;
+  transition: background-color 50ms ease-in-out;
+}
+
+.phraseButtonGroup .phraseClearButton {
+  background-color: #fd7578;
+  border: 0.1rem solid #54595e;
+  border-radius: 1.2rem;
+  transition: background-color 50ms ease-in-out;
+}
