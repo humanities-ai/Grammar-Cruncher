@@ -21,10 +21,6 @@ import { createPlaceholder } from "../utils/dndUtils";
 import uuid from "uuid";
 
 class PhraseBuilder extends Component {
-  dismiss() {
-    this.props.unmountMe();
-  }
-
   dragContainer = React.createRef();
 
   container;
@@ -190,19 +186,29 @@ class PhraseBuilder extends Component {
     }
   };
 
-  handleMouseDownEvent = (event) => {
-    let innerWordText = event.target.innerText
-      ? event.target.innerText + " "
-      : "";
-    if (
-      event.shiftKey ||
-      (event.touches !== undefined &&
-        event.touches.length > 0 &&
-        event.shiftKey)
-    ) {
-      this.setState({ showContainer: true });
-      this.props.updateCombinedWords(innerWordText);
-    }
+  // handleMouseDownEvent = (event) => {
+  //   let innerWordText = event.target.innerText
+  //     ? event.target.innerText + " "
+  //     : "";
+  //   if (
+  //     event.shiftKey ||
+  //     (event.touches !== undefined &&
+  //       event.touches.length > 0 &&
+  //       event.shiftKey)
+  //   ) {
+  //     if (event.altKey && event.shiftKey) {
+  //       this.props.updateCombinedWords("reset");
+  //     }
+  //     this.props.updateCombinedWords(innerWordText);
+  //   }
+  // };
+
+  handlePhraseBuilderUndo = () => {
+    this.props.updateCombinedWords("undo");
+  };
+
+  handlePhraseBuilderClear = () => {
+    this.props.updateCombinedWords("reset");
   };
 
   wordParser = (selectedWord) => {
@@ -238,6 +244,18 @@ class PhraseBuilder extends Component {
     return (
       <>
         <div className='phraseContainer'>
+          <button
+            className='filter-btn--applied-clear-all bold--sm'
+            onClick={this.handlePhraseBuilderUndo}>
+            <FontAwesomeIcon className='mr-10' icon='times-circle' />
+            Undo
+          </button>
+          <button
+            className='filter-btn--applied-clear-all bold--sm'
+            onClick={this.handlePhraseBuilderClear}>
+            <FontAwesomeIcon className='mr-10' icon='times-circle' />
+            Clear
+          </button>
           <div className={`dnd__${direction}`}>
             <div className='dnd__drop-container'>
               <div ref={this.dragContainer} className='dnd__drag-grid'>

@@ -210,10 +210,12 @@ class DragContainer extends Component {
   };
 
   handleMouseDownEvent = (event) => {
+    // if (event.altKey && event.ctrlKey) {
+    //   this.props.updateCombinedWords("undo");
+    // }
     let innerWordText = event.target.innerText
       ? event.target.innerText + " "
       : "";
-    // event.target.style.color = "red";
     if (
       event.shiftKey ||
       (event.touches !== undefined &&
@@ -253,6 +255,8 @@ class DragContainer extends Component {
 
   render() {
     const { direction, labelKey, list } = this.props;
+    console.log(this.props.combinedWords);
+
     // let id = new Date().getUTCMilliseconds();
 
     // console.log(labelKey);
