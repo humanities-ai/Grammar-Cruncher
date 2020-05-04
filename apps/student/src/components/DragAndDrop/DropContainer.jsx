@@ -247,7 +247,7 @@ class DropContainer extends Component {
 
     const arr = strToArray(this.state.text);
     for (let i = 0; i < arr.length; i++) {
-      this.grid.add(addNewDraggable(arr[i]), { index: index + i });
+      this.grid.add(addNewDraggable(arr[i]), { index: index + i - 1 });
     }
 
     const getItems = this.grid.getItems();
@@ -265,7 +265,6 @@ class DropContainer extends Component {
 
   handleEditPosition = () => {
     this.grid.synchronize();
-
     const items = this.grid._items;
     let itemsArr = [];
     let strArr = [];
@@ -294,13 +293,15 @@ class DropContainer extends Component {
     this.props.updateGenericToggle();
 
     const { sentence, updateSentence } = this.props;
+    const arr = [];
+
     for (let item in sentence) {
       if (sentence[item].id === this.grid._id && this.grid._items.length > 1) {
-        const arr = [];
         for (let i = 0; i < this.grid._items.length - 1; i++) {
           arr.push(this.grid._items[i]);
         }
 
+        // console.log(this.grid._items);
         updateSentence(
           item,
           [this.grid._items[this.grid._items.length - 1]._element.innerText],

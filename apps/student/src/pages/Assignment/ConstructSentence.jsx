@@ -137,7 +137,7 @@ class ConstructSentence extends Component {
               <div
                 ref={this.sentenceDisplay}
                 className='construct-sentence__sentence bold--md'>
-                {sentence}
+                <span>{sentence}</span>
               </div>
               <button
                 ref={this.copyBTN}
