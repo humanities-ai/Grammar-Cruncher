@@ -66,7 +66,6 @@ const mapStateToProps = (state) => ({
   course: state.mainContainer.course,
   section: state.mainContainer.section,
   pageTitle: state.mainContainer.pageTitle,
-  assignmentName: state.get.assignment.name,
 });
 
 export default connect(mapStateToProps)(MainContainer);

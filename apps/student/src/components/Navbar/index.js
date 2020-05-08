@@ -4,6 +4,7 @@ import { NavLink } from "react-router-dom";
 // import MenuButton from "../MenuButton";
 import logo from "../../assets/images/GC-Logo.png";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faAngleLeft } from "@fortawesome/free-solid-svg-icons";
 
 let resize;
 
@@ -34,10 +35,28 @@ class Navbar extends Component {
   };
 
   goBack = () => {
-    // window.history.back();
+    window.history.back();
   };
 
   render() {
+    let backTitle;
+
+    switch (this.props.pageTitle) {
+      case "Select Course and Section":
+        backTitle = "";
+        break;
+      case "Assignments":
+        backTitle = "Select Course and Section";
+        break;
+      case "Directions":
+        backTitle = "Assignments";
+        break;
+      // case this.props.assignmentName:
+      //   backTitle = "Directions";
+      //   break;
+      default:
+    }
+
     const Desktop = (
       <nav className='navigation nav--desktop'>
         <div className='logo'>
@@ -91,11 +110,42 @@ class Navbar extends Component {
             : "nav__mobile-bg--closed"
         }
       `}>
-        <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <div onClick={this.goBack()}>
-            <FontAwesomeIcon icon='arrow-left' />
-            Back
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+          }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+            }}
+            onClick={this.goBack}>
+            <div>
+              {backTitle ? (
+                <FontAwesomeIcon icon={faAngleLeft} size='2x' color='black' />
+              ) : (
+                ""
+              )}
+            </div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                fontSize: "1.5em",
+                paddingLeft: "5px",
+                color: "black",
+              }}>
+              {backTitle}
+            </div>
           </div>
+          <h1
+            style={{ color: "black", fontSize: "23px" }}
+            className='bold--lg mb-5'>
+            {backTitle ? "" : "Grammar Cruncher"}
+          </h1>
           <img
             className='nav__logo--mobile'
             src={logo}
@@ -144,6 +194,8 @@ const mapStateToProps = (state) => ({
   menuState: state.menuBTN.toggleMenu,
   courseID: state.route.courseID,
   sectionID: state.route.sectionID,
+  pageTitle: state.mainContainer.pageTitle,
+  assignmentName: state.get.assignment.name,
 });
 
 export default connect(mapStateToProps)(Navbar);
