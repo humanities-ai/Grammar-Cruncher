@@ -59,6 +59,11 @@
     border-radius: 0;
     box-shadow: none;
     margin: 0;
+
+    &__title {
+      text-align: center;
+      white-space: nowrap;
+    }
   }
 
   .main__container--body {

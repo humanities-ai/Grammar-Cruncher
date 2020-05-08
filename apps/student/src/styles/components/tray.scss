@@ -75,7 +75,6 @@
     background-color: rgba(34, 37, 40, 0.55);
     z-index: 2;
   }
-
 }
 
 @keyframes copyBTN {
@@ -127,7 +126,7 @@
   }
 
   &__hr {
-    border: 2px solid rgba(50,53,56,.4);
+    border: 2px solid rgba(50, 53, 56, 0.4);
   }
 
   &__btn {
@@ -139,10 +138,10 @@
   }
 
   &__toggle-btn {
-    background-color: rgba(0,0,0,0);
+    background-color: rgba(0, 0, 0, 0);
     border: none;
     margin-left: 1.5rem;
-    color: $orange-80;
+    color: $red-80;
     cursor: pointer;
   }
 }

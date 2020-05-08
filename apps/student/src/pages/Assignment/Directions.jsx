@@ -4,19 +4,19 @@ import PageTemplate from "../../components/PageTemplate";
 import DataList from "../../components/DataList";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
-const Directions = props => {
+const Directions = (props) => {
   const assignmentType = {
     VOCAB: "vocab list",
-    PASSAGE: "passage"
+    PASSAGE: "passage",
   };
   return (
-    <PageTemplate title="Directions">
-      <h2>Assignment:</h2>
+    <PageTemplate title='Directions'>
+      <h2>Directions:</h2>
       <div>{props.assignment.directions}</div>
-      <h2 className="mt-25">Positions:</h2>
+      <h2 className='mt-25'>Positions:</h2>
       <DataList list={props.positions} />
       <article>
-        <h2 className="mt-25">How to use:</h2>
+        <h2 className='mt-25'>How to use:</h2>
         <h3>Dragging Words:</h3>
         <ol>
           <li>
@@ -25,8 +25,8 @@ const Directions = props => {
           <li>
             Each word that has a drag handle next to it ({" "}
             <FontAwesomeIcon
-              className="dnd__draggable-icon mr-0"
-              icon="grip-vertical"
+              className='dnd__draggable-icon mr-0'
+              icon='grip-vertical'
             />{" "}
             ) can be clicked on or dragged
             <ul>
@@ -68,7 +68,7 @@ const Directions = props => {
           <li>To delete a word, drag it to the trashcan</li>
           <li>
             When finished, click on the clipboard icon ({" "}
-            <FontAwesomeIcon icon="clipboard" /> ) to copy your sentence to the
+            <FontAwesomeIcon icon='clipboard' /> ) to copy your sentence to the
             clipboard
           </li>
         </ol>
@@ -100,9 +100,9 @@ const Directions = props => {
   );
 };
 
-const mapStateToProps = state => ({
+const mapStateToProps = (state) => ({
   assignment: state.get.assignment,
-  positions: state.assignment.positionsObj
+  positions: state.assignment.positionsObj,
 });
 
 export default connect(mapStateToProps)(Directions);

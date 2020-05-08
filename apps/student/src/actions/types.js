@@ -14,6 +14,8 @@ export const DictionaryActions = {
 // ######################## COMPONENTS > Main Container ########################
 export const HeaderActions = {
   UPDATE_TITLE: "UPDATE_TITLE",
+  UPDATE_COURSE: "UPDATE_COURSE",
+  UPDATE_SECTION: "UPDATE_SECTION",
 };
 
 // ######################## COMPONENTS > Drag/Drop Container ########################
@@ -74,6 +76,7 @@ export const AssignmentActions = {
   UPDATE_POSITIONS: "UPDATE_POSITIONS",
   UPDATE_DRAG_CLONE: "UPDATE_DRAG_CLONE",
   UPDATE_SENTENCE: "UPDATE_SENTENCE",
+  UPDATE_ASSIGNMENT_NAME: "UPDATE_ASSIGNMENT_NAME",
 };
 
 // ######################## ROUTES ########################

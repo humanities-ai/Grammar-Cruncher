@@ -56,10 +56,10 @@ class Tray extends Component {
           onClick={this.handleToggle}>
           <FontAwesomeIcon
             className='tray__toggle-icon'
-            icon={this.props.toggle ? "chevron-up" : "chevron-down"}
+            icon={this.props.toggle ? "chevron-down" : "chevron-up"}
             size='1x'
           />
-          {this.props.toggle ? "Assignment" : "Your Positions"}
+          Your Positions
         </button>
 
         <article

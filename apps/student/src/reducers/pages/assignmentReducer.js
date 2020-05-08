@@ -4,6 +4,7 @@ const {
   UPDATE_DRAG_CLONE,
   UPDATE_POSITIONS,
   UPDATE_SENTENCE,
+  UPDATE_ASSIGNMENT_NAME,
 } = AssignmentActions;
 
 const initialState = {
@@ -12,6 +13,7 @@ const initialState = {
   dragClone: {},
   sentence: {},
   test: false,
+  assignmentName: "",
 };
 
 export default function (state = initialState, action) {
@@ -28,6 +30,11 @@ export default function (state = initialState, action) {
       return {
         ...state,
         dragClone: action.payload,
+      };
+    case UPDATE_ASSIGNMENT_NAME:
+      return {
+        ...state,
+        assignmentName: action.payload,
       };
     case UPDATE_POSITIONS:
       return {
