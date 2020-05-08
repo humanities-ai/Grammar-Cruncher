@@ -22,6 +22,7 @@ class Passage extends Component {
   state = { selectedWord: "", arr: [], match: [], wordNotFound: false };
 
   componentDidMount() {
+    window.scrollTo(0, 0);
     this.setState({
       arr: strToArray(this.props.list),
     });
