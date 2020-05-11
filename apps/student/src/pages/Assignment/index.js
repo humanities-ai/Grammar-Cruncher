@@ -145,14 +145,14 @@ class Assignment extends Component {
             </button>
           </div>
         )}
-        {!firstStep && (
+        {/* {!firstStep && (
           <button
             className='secondary-btn bold--md mr-25'
             onClick={this.subtractFromStep}>
             <FontAwesomeIcon className='mr-10' icon='arrow-left' />
             Directions
           </button>
-        )}
+        )} */}
       </div>
     );
   }

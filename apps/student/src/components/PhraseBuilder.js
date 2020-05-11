@@ -244,10 +244,8 @@ class PhraseBuilder extends Component {
     return (
       <>
         <div className='phraseContainer'>
-          <div className='phraseBuilderTitleContainer'>
-            <span className='phraseBuilderTitle'>PHRASE BUILDER</span>
-          </div>
           <div className='phraseButtonGroup'>
+            <span className='phraseBuilderTitle'>Build Your Phrase</span>
             <button
               className='phraseUndoButton bold--sm'
               onClick={this.handlePhraseBuilderUndo}>

@@ -27,32 +27,34 @@ class MainContainer extends Component {
 
     return (
       <main id='main-container' className='main'>
-        {typeof this.props.combinedWords == "object" &&
-          Object.keys(this.props.combinedWords).length !== 0 && (
-            <PhraseBuilder
-              key={this.props.phraseBuilderToggle}
-              dragInto={this.props.bottomGrid}
-            />
-          )}
-        <div
-          style={{
-            backgroundColor: "#4a5154",
-            color: "white",
-            fontSize: "1.94rem",
-            padding: "5px",
-            textAlign: "center",
-            paddingTop: "20px",
-          }}>
-          {this.props.pageTitle === "Language Set"
-            ? this.props.assignmentName
-            : null}
-        </div>
+        {this.props.pageTitle === "Language Set" && (
+          <div
+            style={{
+              backgroundColor: "#4a5154",
+              color: "white",
+              fontSize: "1.94rem",
+              padding: "5px",
+              textAlign: "center",
+              paddingTop: "20px",
+            }}>
+            {this.props.assignmentName}
+          </div>
+        )}
         <div className='main__test'>
           <div className='main__container'>
-            <div className='main__header'>
-              <h1 className='main__container__title'>{courseSection}</h1>
-            </div>
+            <h1 className='main__header main__container__title'>
+              {courseSection}
+            </h1>
             <div className='main__container--body'>
+              <div>
+                {typeof this.props.combinedWords == "object" &&
+                  Object.keys(this.props.combinedWords).length !== 0 && (
+                    <PhraseBuilder
+                      key={this.props.phraseBuilderToggle}
+                      dragInto={this.props.bottomGrid}
+                    />
+                  )}
+              </div>
               <div className='main__body'>{this.props.children}</div>
             </div>
           </div>

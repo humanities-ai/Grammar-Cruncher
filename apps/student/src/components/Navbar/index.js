@@ -116,7 +116,11 @@ class Navbar extends Component {
             onClick={this.goBack}>
             <div>
               {backTitle ? (
-                <FontAwesomeIcon icon={faAngleLeft} size='2x' color='black' />
+                <FontAwesomeIcon
+                  icon={faAngleLeft}
+                  size='2x'
+                  color='rgb(74, 81, 84)'
+                />
               ) : (
                 ""
               )}
@@ -126,15 +130,18 @@ class Navbar extends Component {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                fontSize: "1.5em",
+                fontSize: "1.2em",
                 paddingLeft: "5px",
-                color: "black",
+                color: "rgb(74, 81, 84)",
               }}>
               {backTitle}
             </div>
           </div>
           <h1
-            style={{ color: "black", fontSize: "23px" }}
+            style={{
+              color: "black",
+              fontSize: "20px",
+            }}
             className='bold--lg mb-5'>
             {backTitle ? "" : "Grammar Cruncher"}
           </h1>
