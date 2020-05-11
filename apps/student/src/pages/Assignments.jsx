@@ -186,6 +186,8 @@ class Assignments extends Component {
       noAssignments,
     } = this.state;
 
+    const mobile = window.matchMedia("(max-width: 1024px)").matches;
+
     if (noAssignments) {
       return (
         <PageTemplate title='Assignments'>
@@ -202,28 +204,85 @@ class Assignments extends Component {
       );
     }
 
-    // this.props.updateAssignmentName(filter[0].assignments[0].name);
+    if (mobile) {
+      return (
+        <PageTemplate title='Assignments'>
+          <React.Fragment>
+            <div className='flex space-between wrap inset'>
+              <div>
+                {/* <p className="mb-5">
+                  <span className="bold--lg">Course: </span>
+                  <span className="reg--lg">{courseName}</span>
+                </p>
+                <p>
+                  <span className="bold--lg">Section: </span>
+                  <span className="reg--lg">{sectionName}</span>
+                </p> */}
+                <span className='bold--lg'>Choose Your Assignment</span>
+                <p className='bold--md mb-5'>Sort by:</p>
+              </div>
+              <div></div>
+              <div style={{ display: "inline-flex", whiteSpace: "nowrap" }}>
+                <button
+                  className={`
+                  bold--md
+                  ${
+                    selectedFilter === "modules"
+                      ? "group-btn__left--selected"
+                      : "group-btn__left"
+                  }
+                `}
+                  onClick={() => this.handleFilter("modules")}>
+                  Modules
+                </button>
+                <button
+                  className={`
+                bold--md
+                ${
+                  selectedFilter === "due"
+                    ? "group-btn__mid--selected"
+                    : "group-btn__mid"
+                }
+              `}
+                  onClick={() => this.handleFilter("due")}>
+                  Due Date
+                </button>
+                <button
+                  className={`
+                bold--md
+                ${
+                  selectedFilter === "start"
+                    ? "group-btn__right--selected"
+                    : "group-btn__right"
+                }
+              `}
+                  onClick={() => this.handleFilter("start")}>
+                  Start Date
+                </button>
+              </div>
+            </div>
+
+            <AssignmentCards
+              items={filter}
+              courseid={this.state.courseid}
+              sectionid={this.state.sectionid}
+              {...this.props}
+            />
+          </React.Fragment>
+        </PageTemplate>
+      );
+    }
 
     return (
       <PageTemplate title='Assignments'>
         <React.Fragment>
           <div className='flex space-between wrap inset'>
             <div>
-              {/* <p className="mb-5">
-                <span className="bold--lg">Course: </span>
-                <span className="reg--lg">{courseName}</span>
-              </p>
-              <p>
-                <span className="bold--lg">Section: </span>
-                <span className="reg--lg">{sectionName}</span>
-              </p> */}
               <span className='bold--lg'>Choose Your Assignment</span>
               <p className='bold--md mb-5'>Sort by:</p>
-            </div>
-            <div></div>
-            <div style={{ display: "inline-flex", whiteSpace: "nowrap" }}>
-              <button
-                className={`
+              <div>
+                <button
+                  className={`
                 bold--md
                 ${
                   selectedFilter === "modules"
@@ -231,11 +290,11 @@ class Assignments extends Component {
                     : "group-btn__left"
                 }
               `}
-                onClick={() => this.handleFilter("modules")}>
-                Modules
-              </button>
-              <button
-                className={`
+                  onClick={() => this.handleFilter("modules")}>
+                  Modules
+                </button>
+                <button
+                  className={`
               bold--md
               ${
                 selectedFilter === "due"
@@ -243,11 +302,11 @@ class Assignments extends Component {
                   : "group-btn__mid"
               }
             `}
-                onClick={() => this.handleFilter("due")}>
-                Due Date
-              </button>
-              <button
-                className={`
+                  onClick={() => this.handleFilter("due")}>
+                  Due Date
+                </button>
+                <button
+                  className={`
               bold--md
               ${
                 selectedFilter === "start"
@@ -255,9 +314,10 @@ class Assignments extends Component {
                   : "group-btn__right"
               }
             `}
-                onClick={() => this.handleFilter("start")}>
-                Start Date
-              </button>
+                  onClick={() => this.handleFilter("start")}>
+                  Start Date
+                </button>
+              </div>
             </div>
           </div>
 

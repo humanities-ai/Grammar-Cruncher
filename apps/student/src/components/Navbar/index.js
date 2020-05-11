@@ -51,9 +51,9 @@ class Navbar extends Component {
       case "Directions":
         backTitle = "Assignments";
         break;
-      // case this.props.assignmentName:
-      //   backTitle = "Directions";
-      //   break;
+      case "Language Set":
+        backTitle = "Directions";
+        break;
       default:
     }
 
@@ -88,14 +88,6 @@ class Navbar extends Component {
               </NavLink>
             </li>
           </ul>
-          {/* <a
-            className="primary-btn bold--md mr-25"
-            href="https://form.jotform.com/92344538423155"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Report Bug
-          </a> */}
         </div>
       </nav>
     );
@@ -165,16 +157,6 @@ class Navbar extends Component {
                   Change Course
                 </NavLink>
               </li>
-              {/* <li className="center-text">
-                <a
-                  className="primary-btn bold--md mt-15"
-                  href="https://form.jotform.com/92344538423155"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Report Bug
-                </a>
-              </li> */}
             </ul>
           </div>
         )}

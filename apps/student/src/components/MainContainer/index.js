@@ -12,7 +12,9 @@ class MainContainer extends Component {
 
     switch (this.props.pageTitle) {
       case "Assignments":
-        courseSection = [this.props.course, ", Section ", this.props.section];
+        if (this.props.course !== "") {
+          courseSection = [this.props.course, ", Section ", this.props.section];
+        }
         break;
       case "Directions":
         courseSection = this.props.assignmentName;
@@ -32,6 +34,19 @@ class MainContainer extends Component {
               dragInto={this.props.bottomGrid}
             />
           )}
+        <div
+          style={{
+            backgroundColor: "#4a5154",
+            color: "white",
+            fontSize: "1.94rem",
+            padding: "5px",
+            textAlign: "center",
+            paddingTop: "20px",
+          }}>
+          {this.props.pageTitle === "Language Set"
+            ? this.props.assignmentName
+            : null}
+        </div>
         <div className='main__test'>
           <div className='main__container'>
             <div className='main__header'>

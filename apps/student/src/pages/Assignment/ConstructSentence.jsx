@@ -187,6 +187,7 @@ const mapStateToProps = (state) => ({
   positions: state.assignment.positionsArr,
   sentence: state.assignment.sentence,
   whichCourse: state.route.courseID,
+  assignmentName: state.get.assignment.name,
 });
 
 const mapDispatchToProps = (dispatch) => ({

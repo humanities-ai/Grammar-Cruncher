@@ -50,6 +50,10 @@ class Passage extends Component {
 
   render() {
     const { match, selectedWord, wordNotFound } = this.state;
+    let mobile = false;
+    if (window.matchMedia("(max-width: 1024px)").matches) {
+      mobile = true;
+    }
 
     if (this.state.arr.length === 0) {
       return <div>Passage is empty</div>;
@@ -72,6 +76,35 @@ class Passage extends Component {
                 bottomGrid={this.props.bottomGrid}
               />
             </React.Fragment>
+          )}
+        </div>
+      );
+    }
+
+    if (mobile) {
+      return (
+        <div>
+          {selectedWord && <BackBTN controlReset={this.handleReset} />}
+
+          {selectedWord ? (
+            <WordInfo
+              selectedWord={selectedWord}
+              controlSearchUpdate={this.handleSearchUpdate}
+              bottomGrid={this.props.bottomGrid}
+              controlNotFound={this.handleNotFound}
+            />
+          ) : (
+            <div
+              className='passage__drag-container'
+              style={{ marginLeft: "20px" }}>
+              {/* Key value is used to repeatedly mount/unmount component to work around re-render issues */}
+              <DragContainer
+                controlSearchUpdate={this.handleSearchUpdate}
+                dragInto={this.props.bottomGrid}
+                list={this.state.arr}
+                key={this.props.genericToggle}
+              />
+            </div>
           )}
         </div>
       );
