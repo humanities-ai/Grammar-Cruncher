@@ -7,7 +7,7 @@ class Footer extends Component {
     return (
       <footer className='footer'>
         <a
-          className='report-btn bold--md mr-25'
+          className='footer__report-btn bold--md mr-25'
           href='https://form.jotform.com/92344538423155'
           target='_blank'
           rel='noopener noreferrer'>

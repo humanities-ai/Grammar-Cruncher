@@ -116,11 +116,7 @@ class Navbar extends Component {
             onClick={this.goBack}>
             <div>
               {backTitle ? (
-                <FontAwesomeIcon
-                  icon={faAngleLeft}
-                  size='2x'
-                  color='rgb(74, 81, 84)'
-                />
+                <FontAwesomeIcon icon={faAngleLeft} size='3x' color='black' />
               ) : (
                 ""
               )}
@@ -132,7 +128,7 @@ class Navbar extends Component {
                 alignItems: "center",
                 fontSize: "1.2em",
                 paddingLeft: "5px",
-                color: "rgb(74, 81, 84)",
+                color: "black",
               }}>
               {backTitle}
             </div>

@@ -222,8 +222,13 @@ class Assignments extends Component {
                 <p className='bold--md mb-5'>Sort by:</p>
               </div>
               <div></div>
-              <div style={{ display: "inline-flex", whiteSpace: "nowrap" }}>
+              <div
+                style={{
+                  display: "inline-flex",
+                  whiteSpace: "nowrap",
+                }}>
                 <button
+                  style={{ paddingRight: "25px", paddingLeft: "25px" }}
                   className={`
                   bold--md
                   ${
