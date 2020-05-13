@@ -15,7 +15,7 @@ import {
   updateSectionID,
 } from "../../actions/routes/routeActions";
 import { updateRenderTray } from "../../actions/components/trayActions";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+// import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Directions from "./Directions";
 import ConstructSentence from "./ConstructSentence";
 import PageTemplate from "../../components/PageTemplate";
@@ -115,8 +115,10 @@ class Assignment extends Component {
   subtractFromStep = () => this.setState({ step: this.state.step - 1 });
 
   render() {
-    const { assignmentLoaded, step, validAssignment } = this.state;
-    const firstStep = step === 0;
+    // const { assignmentLoaded, step, validAssignment } = this.state;
+    const { assignmentLoaded, validAssignment } = this.state;
+
+    // const firstStep = step === 0;
 
     if (this.props.sessionExpired) {
       return <Redirect to={`/`} />;

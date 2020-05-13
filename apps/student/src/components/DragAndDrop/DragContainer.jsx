@@ -267,7 +267,6 @@ class DragContainer extends Component {
         <div className={`dnd__${direction}`}>
           <div ref={this.dragContainer} className='dnd__drag-grid'>
             {list.map((item, index) => {
-              // id += 1;
               let word, redirect;
               if (typeof item === "string") {
                 const wordInfo = this.wordParser(item);
