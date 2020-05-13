@@ -8,6 +8,7 @@ import {
 import {
   resetAssignment,
   updatePositions,
+  updateBackButton,
 } from "../../actions/pages/assignmentActions";
 import {
   updateCourseID,
@@ -131,20 +132,37 @@ class Assignment extends Component {
       );
     }
 
+    if (this.props.backButtonClick) {
+      return <Directions />;
+    }
+
+    // if (!firstStep && this.props.backButtonClick) {
+    //   return (
+    //     <div>
+    //       <div className='flex flex-end'>
+    //         <button className='primary-btn bold--md' onClick={this.addToStep}>
+    //           Next
+    //           <FontAwesomeIcon className='ml-10' icon='arrow-right' />
+    //         </button>
+    //       </div>
+    //       <Directions />
+    //     </div>
+    //   );
+    // } else {
+
     return (
       <div>
         {this.renderStep()}
 
-        <hr />
-
-        {firstStep && (
+        {/* {firstStep && (
           <div className='flex flex-end'>
             <button className='primary-btn bold--md' onClick={this.addToStep}>
               Next
               <FontAwesomeIcon className='ml-10' icon='arrow-right' />
             </button>
           </div>
-        )}
+        )} */}
+
         {/* {!firstStep && (
           <button
             className='secondary-btn bold--md mr-25'
@@ -155,6 +173,7 @@ class Assignment extends Component {
         )} */}
       </div>
     );
+    // }
   }
 }
 
@@ -162,6 +181,7 @@ const mapStateToProps = (state) => ({
   allAssignments: state.get.allAssignments,
   assignment: state.get.assignment,
   sessionExpired: state.get.sessionExpired,
+  backButtonClick: state.assignment.backButtonClick,
 });
 
 const mapDispatchToProps = (dispatch) => ({
@@ -172,6 +192,7 @@ const mapDispatchToProps = (dispatch) => ({
   updateCourseID: (value) => dispatch(updateCourseID(value)),
   updateRenderTray: (value) => dispatch(updateRenderTray(value)),
   updateSectionID: (value) => dispatch(updateSectionID(value)),
+  updateBackButton: (value) => dispatch(updateBackButton(value)),
 });
 
 export default withRouter(

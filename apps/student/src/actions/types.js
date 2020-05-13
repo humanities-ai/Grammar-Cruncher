@@ -77,6 +77,7 @@ export const AssignmentActions = {
   UPDATE_DRAG_CLONE: "UPDATE_DRAG_CLONE",
   UPDATE_SENTENCE: "UPDATE_SENTENCE",
   UPDATE_ASSIGNMENT_NAME: "UPDATE_ASSIGNMENT_NAME",
+  UPDATE_BACK_BUTTON: "UPDATE_BACK_BUTTON",
 };
 
 // ######################## ROUTES ########################

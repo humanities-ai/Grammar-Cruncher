@@ -5,6 +5,7 @@ const {
   UPDATE_POSITIONS,
   UPDATE_SENTENCE,
   UPDATE_ASSIGNMENT_NAME,
+  UPDATE_BACK_BUTTON,
 } = AssignmentActions;
 
 const initialState = {
@@ -12,8 +13,8 @@ const initialState = {
   positionsObj: {},
   dragClone: {},
   sentence: {},
-  test: false,
   assignmentName: "",
+  backButtonClick: false,
 };
 
 export default function (state = initialState, action) {
@@ -30,6 +31,11 @@ export default function (state = initialState, action) {
       return {
         ...state,
         dragClone: action.payload,
+      };
+    case UPDATE_BACK_BUTTON:
+      return {
+        ...state,
+        backButtonClick: !state.backButtonClick,
       };
     case UPDATE_ASSIGNMENT_NAME:
       return {

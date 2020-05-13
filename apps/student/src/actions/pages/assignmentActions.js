@@ -5,6 +5,7 @@ const {
   UPDATE_POSITIONS,
   UPDATE_SENTENCE,
   UPDATE_ASSIGNMENT_NAME,
+  UPDATE_BACK_BUTTON,
 } = AssignmentActions;
 
 export const resetAssignment = () => ({
@@ -31,5 +32,10 @@ export const updateSentence = (position, arr, id) => ({
 
 export const updateAssignmentName = (payload) => ({
   type: UPDATE_ASSIGNMENT_NAME,
+  payload,
+});
+
+export const updateBackButton = (payload) => ({
+  type: UPDATE_BACK_BUTTON,
   payload,
 });

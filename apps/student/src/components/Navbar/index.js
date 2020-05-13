@@ -1,15 +1,26 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
-import { NavLink } from "react-router-dom";
+import { NavLink, withRouter } from "react-router-dom";
 // import MenuButton from "../MenuButton";
 import logo from "../../assets/images/GC-Logo.png";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faAngleLeft } from "@fortawesome/free-solid-svg-icons";
+import { updateBackButton } from "../../actions/pages/assignmentActions";
 
 let resize;
 
 class Navbar extends Component {
-  state = { isMobile: false };
+  constructor(props) {
+    super(props);
+    this.state = { isMobile: false, directionClick: false };
+    this.onDirectionClick = this.onDirectionClick.bind(this);
+  }
+
+  onDirectionClick() {
+    this.setState({
+      directionClick: true,
+    });
+  }
 
   componentDidMount() {
     this.handleSize();
@@ -51,9 +62,9 @@ class Navbar extends Component {
       case "Directions":
         backTitle = "Assignments";
         break;
-      case "Language Set":
-        backTitle = "Directions";
-        break;
+      // case "Language Set":
+      //   backTitle = " ";
+      //   break;
       default:
     }
 
@@ -108,38 +119,69 @@ class Navbar extends Component {
             justifyContent: "space-between",
             alignItems: "flex-end",
           }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-            }}
-            onClick={this.goBack}>
-            <div>
-              {backTitle ? (
-                <FontAwesomeIcon icon={faAngleLeft} size='3x' color='black' />
-              ) : (
-                ""
-              )}
-            </div>
+          <>
+            {this.props.pageTitle === "Language Set" && (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                }}
+                onClick={() => {
+                  this.props.updateBackButton();
+                }}>
+                <div>
+                  <FontAwesomeIcon icon={faAngleLeft} size='3x' color='black' />
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    fontSize: "1.2em",
+                    paddingLeft: "5px",
+                    color: "black",
+                  }}>
+                  Directions
+                </div>
+              </div>
+            )}
             <div
               style={{
                 display: "flex",
                 justifyContent: "space-between",
-                alignItems: "center",
-                fontSize: "1.2em",
-                paddingLeft: "5px",
-                color: "black",
-              }}>
-              {backTitle}
+              }}
+              onClick={this.goBack}>
+              <div>
+                {backTitle ? (
+                  <FontAwesomeIcon icon={faAngleLeft} size='3x' color='black' />
+                ) : (
+                  ""
+                )}
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  fontSize: "1.2em",
+                  paddingLeft: "5px",
+                  color: "black",
+                }}>
+                {backTitle}
+              </div>
             </div>
-          </div>
+          </>
           <h1
             style={{
               color: "black",
               fontSize: "20px",
             }}
             className='bold--lg mb-5'>
-            {backTitle ? "" : "Grammar Cruncher"}
+            {this.props.pageTitle !== "Language Set"
+              ? backTitle
+                ? ""
+                : "Grammar Cruncher"
+              : null}
           </h1>
           <img
             className='nav__logo--mobile'
@@ -183,4 +225,8 @@ const mapStateToProps = (state) => ({
   assignmentName: state.get.assignment.name,
 });
 
-export default connect(mapStateToProps)(Navbar);
+const mapDispatchToProps = (dispatch) => ({
+  updateBackButton: (value) => dispatch(updateBackButton(value)),
+});
+
+export default withRouter(connect(mapStateToProps, mapDispatchToProps)(Navbar));
