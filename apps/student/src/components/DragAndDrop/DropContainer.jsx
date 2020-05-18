@@ -48,7 +48,8 @@ class DropContainer extends Component {
       if (
         this.props.droppedID !== null &&
         containerIDs !== null &&
-        containerIDs.value === this.props.droppedID.value
+        containerIDs.value === this.props.droppedID.value &&
+        droppedItem.includes(tile.innerText)
       ) {
         tile.classList += " highlightedItem";
       }
@@ -337,58 +338,62 @@ class DropContainer extends Component {
 
     return (
       <>
-        {this.props.index !== 0 && <hr className='position__hr' />}
-        <div className='position__container--header'>
+        {this.props.index !== 0 && <hr className="position__hr" />}
+        <div className="position__container--header">
           <div>
-            <div className='bold--lg position__label'>
+            <div className="bold--lg position__label">
               {`Position ${this.props.num}`}
               <button
-                className='position__toggle-btn'
+                className="position__toggle-btn"
                 onClick={() =>
                   this.setState({ toggleDesc: !this.state.toggleDesc })
-                }>
+                }
+              >
                 {`${this.state.toggleDesc ? "Hide" : "Show"} Description`}
               </button>
             </div>
             {this.state.toggleDesc && (
-              <div className='position__desc'>{this.props.desc}</div>
+              <div className="position__desc">{this.props.desc}</div>
             )}
           </div>
-          <div className='position__btn-container'>
+          <div className="position__btn-container">
             <button
-              className='filter-btn bold--sm mr-15 position__btn'
-              onClick={this.handleEditPosition}>
-              <FontAwesomeIcon className='mr-10' icon='edit' />
+              className="filter-btn bold--sm mr-15 position__btn"
+              onClick={this.handleEditPosition}
+            >
+              <FontAwesomeIcon className="mr-10" icon="edit" />
               Edit
             </button>
             <button
-              className='filter-btn--applied bold--sm'
-              onClick={this.handleDeleteSentence}>
-              <FontAwesomeIcon className='mr-10' icon='times-circle' />
+              className="filter-btn--applied bold--sm"
+              onClick={this.handleDeleteSentence}
+            >
+              <FontAwesomeIcon className="mr-10" icon="times-circle" />
               Clear
             </button>
           </div>
         </div>
-        <div className='position__container'>
-          <div className='position__container--drop'>
-            <div className='dnd__drop-container' data-id={gridID}>
-              <section ref={this.dropContainer} className='dnd__drop-target'>
+        <div className="position__container">
+          <div className="position__container--drop">
+            <div className="dnd__drop-container" data-id={gridID}>
+              <section ref={this.dropContainer} className="dnd__drop-target">
                 <article
                   onFocus={this.handleFocusRoute}
                   tabIndex={this.state.forwardTab ? "0" : "-1"}
-                  className='dnd__item'
-                  data-type='init-placeholder'>
-                  <div className='dnd__init-placeholder' />
+                  className="dnd__item"
+                  data-type="init-placeholder"
+                >
+                  <div className="dnd__init-placeholder" />
                 </article>
                 {punctuation ? (
-                  <article className='dnd__item' data-type='position'>
-                    <div className='dnd__item-content'>
-                      <div className='dnd__position'>{punctuation}</div>
+                  <article className="dnd__item" data-type="position">
+                    <div className="dnd__item-content">
+                      <div className="dnd__position">{punctuation}</div>
                     </div>
                   </article>
                 ) : (
-                  <article className='dnd__item' data-type='position'>
-                    <div className='dnd__item-content' />
+                  <article className="dnd__item" data-type="position">
+                    <div className="dnd__item-content" />
                   </article>
                 )}
               </section>

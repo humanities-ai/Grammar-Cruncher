@@ -122,21 +122,23 @@ class ConstructSentence extends Component {
 
     return (
       <>
-        <PageTemplate title='Language Set'>
-          <div className='construct-sentence'>
-            <div className='construct-sentence__sentence-overview-container'>
-              <p className='construct-sentence__sentence-label'>Your Answer:</p>
+        <PageTemplate title="Language Set">
+          <div className="construct-sentence">
+            <div className="construct-sentence__sentence-overview-container">
+              <p className="construct-sentence__sentence-label">Your Answer:</p>
               <button
-                className='yourAnswerClearBtn bold--sm'
-                onClick={this.handleDeleteAll}>
-                <FontAwesomeIcon className='mr-10' icon='times-circle' />
+                className="yourAnswerClearBtn bold--sm"
+                onClick={this.handleDeleteAll}
+              >
+                <FontAwesomeIcon className="mr-10" icon="times-circle" />
                 Clear
               </button>
             </div>
-            <div className='construct-sentence__sentence-container'>
+            <div className="construct-sentence__sentence-container">
               <div
                 ref={this.sentenceDisplay}
-                className='construct-sentence__sentence bold--md'>
+                className="construct-sentence__sentence bold--md"
+              >
                 <span>{sentence}</span>
               </div>
               <button
@@ -149,9 +151,10 @@ class ConstructSentence extends Component {
                         : ""
                     }
                   `}
-                onClick={this.handleSubmitAssignment}>
+                onClick={this.handleSubmitAssignment}
+              >
                 {this.state.copyBTNClicked ? (
-                  <FontAwesomeIcon icon='check' />
+                  <FontAwesomeIcon icon="check" />
                 ) : (
                   <FontAwesomeIcon icon={faPaperPlane} />
                 )}
@@ -169,7 +172,7 @@ class ConstructSentence extends Component {
                 )}
               </>
               <Dictionary
-                key={this.props.genericToggle}
+                // key={this.props.genericToggle}
                 bottomGrid={bottomGrid}
               />
             </AssignmentTabs>

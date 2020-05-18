@@ -8,10 +8,11 @@ import WordInfo from "../WordInfo";
 
 const BackBTN = (props) => (
   <button
-    type='button'
-    className='bold--md link-btn--light mb-50'
-    onClick={props.controlReset}>
-    <FontAwesomeIcon icon='arrow-left' /> Back to Dictionary
+    type="button"
+    className="bold--md link-btn--light mb-50"
+    onClick={props.controlReset}
+  >
+    <FontAwesomeIcon icon="arrow-left" /> Back to Dictionary
   </button>
 );
 
@@ -41,7 +42,7 @@ class Dictionary extends Component {
       return (
         <React.Fragment>
           <BackBTN controlReset={this.handleReset} />
-          <p className='bold--md'>Error: unable to lookup word.</p>
+          <p className="bold--md">Error: unable to lookup word.</p>
         </React.Fragment>
       );
     }
@@ -60,6 +61,7 @@ class Dictionary extends Component {
           <DictionaryView
             controlSearchUpdate={this.handleSearchUpdate}
             bottomGrid={this.props.bottomGrid}
+            key={this.props.genericToggle}
           />
         )}
       </React.Fragment>
@@ -67,9 +69,13 @@ class Dictionary extends Component {
   }
 }
 
+const mapStateToProps = (state) => ({
+  genericToggle: state.genericToggle.genericToggle,
+});
+
 const mapDispatchToProps = (dispatch) => ({
   dictionaryReset: () => dispatch(dictionaryReset()),
   getAllWords: () => dispatch(getAllWords()),
 });
 
-export default connect(null, mapDispatchToProps)(Dictionary);
+export default connect(mapStateToProps, mapDispatchToProps)(Dictionary);
