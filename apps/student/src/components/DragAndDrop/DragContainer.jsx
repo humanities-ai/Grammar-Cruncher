@@ -22,9 +22,9 @@ import uuid from "uuid";
 import PropTypes from "prop-types";
 
 class DragContainer extends Component {
-  dismiss() {
-    this.props.unmountMe();
-  }
+  state = {
+    canDrag: true,
+  };
 
   dragContainer = React.createRef();
   dragContainer2 = React.createRef();
@@ -42,7 +42,7 @@ class DragContainer extends Component {
 
     this.grid = new Muuri(this.dragContainer.current, {
       items: ".dnd__item",
-      dragEnabled: true,
+      dragEnabled: this.state.canDrag,
       dragContainer: document.body,
       dragSortHeuristics: {
         sortInterval: 10,
@@ -124,13 +124,11 @@ class DragContainer extends Component {
       })
       .on("dragEnd", (item, e) => {
         let currentDroppedId = item._element.attributes.getNamedItem("data-id");
-        // console.log(currentDroppedId);
         this.props.updateDroppedID(currentDroppedId);
 
         let elemInner = item._element.innerText;
         this.props.updateDroppedItems(elemInner);
         this.props.updateGenericToggle();
-        // this.props.updateCombinedWords("reset");
 
         if (e.distance < 10) {
           // workaround to capture click - if the item didn't move, search the dictionary
@@ -154,21 +152,6 @@ class DragContainer extends Component {
         this.autoScroll = false;
         this.handleScroll(null, null, true);
       });
-
-    // const getItems = this.grid.getItems();
-    // if (this.state.theIntialGridItems === undefined) {
-    //   this.setState({
-    //     theIntialGridItems: getItems,
-    //   });
-    // }
-
-    // let items = [];
-    // getItems.map((item) => {
-    //   if (item._element.innerText) {
-    //     items = [...items];
-    //   }
-    //   return items;
-    // });
   }
 
   destroyGrid() {
@@ -177,10 +160,10 @@ class DragContainer extends Component {
 
   componentDidMount() {
     this.createGrid();
+    // document.addEventListener("touchstart", this.handleMouseDownEvent(), false);
   }
 
   componentWillUnmount() {
-    // this.grid.destroy(true);
     clearAllBodyScrollLocks();
   }
 
@@ -209,19 +192,76 @@ class DragContainer extends Component {
     }
   };
 
+  // handleMouseDownEvent = (event) => {
+  //   if (
+  //     event !== undefined &&
+  //     !window.matchMedia("(max-width: 450px)").matches
+  //   ) {
+  //     let innerWordText = event.target.innerText
+  //       ? event.target.innerText + " "
+  //       : "";
+  //     if (event.shiftKey) {
+  //       this.props.updateCombinedWords(innerWordText);
+  //     }
+  //   }
+  // };
+
   handleMouseDownEvent = (event) => {
-    let innerWordText = event.target.innerText
-      ? event.target.innerText + " "
-      : "";
     if (
-      event.shiftKey ||
-      (event.touches !== undefined &&
-        event.touches.length > 0 &&
-        event.shiftKey)
+      event !== undefined &&
+      !window.matchMedia("(max-width: 450px)").matches
     ) {
-      this.props.updateCombinedWords(innerWordText);
+      let innerWordText = event.target.innerText
+        ? event.target.innerText + " "
+        : "";
+      if (event.shiftKey) {
+        this.props.updateCombinedWords(innerWordText);
+      }
     }
   };
+
+  getItemInfo = (event) => {
+    console.log("Length of target Touches " + event.targetTouches.length);
+
+    if (event.targetTouches.length === 2) {
+      this.setState({ canDrag: false });
+      let innerWordText = event.target.innerText
+        ? event.target.innerText + " "
+        : "";
+      this.props.updateCombinedWords(innerWordText);
+    }
+
+    // if (event.targetTouches.length > 0) {
+    //   this.setState({ canDrag: false });
+    //   let innerWordText = event.target.innerText
+    //     ? event.target.innerText + " "
+    //     : "";
+    //   this.props.updateCombinedWords(innerWordText);
+    // }
+
+    console.log(event.targetTouches);
+  };
+
+  // handleTouchStartEvent = (event) => {
+  //   if (
+  //     event !== undefined &&
+  //     window.matchMedia("(max-width: 1024px)").matches
+  //   ) {
+  //     let innerWordText = event.target.innerText
+  //       ? event.target.innerText + " "
+  //       : "";
+  //     if (
+  //       event.targetTouches !== undefined &&
+  //       event.targetTouches.length === 2
+  //       // event.targetTouches !== undefined &&
+  //       // event.shiftKey
+  //     ) {
+  //       console.log(event.targetTouches);
+
+  //       this.props.updateCombinedWords(innerWordText);
+  //     }
+  //   }
+  // };
 
   wordParser = (selectedWord) => {
     let redirect = false;
@@ -252,14 +292,6 @@ class DragContainer extends Component {
 
   render() {
     const { direction, labelKey, list } = this.props;
-    // console.log(this.props.combinedWords);
-
-    // let id = new Date().getUTCMilliseconds();
-
-    // console.log(labelKey);
-
-    // let newStyle = this.props.droppedItems ? "highlightedItem" : "";
-    // const classes = `dnd__draggable-item ${newStyle}`;
     const classes = `dnd__draggable-item `;
 
     return (
@@ -286,8 +318,9 @@ class DragContainer extends Component {
                   tabIndex='0'
                   onKeyUp={this.handleKeyPress}
                   onMouseDown={this.handleMouseDownEvent}
-                  onTouchStart={this.handleMouseDownEvent}>
-                  <div className={classes}>
+                  // onTouchStart={this.handleTouchStartEvent}
+                >
+                  <div className={classes} onTouchStart={this.getItemInfo}>
                     <div className='dnd__draggable-container'>
                       <FontAwesomeIcon
                         className='dnd__draggable-icon'

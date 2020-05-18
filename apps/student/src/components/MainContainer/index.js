@@ -6,6 +6,9 @@ import PhraseBuilder from "../PhraseBuilder";
 import PropTypes from "prop-types";
 
 class MainContainer extends Component {
+  componentDidMount() {
+    window.scrollTo(0, 0);
+  }
   render() {
     const { toggle, trayRender } = this.props;
     let courseSection;
@@ -26,42 +29,44 @@ class MainContainer extends Component {
     }
 
     return (
-      <main id='main-container' className='main'>
-        {this.props.pageTitle === "Language Set" && (
-          <div
-            style={{
-              backgroundColor: "#4a5154",
-              color: "white",
-              fontSize: "1.94rem",
-              padding: "5px",
-              textAlign: "center",
-              paddingTop: "20px",
-            }}>
-            {this.props.assignmentName}
+      <>
+        <main id='main-container' className='main'>
+          <div>
+            {typeof this.props.combinedWords == "object" &&
+              Object.keys(this.props.combinedWords).length !== 0 && (
+                <PhraseBuilder
+                  key={this.props.phraseBuilderToggle}
+                  dragInto={this.props.bottomGrid}
+                />
+              )}
           </div>
-        )}
-        <div className='main__test'>
-          <div className='main__container'>
-            <h1 className='main__header main__container__title'>
-              {courseSection}
-            </h1>
-            <div className='main__container--body'>
-              <div>
-                {typeof this.props.combinedWords == "object" &&
-                  Object.keys(this.props.combinedWords).length !== 0 && (
-                    <PhraseBuilder
-                      key={this.props.phraseBuilderToggle}
-                      dragInto={this.props.bottomGrid}
-                    />
-                  )}
+          {this.props.pageTitle === "Language Set" && (
+            <div
+              style={{
+                backgroundColor: "#4a5154",
+                color: "white",
+                fontSize: "1.94rem",
+                padding: "5px",
+                textAlign: "center",
+                paddingTop: "20px",
+              }}>
+              {this.props.assignmentName}
+            </div>
+          )}
+          <div className='main__test'>
+            <div className='main__container'>
+              <h1 className='main__header main__container__title'>
+                {courseSection}
+              </h1>
+              <div className='main__container--body'>
+                <div className='main__body'>{this.props.children}</div>
               </div>
-              <div className='main__body'>{this.props.children}</div>
             </div>
           </div>
-        </div>
-        {toggle && <div className='tray__overlay' />}
-        {trayRender && <Tray />}
-      </main>
+          {toggle && <div className='tray__overlay' />}
+          {trayRender && <Tray />}
+        </main>
+      </>
     );
   }
 }

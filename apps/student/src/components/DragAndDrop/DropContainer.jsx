@@ -50,13 +50,8 @@ class DropContainer extends Component {
         containerIDs !== null &&
         containerIDs.value === this.props.droppedID.value
       ) {
-        // tile.style.backgroundColor = "red";
         tile.classList += " highlightedItem";
       }
-
-      // if (droppedItem.includes(tile.innerText)) {
-      //   tile.classList += " highlightedItem";
-      // }
     });
   };
 
@@ -301,7 +296,6 @@ class DropContainer extends Component {
           arr.push(this.grid._items[i]);
         }
 
-        // console.log(this.grid._items);
         updateSentence(
           item,
           [this.grid._items[this.grid._items.length - 1]._element.innerText],

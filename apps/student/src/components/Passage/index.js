@@ -22,7 +22,6 @@ class Passage extends Component {
   state = { selectedWord: "", arr: [], match: [], wordNotFound: false };
 
   componentDidMount() {
-    window.scrollTo(0, 0);
     this.setState({
       arr: strToArray(this.props.list),
     });
@@ -97,7 +96,7 @@ class Passage extends Component {
             <div
               className='passage__drag-container'
               style={{ marginLeft: "20px" }}>
-              {/* Key value is used to repeatedly mount/unmount component to work around re-render issues */}
+              {/* Key/value prop is used to repeatedly mount/unmount component to work around re-render issues */}
               <DragContainer
                 controlSearchUpdate={this.handleSearchUpdate}
                 dragInto={this.props.bottomGrid}

@@ -127,10 +127,10 @@ class ConstructSentence extends Component {
             <div className='construct-sentence__sentence-overview-container'>
               <p className='construct-sentence__sentence-label'>Your Answer:</p>
               <button
-                className='filter-btn--applied-clear-all bold--sm'
+                className='yourAnswerClearBtn bold--sm'
                 onClick={this.handleDeleteAll}>
                 <FontAwesomeIcon className='mr-10' icon='times-circle' />
-                Clear All
+                Clear
               </button>
             </div>
             <div className='construct-sentence__sentence-container'>
@@ -161,14 +161,17 @@ class ConstructSentence extends Component {
 
           {bottomGrid ? (
             <AssignmentTabs tabHeaders={[assignmentType, "Dictionary"]}>
-              <React.Fragment>
+              <>
                 {assignmentType === "Vocab" ? (
                   <VocabList bottomGrid={bottomGrid} />
                 ) : (
                   <Passage bottomGrid={bottomGrid} list={assignment.passage} />
                 )}
-              </React.Fragment>
-              <Dictionary bottomGrid={bottomGrid} />
+              </>
+              <Dictionary
+                key={this.props.genericToggle}
+                bottomGrid={bottomGrid}
+              />
             </AssignmentTabs>
           ) : (
             <div>Error: unable to load assignment</div>
@@ -188,6 +191,7 @@ const mapStateToProps = (state) => ({
   sentence: state.assignment.sentence,
   whichCourse: state.route.courseID,
   assignmentName: state.get.assignment.name,
+  genericToggle: state.genericToggle.genericToggle,
 });
 
 const mapDispatchToProps = (dispatch) => ({

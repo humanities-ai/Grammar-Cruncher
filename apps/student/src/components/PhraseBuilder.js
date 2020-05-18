@@ -19,6 +19,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { createPlaceholder } from "../utils/dndUtils";
 import uuid from "uuid";
+import { faUndo } from "@fortawesome/free-solid-svg-icons";
 
 class PhraseBuilder extends Component {
   dragContainer = React.createRef();
@@ -157,7 +158,6 @@ class PhraseBuilder extends Component {
   }
 
   componentWillUnmount() {
-    // this.grid.destroy(true);
     clearAllBodyScrollLocks();
   }
 
@@ -185,23 +185,6 @@ class PhraseBuilder extends Component {
       controlSearchUpdate(e.target.innerText);
     }
   };
-
-  // handleMouseDownEvent = (event) => {
-  //   let innerWordText = event.target.innerText
-  //     ? event.target.innerText + " "
-  //     : "";
-  //   if (
-  //     event.shiftKey ||
-  //     (event.touches !== undefined &&
-  //       event.touches.length > 0 &&
-  //       event.shiftKey)
-  //   ) {
-  //     if (event.altKey && event.shiftKey) {
-  //       this.props.updateCombinedWords("reset");
-  //     }
-  //     this.props.updateCombinedWords(innerWordText);
-  //   }
-  // };
 
   handlePhraseBuilderUndo = () => {
     this.props.updateCombinedWords("undo");
@@ -244,12 +227,12 @@ class PhraseBuilder extends Component {
     return (
       <>
         <div className='phraseContainer'>
+          <div className='phraseBuilderTitle'>Build Your Phrase</div>
           <div className='phraseButtonGroup'>
-            <span className='phraseBuilderTitle'>Build Your Phrase</span>
             <button
               className='phraseUndoButton bold--sm'
               onClick={this.handlePhraseBuilderUndo}>
-              <FontAwesomeIcon className='mr-10' icon='times-circle' />
+              <FontAwesomeIcon className='mr-10' icon={faUndo} />
               Undo
             </button>
             <button

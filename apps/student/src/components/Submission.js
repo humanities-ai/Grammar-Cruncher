@@ -1,6 +1,7 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import axios from "axios";
+import SubmissionModal from "./SubmissionModal";
 
 class Submission extends Component {
   handleSubmit = () => {
@@ -48,7 +49,8 @@ class Submission extends Component {
   render() {
     const shouldSubmit = this.props.submit;
     if (shouldSubmit === true) {
-      this.handleSubmit();
+      // this.handleSubmit();
+      return <SubmissionModal />;
     }
 
     return <div></div>;
