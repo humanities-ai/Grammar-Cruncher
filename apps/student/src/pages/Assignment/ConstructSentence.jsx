@@ -4,6 +4,7 @@ import {
   updateRenderTray,
   resetTray,
 } from "../../actions/components/trayActions";
+import { updatePhraseBuilderMultiSelect } from "../../actions/components/genericToggle";
 import { updateSentence } from "../../actions/pages/assignmentActions";
 import PageTemplate from "../../components/PageTemplate";
 import AssignmentTabs from "../../components/AssignmentTabs";
@@ -160,6 +161,9 @@ class ConstructSentence extends Component {
                 )}
               </button>
             </div>
+            <button onClick={this.props.updatePhraseBuilderMultiSelect}>
+              TEST
+            </button>
           </div>
 
           {bottomGrid ? (
@@ -199,6 +203,8 @@ const mapDispatchToProps = (dispatch) => ({
   updateSentence: (sentenceID, arr, gridID) =>
     dispatch(updateSentence(sentenceID, arr, gridID)),
   resetTray: () => dispatch(resetTray()),
+  updatePhraseBuilderMultiSelect: () =>
+    dispatch(updatePhraseBuilderMultiSelect()),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(ConstructSentence);

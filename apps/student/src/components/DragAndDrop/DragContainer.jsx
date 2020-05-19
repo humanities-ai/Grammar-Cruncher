@@ -22,12 +22,6 @@ import uuid from "uuid";
 import PropTypes from "prop-types";
 
 class DragContainer extends Component {
-  state = {
-    canDrag: true,
-    goToDictionary: true,
-    timer: null,
-  };
-
   dragContainer = React.createRef();
 
   container;
@@ -43,7 +37,7 @@ class DragContainer extends Component {
 
     this.grid = new Muuri(this.dragContainer.current, {
       items: ".dnd__item",
-      dragEnabled: this.state.canDrag,
+      dragEnabled: true,
       dragContainer: document.body,
       dragSortHeuristics: {
         sortInterval: 10,
@@ -79,19 +73,6 @@ class DragContainer extends Component {
         }
       },
     })
-      .on("dragStart", (item, e) => {
-        const temp = setTimeout(this.onlongtouch, 500);
-        // if (event.distance < 10) {
-
-        // }
-        // if (e.srcEvent.pointerType === "touch") {
-        this.setState({
-          timer: temp,
-        });
-        // }
-
-        console.log(this.state.timer);
-      })
       .on("dragMove", (item, event) => {
         if (event.distance >= 10 && initMove) {
           if (this.state.timer) {
@@ -147,7 +128,7 @@ class DragContainer extends Component {
         this.props.updateDroppedItems(elemInner);
         this.props.updateGenericToggle();
 
-        if (e.distance < 10 && this.state.goToDictionary) {
+        if (e.distance < 10) {
           // workaround to capture click - if the item didn't move, search the dictionary
           const { controlSearchUpdate } = this.props;
           if (controlSearchUpdate) {
@@ -159,24 +140,17 @@ class DragContainer extends Component {
               controlSearchUpdate(`${item._element.innerText}[${redirect}]`);
             }
           }
-        } else {
-          this.setState({
-            goToDictionary: true,
-          });
-          setTimeout(() => {
-            updateTrayToggle(false);
-            enableBodyScroll(this.body);
-          }, 520);
         }
+        setTimeout(() => {
+          updateTrayToggle(false);
+          enableBodyScroll(this.body);
+        }, 520);
+
         initMove = true;
         this.autoScroll = false;
         this.handleScroll(null, null, true);
       });
   }
-
-  onlongtouch = () => {
-    // console.log(this.state.timer);
-  };
 
   destroyGrid() {
     this.grid.destroy();
@@ -184,7 +158,6 @@ class DragContainer extends Component {
 
   componentDidMount() {
     this.createGrid();
-    // document.addEventListener("touchstart", this.handleMouseDownEvent(), false);
   }
 
   componentWillUnmount() {
@@ -233,7 +206,7 @@ class DragContainer extends Component {
   handleMouseDownEvent = (event) => {
     if (
       event !== undefined &&
-      !window.matchMedia("(max-width: 450px)").matches
+      !window.matchMedia("(max-width: 1024px)").matches
     ) {
       let innerWordText = event.target.innerText
         ? event.target.innerText + " "
@@ -245,11 +218,10 @@ class DragContainer extends Component {
   };
 
   getItemInfo = (event) => {
-    if (event.targetTouches.length >= 1) {
-      this.setState({ canDrag: false });
-      setTimeout(() => {
-        this.setState({ canDrag: true });
-      }, 375);
+    if (
+      this.props.phraseBuilderMultiSelect &&
+      event.targetTouches.length >= 1
+    ) {
       // this.setState({ goToDictionary: true });
       // alert("Length of target Touches " + event.targetTouches.length);
       let innerWordText = event.target.innerText
@@ -384,6 +356,7 @@ DragContainer.propTypes = {
 const mapStateToProps = (state) => ({
   combinedWords: state.combinedWords.combinedWordsList,
   genericToggle: state.genericToggle.genericToggle,
+  phraseBuilderMultiSelect: state.genericToggle.phraseBuilderMultiSelect,
 });
 
 const mapDispatchToProps = (dispatch) => ({

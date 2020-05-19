@@ -2,6 +2,7 @@
 export const GenericActions = {
   UPDATE_TOGGLE: "UPDATE_TOGGLE",
   UPDATE_PHRASE_BUILDER_TOGGLE: "UPDATE_PHRASE_BUILDER_TOGGLE",
+  UPDATE_PHRASE_BUILDER_MULTI_SELECT: "UPDATE_PHRASE_BUILDER_MULTI_SELECT",
 };
 
 // ######################## COMPONENTS > Dictionary ########################
