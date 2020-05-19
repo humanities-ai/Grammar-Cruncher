@@ -11,59 +11,49 @@ class MainContainer extends Component {
   }
   render() {
     const { toggle, trayRender } = this.props;
-    let courseSection;
+    let pageHeading;
 
     switch (this.props.pageTitle) {
       case "Assignments":
         if (this.props.course !== "") {
-          courseSection = [this.props.course, ", Section ", this.props.section];
+          pageHeading = [this.props.course, ", Section ", this.props.section];
         }
         break;
       case "Directions":
-        courseSection = this.props.assignmentName;
+        pageHeading = this.props.assignmentName;
         break;
       case "Select Course and Section":
-        courseSection = "Select Course and Section";
+        pageHeading = "Select Course and Section";
         break;
+      case "Language Set":
+        pageHeading = this.props.assignmentName;
+        break;
+
       default:
     }
 
     return (
       <>
-        <main id='main-container' className='main'>
-          <div>
-            {typeof this.props.combinedWords == "object" &&
-              Object.keys(this.props.combinedWords).length !== 0 && (
-                <PhraseBuilder
-                  key={this.props.phraseBuilderToggle}
-                  dragInto={this.props.bottomGrid}
-                />
-              )}
-          </div>
-          {this.props.pageTitle === "Language Set" && (
-            <div
-              style={{
-                backgroundColor: "#4a5154",
-                color: "white",
-                fontSize: "1.94rem",
-                padding: "5px",
-                textAlign: "center",
-                paddingTop: "20px",
-              }}>
-              {this.props.assignmentName}
-            </div>
-          )}
-          <div className='main__test'>
-            <div className='main__container'>
-              <h1 className='main__header main__container__title'>
-                {courseSection}
+        <main id="main-container" className="main">
+          {typeof this.props.combinedWords == "object" &&
+            Object.keys(this.props.combinedWords).length !== 0 && (
+              <PhraseBuilder
+                key={this.props.phraseBuilderToggle}
+                dragInto={this.props.bottomGrid}
+              />
+            )}
+
+          <div className="main__test">
+            <div className="main__container">
+              <h1 className="main__header main__container__title">
+                {pageHeading}
               </h1>
-              <div className='main__container--body'>
-                <div className='main__body'>{this.props.children}</div>
+              <div className="main__container--body">
+                <div className="main__body">{this.props.children}</div>
               </div>
             </div>
           </div>
-          {toggle && <div className='tray__overlay' />}
+          {toggle && <div className="tray__overlay" />}
           {trayRender && <Tray />}
         </main>
       </>

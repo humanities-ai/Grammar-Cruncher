@@ -57,7 +57,7 @@ class Navbar extends Component {
         backTitle = "";
         break;
       case "Assignments":
-        backTitle = "Select Course and Section";
+        backTitle = "Course and Section";
         break;
       case "Directions":
         backTitle = "Assignments";
@@ -69,32 +69,33 @@ class Navbar extends Component {
     }
 
     const Desktop = (
-      <nav className='navigation nav--desktop'>
-        <div className='logo'>
-          <a className='nav__skip-link' href='#gc-header'>
+      <nav className="navigation nav--desktop">
+        <div className="logo">
+          <a className="nav__skip-link" href="#gc-header">
             Skip to main content
           </a>
-          <div className='nav__logo-container'>
-            <NavLink to='/'>
+          <div className="nav__logo-container">
+            <NavLink to="/">
               <img
-                className='nav__logo'
+                className="nav__logo"
                 src={logo}
-                alt='German Grammar Cruncher'
+                alt="German Grammar Cruncher"
               />
             </NavLink>
           </div>
         </div>
-        <div className='bold--md nav__logo-name'>
-          <NavLink to='/'>Grammar Cruncher</NavLink>
+        <div className="bold--md nav__logo-name">
+          <NavLink to="/">Grammar Cruncher</NavLink>
         </div>
-        <div className='nav__list-container'>
-          <ul className='nav__list'>
-            <li className='nav__list-item'>
+        <div className="nav__list-container">
+          <ul className="nav__list">
+            <li className="nav__list-item">
               <NavLink
-                activeClassName='bold--md nav-link--selected'
-                className='bold--md nav-link'
+                activeClassName="bold--md nav-link--selected"
+                className="bold--md nav-link"
                 exact={true}
-                to='/'>
+                to="/"
+              >
                 Select Course
               </NavLink>
             </li>
@@ -112,13 +113,15 @@ class Navbar extends Component {
             ? "nav__mobile-bg--open"
             : "nav__mobile-bg--closed"
         }
-      `}>
+      `}
+      >
         <div
           style={{
             display: "flex",
             justifyContent: "space-between",
             alignItems: "flex-end",
-          }}>
+          }}
+        >
           <>
             {this.props.pageTitle === "Language Set" && (
               <div
@@ -128,9 +131,10 @@ class Navbar extends Component {
                 }}
                 onClick={() => {
                   this.props.updateBackButton();
-                }}>
+                }}
+              >
                 <div>
-                  <FontAwesomeIcon icon={faAngleLeft} size='3x' color='black' />
+                  <FontAwesomeIcon icon={faAngleLeft} size="3x" color="black" />
                 </div>
                 <div
                   style={{
@@ -140,7 +144,8 @@ class Navbar extends Component {
                     fontSize: "1.2em",
                     paddingLeft: "5px",
                     color: "black",
-                  }}>
+                  }}
+                >
                   Directions
                 </div>
               </div>
@@ -150,10 +155,11 @@ class Navbar extends Component {
                 display: "flex",
                 justifyContent: "space-between",
               }}
-              onClick={this.goBack}>
+              onClick={this.goBack}
+            >
               <div>
                 {backTitle ? (
-                  <FontAwesomeIcon icon={faAngleLeft} size='3x' color='black' />
+                  <FontAwesomeIcon icon={faAngleLeft} size="3x" color="black" />
                 ) : (
                   ""
                 )}
@@ -166,7 +172,8 @@ class Navbar extends Component {
                   fontSize: "1.2em",
                   paddingLeft: "5px",
                   color: "black",
-                }}>
+                }}
+              >
                 {backTitle}
               </div>
             </div>
@@ -176,7 +183,8 @@ class Navbar extends Component {
               color: "black",
               fontSize: "20px",
             }}
-            className='bold--lg mb-5'>
+            className="bold--lg mb-5"
+          >
             {this.props.pageTitle !== "Language Set"
               ? backTitle
                 ? ""
@@ -184,21 +192,22 @@ class Navbar extends Component {
               : null}
           </h1>
           <img
-            className='nav__logo--mobile'
+            className="nav__logo--mobile"
             src={logo}
-            alt='German Grammar Cruncher'
+            alt="German Grammar Cruncher"
           />
           {/* <MenuButton /> */}
         </div>
         {this.props.menuState && (
-          <div className='nav__menu'>
-            <ul className='nav__list'>
-              <li className='nav__list-item'>
+          <div className="nav__menu">
+            <ul className="nav__list">
+              <li className="nav__list-item">
                 <NavLink
-                  activeClassName='bold--md nav-link--selected'
-                  className='bold--md nav-link'
+                  activeClassName="bold--md nav-link--selected"
+                  className="bold--md nav-link"
                   exact={true}
-                  to='/'>
+                  to="/"
+                >
                   Change Course
                 </NavLink>
               </li>

@@ -171,10 +171,7 @@ class ConstructSentence extends Component {
                   <Passage bottomGrid={bottomGrid} list={assignment.passage} />
                 )}
               </>
-              <Dictionary
-                // key={this.props.genericToggle}
-                bottomGrid={bottomGrid}
-              />
+              <Dictionary bottomGrid={bottomGrid} />
             </AssignmentTabs>
           ) : (
             <div>Error: unable to load assignment</div>

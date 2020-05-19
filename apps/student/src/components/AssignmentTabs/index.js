@@ -98,18 +98,19 @@ class AssignmentTabs extends Component {
     list.forEach((item, i) => item.selected && (selectedIndex = i));
 
     return (
-      <div className='assignment-list'>
+      <div className="assignment-list">
         <div
           className={`
           assignment-list__container
           ${focus ? "assignment-list__container--selected" : ""}
-        `}>
-          <ul className='assignment-list__header'>
+        `}
+        >
+          <ul className="assignment-list__header">
             {children.map((item, index) => {
               if (list.length > 0) {
                 return (
                   <li
-                    role='presentation'
+                    role="presentation"
                     key={list[index].tabID}
                     className={`
                       assignment-list__list-item
@@ -117,13 +118,14 @@ class AssignmentTabs extends Component {
                         list[index].selected &&
                         `assignment-list__list-item--selected`
                       }
-                    `}>
+                    `}
+                  >
                     <button
-                      type='button'
+                      type="button"
                       onFocus={() => this.setState({ focus: true })}
                       onBlur={() => this.setState({ focus: false })}
                       id={list[index].tabID}
-                      role='tab'
+                      role="tab"
                       aria-selected={list[index].selected}
                       tabIndex={list[index].tabIndex}
                       onClick={() => this.handleShowSection(index)}
@@ -143,7 +145,8 @@ class AssignmentTabs extends Component {
                           index === selectedIndex + 1 &&
                           "assignment-list__btn--after"
                         }
-                      `}>
+                      `}
+                    >
                       {tabHeaders[index]}
                     </button>
                   </li>
@@ -170,10 +173,11 @@ class AssignmentTabs extends Component {
               return (
                 <section
                   id={list[index].sectionID}
-                  role='tabpanel'
+                  role="tabpanel"
                   aria-labelledby={list[index].tabID}
-                  className='assignment-list__body'
-                  key={list[index].sectionID}>
+                  className="assignment-list__body"
+                  key={list[index].sectionID}
+                >
                   {item}
                 </section>
               );

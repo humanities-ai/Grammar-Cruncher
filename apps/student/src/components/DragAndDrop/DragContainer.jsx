@@ -24,10 +24,11 @@ import PropTypes from "prop-types";
 class DragContainer extends Component {
   state = {
     canDrag: true,
+    goToDictionary: true,
+    timer: null,
   };
 
   dragContainer = React.createRef();
-  dragContainer2 = React.createRef();
 
   container;
   grid;
@@ -78,8 +79,24 @@ class DragContainer extends Component {
         }
       },
     })
+      .on("dragStart", (item, e) => {
+        const temp = setTimeout(this.onlongtouch, 500);
+        // if (event.distance < 10) {
+
+        // }
+        // if (e.srcEvent.pointerType === "touch") {
+        this.setState({
+          timer: temp,
+        });
+        // }
+
+        console.log(this.state.timer);
+      })
       .on("dragMove", (item, event) => {
         if (event.distance >= 10 && initMove) {
+          if (this.state.timer) {
+            clearTimeout(this.state.timer);
+          }
           if (updateTrayToggle) {
             updateTrayToggle(true);
             disableBodyScroll(this.body);
@@ -130,7 +147,7 @@ class DragContainer extends Component {
         this.props.updateDroppedItems(elemInner);
         this.props.updateGenericToggle();
 
-        if (e.distance < 10) {
+        if (e.distance < 10 && this.state.goToDictionary) {
           // workaround to capture click - if the item didn't move, search the dictionary
           const { controlSearchUpdate } = this.props;
           if (controlSearchUpdate) {
@@ -143,6 +160,9 @@ class DragContainer extends Component {
             }
           }
         } else {
+          this.setState({
+            goToDictionary: true,
+          });
           setTimeout(() => {
             updateTrayToggle(false);
             enableBodyScroll(this.body);
@@ -153,6 +173,10 @@ class DragContainer extends Component {
         this.handleScroll(null, null, true);
       });
   }
+
+  onlongtouch = () => {
+    // console.log(this.state.timer);
+  };
 
   destroyGrid() {
     this.grid.destroy();
@@ -221,14 +245,18 @@ class DragContainer extends Component {
   };
 
   getItemInfo = (event) => {
-    console.log("Length of target Touches " + event.targetTouches.length);
-
-    if (event.targetTouches.length === 2) {
+    if (event.targetTouches.length >= 1) {
       this.setState({ canDrag: false });
+      setTimeout(() => {
+        this.setState({ canDrag: true });
+      }, 375);
+      // this.setState({ goToDictionary: true });
+      // alert("Length of target Touches " + event.targetTouches.length);
       let innerWordText = event.target.innerText
         ? event.target.innerText + " "
         : "";
       this.props.updateCombinedWords(innerWordText);
+      // this.setState({ canDrag: true });
     }
 
     // if (event.targetTouches.length > 0) {
@@ -239,7 +267,7 @@ class DragContainer extends Component {
     //   this.props.updateCombinedWords(innerWordText);
     // }
 
-    console.log(event.targetTouches);
+    // console.log(event.targetTouches);
   };
 
   // handleTouchStartEvent = (event) => {
@@ -297,7 +325,7 @@ class DragContainer extends Component {
     return (
       <>
         <div className={`dnd__${direction}`}>
-          <div ref={this.dragContainer} className='dnd__drag-grid'>
+          <div ref={this.dragContainer} className="dnd__drag-grid">
             {list.map((item, index) => {
               let word, redirect;
               if (typeof item === "string") {
@@ -310,24 +338,23 @@ class DragContainer extends Component {
               }
               return (
                 <article
-                  className='dnd__item'
+                  className="dnd__item"
                   data-id={index}
-                  data-type='draggable'
+                  data-type="draggable"
                   data-redirect={redirect}
                   key={uuid()}
-                  tabIndex='0'
+                  tabIndex="0"
                   onKeyUp={this.handleKeyPress}
                   onMouseDown={this.handleMouseDownEvent}
-                  // onTouchStart={this.handleTouchStartEvent}
                 >
                   <div className={classes} onTouchStart={this.getItemInfo}>
-                    <div className='dnd__draggable-container'>
+                    <div className="dnd__draggable-container">
                       <FontAwesomeIcon
-                        className='dnd__draggable-icon'
-                        icon='grip-vertical'
+                        className="dnd__draggable-icon"
+                        icon="grip-vertical"
                       />
-                      <div id='nested'>
-                        <span id='wordSpan'>{word}</span>
+                      <div id="nested">
+                        <span id="wordSpan">{word}</span>
                       </div>
                     </div>
                   </div>
