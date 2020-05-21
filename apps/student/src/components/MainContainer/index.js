@@ -2,13 +2,18 @@ import React, { Component } from "react";
 import { connect } from "react-redux";
 import Tray from "../Tray";
 import PhraseBuilder from "../PhraseBuilder";
-
 import PropTypes from "prop-types";
 
 class MainContainer extends Component {
   componentDidMount() {
     window.scrollTo(0, 0);
+    if (process.env.NODE_ENV !== "development") {
+      document.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+      });
+    }
   }
+
   render() {
     const { toggle, trayRender } = this.props;
     let pageHeading;

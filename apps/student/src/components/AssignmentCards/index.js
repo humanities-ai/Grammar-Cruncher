@@ -13,34 +13,35 @@ const AssignmentCards = (props) => {
 
   if (mobile) {
     return (
-      <React.Fragment>
+      <>
         {props.items.map((item, index) => (
           <div key={`item${index}`}>
-            <h2 className='mt-50'>{item.label}</h2>
-            <div className='assignment__container '>
+            <div className="assignment__container flex flex-center">
+              <h2 className="mt-50 ">{item.label}</h2>
               {item.assignments.map((assignment, i) => (
                 <div
-                  className='assignment__card'
-                  key={`item${index}-assignment${i}`}>
-                  <div className='assignment__card-header-container'>
-                    <p className='assignment__card-header bold--md'>
+                  className="assignment__card"
+                  key={`item${index}-assignment${i}`}
+                >
+                  <div className="assignment__card-header-container ">
+                    <p className="assignment__card-header bold--md">
                       {assignment.name}
                     </p>
                   </div>
-                  <div className='assignment__card-body'>
-                    <p className='mb-5'>
-                      <span className='bold--sm'>Type: </span>
-                      <span className='reg--sm'>{assignment.type}</span>
+                  <div className="assignment__card-body">
+                    <p className="mb-5">
+                      <span className="bold--sm">Type: </span>
+                      <span className="reg--sm">{assignment.type}</span>
                     </p>
-                    <p className='mb-15'>
-                      <span className='bold--sm'>Grade: </span>
-                      <span className='reg--sm'>{assignment.grade}</span>
+                    <p className="mb-15">
+                      <span className="bold--sm">Grade: </span>
+                      <span className="reg--sm">{assignment.grade}</span>
                     </p>
 
-                    <div className='inset mb-15'>
-                      <p className='mb-5'>
-                        <span className='bold--sm'>Start Date: </span>
-                        <span className='reg--sm'>
+                    <div className="inset mb-15">
+                      <p className="mb-5">
+                        <span className="bold--sm">Start Date: </span>
+                        <span className="reg--sm">
                           {assignment.start
                             ? moment
                                 .unix(assignment.start / 1000)
@@ -48,9 +49,9 @@ const AssignmentCards = (props) => {
                             : "N/A"}
                         </span>
                       </p>
-                      <p className='m-0'>
-                        <span className='bold--sm'>Due Date: </span>
-                        <span className='reg--sm'>
+                      <p className="m-0">
+                        <span className="bold--sm">Due Date: </span>
+                        <span className="reg--sm">
                           {assignment.due
                             ? moment
                                 .unix(assignment.due / 1000)
@@ -61,7 +62,7 @@ const AssignmentCards = (props) => {
                     </div>
 
                     <Link
-                      className='primary-btn bold--md assignment__card-link mt-15'
+                      className="primary-btn bold--md assignment__card-link mt-15"
                       to={{
                         pathname: `/assignment`,
                         search: `?c=${encodeURIComponent(
@@ -69,9 +70,10 @@ const AssignmentCards = (props) => {
                         )}&s=${encodeURIComponent(
                           props.sectionid
                         )}&a=${encodeURIComponent(assignment.id)}`,
-                      }}>
-                      <span className='mr-10'>Next</span>
-                      <FontAwesomeIcon icon='arrow-right' />
+                      }}
+                    >
+                      <span className="mr-10">Next</span>
+                      <FontAwesomeIcon icon="arrow-right" />
                     </Link>
                   </div>
                 </div>
@@ -79,38 +81,39 @@ const AssignmentCards = (props) => {
             </div>
           </div>
         ))}
-      </React.Fragment>
+      </>
     );
   }
   return (
-    <React.Fragment>
+    <>
       {props.items.map((item, index) => (
         <div key={`item${index}`}>
-          <h2 className='mt-50'>{item.label}</h2>
-          <div className='assignment__container'>
+          <h2 className="mt-50">{item.label}</h2>
+          <div className="assignment__container">
             {item.assignments.map((assignment, i) => (
               <div
-                className='assignment__card'
-                key={`item${index}-assignment${i}`}>
-                <div className='assignment__card-header-container'>
-                  <p className='assignment__card-header bold--md'>
+                className="assignment__card"
+                key={`item${index}-assignment${i}`}
+              >
+                <div className="assignment__card-header-container">
+                  <p className="assignment__card-header bold--md">
                     {assignment.name}
                   </p>
                 </div>
-                <div className='assignment__card-body'>
-                  <p className='mb-5'>
-                    <span className='bold--sm'>Type: </span>
-                    <span className='reg--sm'>{assignment.type}</span>
+                <div className="assignment__card-body">
+                  <p className="mb-5">
+                    <span className="bold--sm">Type: </span>
+                    <span className="reg--sm">{assignment.type}</span>
                   </p>
-                  <p className='mb-15'>
-                    <span className='bold--sm'>Grade: </span>
-                    <span className='reg--sm'>{assignment.grade}</span>
+                  <p className="mb-15">
+                    <span className="bold--sm">Grade: </span>
+                    <span className="reg--sm">{assignment.grade}</span>
                   </p>
 
-                  <div className='inset mb-15'>
-                    <p className='mb-5'>
-                      <span className='bold--sm'>Start Date: </span>
-                      <span className='reg--sm'>
+                  <div className="inset mb-15">
+                    <p className="mb-5">
+                      <span className="bold--sm">Start Date: </span>
+                      <span className="reg--sm">
                         {assignment.start
                           ? moment
                               .unix(assignment.start / 1000)
@@ -118,9 +121,9 @@ const AssignmentCards = (props) => {
                           : "N/A"}
                       </span>
                     </p>
-                    <p className='m-0'>
-                      <span className='bold--sm'>Due Date: </span>
-                      <span className='reg--sm'>
+                    <p className="m-0">
+                      <span className="bold--sm">Due Date: </span>
+                      <span className="reg--sm">
                         {assignment.due
                           ? moment
                               .unix(assignment.due / 1000)
@@ -131,7 +134,7 @@ const AssignmentCards = (props) => {
                   </div>
 
                   <Link
-                    className='primary-btn bold--md assignment__card-link mt-15'
+                    className="primary-btn bold--md assignment__card-link mt-15"
                     to={{
                       pathname: `/assignment`,
                       search: `?c=${encodeURIComponent(
@@ -139,9 +142,10 @@ const AssignmentCards = (props) => {
                       )}&s=${encodeURIComponent(
                         props.sectionid
                       )}&a=${encodeURIComponent(assignment.id)}`,
-                    }}>
-                    <span className='mr-10'>Next</span>
-                    <FontAwesomeIcon icon='arrow-right' />
+                    }}
+                  >
+                    <span className="mr-10">Next</span>
+                    <FontAwesomeIcon icon="arrow-right" />
                   </Link>
                 </div>
               </div>
@@ -149,7 +153,7 @@ const AssignmentCards = (props) => {
           </div>
         </div>
       ))}
-    </React.Fragment>
+    </>
   );
 };
 

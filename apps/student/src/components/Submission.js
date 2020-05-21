@@ -1,14 +1,18 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import axios from "axios";
-import SubmissionModal from "./SubmissionModal";
+import Modal from "react-modal";
+
+Modal.setAppElement("#root");
 
 class Submission extends Component {
+  state = {
+    showModal: true,
+  };
+
   handleSubmit = () => {
-    console.log("Assignment submitted.");
     const positionDescriptions = [];
     const userPositions = [];
-
     const sentence = this.props.userInput;
     const positions = this.props.positions;
     const sentenceValues = Object.values(sentence);
@@ -44,15 +48,66 @@ class Submission extends Component {
         console.log("Message failed to send.");
       }
     });
+
+    this.handleClose();
+  };
+
+  handleClose = () => {
+    this.props.updateSubmit();
   };
 
   render() {
-    const shouldSubmit = this.props.submit;
-    if (shouldSubmit === true) {
-      // this.handleSubmit();
-      return <SubmissionModal />;
+    const positionDescriptions = [];
+    const userPositions = [];
+    const sentence = this.props.userInput;
+    const positions = this.props.positions;
+    const sentenceValues = Object.values(sentence);
+    let objLength = Object.keys(positions).length;
+    let sentenceObjectLength = Object.keys(sentence).length;
+
+    for (let i = 0; i < objLength; i++) {
+      positionDescriptions.push(positions[i].description);
     }
 
+    for (let i = 0; i < sentenceObjectLength; i++) {
+      userPositions.push(sentenceValues[i].text.toString());
+    }
+
+    const shouldSubmit = this.props.submit;
+    if (shouldSubmit === true) {
+      return (
+        <div>
+          <Modal
+            isOpen={this.state.showModal}
+            onRequestClose={this.handleClose}
+          >
+            <h2 className="bold--lg mb-5">Your Assignment</h2>
+            <div>{`Are you sure you want to Submit your answer?`}</div>
+            <br></br>
+            <div>{`Course: ${this.props.courseName}`}</div>
+            <br></br>
+            <div>{`Assignment: ${this.props.moduleName}`}</div>
+            <br></br>
+            <div>{`Description: ${positionDescriptions}`}</div>
+            <br></br>
+            <div>{`Positions: ${userPositions}`}</div>
+            <br></br>
+            <button
+              className="secondary-btn bold--md edit-word-btn"
+              onClick={this.handleClose}
+            >
+              Close
+            </button>
+            <button
+              className="primary-btn bold--md edit-word-btn"
+              onClick={this.handleSubmit}
+            >
+              Submit
+            </button>
+          </Modal>
+        </div>
+      );
+    }
     return <div></div>;
   }
 }

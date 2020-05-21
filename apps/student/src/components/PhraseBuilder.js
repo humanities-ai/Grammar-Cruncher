@@ -8,7 +8,10 @@ import {
   updateDroppedID,
 } from "../actions/components/dragDropActions";
 import { updateCombinedWords } from "../actions/components/combinedWordActions";
-import { updatePhraseBuilderToggle } from "../actions/components/genericToggle";
+import {
+  updatePhraseBuilderToggle,
+  updatePhraseBuilderMultiSelect,
+} from "../actions/components/genericToggle";
 
 import Muuri from "muuri";
 import {
@@ -124,6 +127,7 @@ class PhraseBuilder extends Component {
         this.props.updateDroppedID(currentDroppedId);
         this.props.updatePhraseBuilderToggle();
         this.props.updateCombinedWords("reset");
+        this.props.updatePhraseBuilderMultiSelect(false);
 
         if (e.distance < 10) {
           // workaround to capture click - if the item didn't move, search the dictionary
@@ -296,6 +300,8 @@ const mapDispatchToProps = (dispatch) => ({
   updatePhraseBuilderToggle: (value) =>
     dispatch(updatePhraseBuilderToggle(value)),
   updateDroppedID: (value) => dispatch(updateDroppedID(value)),
+  updatePhraseBuilderMultiSelect: (value) =>
+    dispatch(updatePhraseBuilderMultiSelect(value)),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(PhraseBuilder);

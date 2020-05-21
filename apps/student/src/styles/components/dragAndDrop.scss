@@ -328,6 +328,32 @@ div.muuri-item-placeholder {
   padding: 10px;
 }
 
+.phraseBuilderMultiSelectButton {
+  margin-top: 33px;
+  background-color: $white-70;
+  border: 0.1rem solid $black-20;
+  border-radius: 1.2rem;
+  cursor: pointer;
+  padding: 0.3rem 1rem;
+  transition: background-color 50ms ease-in-out;
+
+  &:hover {
+    background-color: $white-50;
+    box-shadow: inset 0 -0.2rem 0 rgba(84, 89, 94, 0.37);
+  }
+
+  &__active {
+    background-color: $green-50;
+    color: $white-70;
+
+    &:hover {
+      color: $white-70;
+      background-color: $green-40;
+      box-shadow: inset 0 -0.2rem 0 rgba(84, 89, 94, 0.37);
+    }
+  }
+}
+
 .yourAnswerClearBtn {
   margin-top: 0;
   background-color: $white-70;

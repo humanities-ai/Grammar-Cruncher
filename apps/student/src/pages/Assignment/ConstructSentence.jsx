@@ -13,18 +13,29 @@ import VocabList from "../../components/VocabList";
 import Dictionary from "../../components/Dictionary";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPaperPlane } from "@fortawesome/free-solid-svg-icons";
+import { faPuzzlePiece } from "@fortawesome/free-solid-svg-icons";
 import Submission from "../../components/Submission";
 import { toSuperscript } from "../../utils/stringUtils";
 
 class ConstructSentence extends Component {
-  sentenceDisplay = React.createRef();
-  copyBTN = React.createRef();
-  state = {
-    assignmentType: "",
-    copyBTNClicked: false,
-    submit: false,
+  constructor(props) {
+    super(props);
+    this.state = {
+      assignmentType: "",
+      copyBTNClicked: false,
+      submit: false,
+    };
+    this.handler = this.handler.bind(this);
+  }
+
+  handler = () => {
+    this.setState({
+      submit: false,
+    });
   };
 
+  sentenceDisplay = React.createRef();
+  copyBTN = React.createRef();
   componentDidMount() {
     const { assignment, updateRenderTray } = this.props;
 
@@ -120,6 +131,10 @@ class ConstructSentence extends Component {
     const { assignmentType } = this.state;
     const { assignment, bottomGrid } = this.props;
     const sentence = this.handleRenderSentence();
+    const phrase = "  Build Your Phrase";
+    const active = this.props.phraseBuilderMultiSelect
+      ? "phraseBuilderMultiSelectButton__active"
+      : "";
 
     return (
       <>
@@ -161,8 +176,13 @@ class ConstructSentence extends Component {
                 )}
               </button>
             </div>
-            <button onClick={this.props.updatePhraseBuilderMultiSelect}>
-              TEST
+
+            <button
+              onClick={this.props.updatePhraseBuilderMultiSelect}
+              className={`phraseBuilderMultiSelectButton ${active}`}
+            >
+              <FontAwesomeIcon icon={faPuzzlePiece} />
+              {phrase}
             </button>
           </div>
 
@@ -180,7 +200,7 @@ class ConstructSentence extends Component {
           ) : (
             <div>Error: unable to load assignment</div>
           )}
-          <Submission submit={this.state.submit} />
+          <Submission submit={this.state.submit} updateSubmit={this.handler} />
         </PageTemplate>
       </>
     );
@@ -196,6 +216,7 @@ const mapStateToProps = (state) => ({
   whichCourse: state.route.courseID,
   assignmentName: state.get.assignment.name,
   genericToggle: state.genericToggle.genericToggle,
+  phraseBuilderMultiSelect: state.genericToggle.phraseBuilderMultiSelect,
 });
 
 const mapDispatchToProps = (dispatch) => ({

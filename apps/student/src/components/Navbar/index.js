@@ -62,9 +62,6 @@ class Navbar extends Component {
       case "Directions":
         backTitle = "Assignments";
         break;
-      // case "Language Set":
-      //   backTitle = " ";
-      //   break;
       default:
     }
 
@@ -119,7 +116,7 @@ class Navbar extends Component {
           style={{
             display: "flex",
             justifyContent: "space-between",
-            alignItems: "flex-end",
+            alignItems: "center",
           }}
         >
           <>
@@ -181,9 +178,8 @@ class Navbar extends Component {
           <h1
             style={{
               color: "black",
-              fontSize: "20px",
+              fontSize: "24px",
             }}
-            className="bold--lg mb-5"
           >
             {this.props.pageTitle !== "Language Set"
               ? backTitle

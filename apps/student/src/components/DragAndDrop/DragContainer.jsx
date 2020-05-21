@@ -7,6 +7,7 @@ import {
   updateDroppedItems,
   updateDroppedID,
 } from "../../actions/components/dragDropActions";
+import { updatePhraseBuilderMultiSelect } from "../../actions/components/genericToggle";
 import { updateCombinedWords } from "../../actions/components/combinedWordActions";
 import { updateGenericToggle } from "../../actions/components/genericToggle";
 
@@ -74,16 +75,11 @@ class DragContainer extends Component {
       },
     })
       .on("dragMove", (item, event) => {
-        if (event.distance >= 10 && initMove) {
-          if (this.state.timer) {
-            clearTimeout(this.state.timer);
-          }
-          if (updateTrayToggle) {
-            updateTrayToggle(true);
-            disableBodyScroll(this.body);
-          }
-          initMove = false;
+        if (updateTrayToggle) {
+          updateTrayToggle(true);
+          disableBodyScroll(this.body);
         }
+        initMove = false;
         if (!initMove) {
           const containerRect = this.container.getBoundingClientRect();
 
@@ -124,20 +120,27 @@ class DragContainer extends Component {
         let currentDroppedId = item._element.attributes.getNamedItem("data-id");
         this.props.updateDroppedID(currentDroppedId);
 
-        let elemInner = item._element.innerText;
-        this.props.updateDroppedItems(elemInner);
+        let innerWordText = item._element.innerText;
+        this.props.updateDroppedItems(innerWordText);
         this.props.updateGenericToggle();
 
-        if (e.distance < 10) {
+        if (
+          e.distance < 10 &&
+          e.deltaTime > 500 &&
+          e.srcEvent.pointerType === "touch"
+        ) {
+          this.props.updatePhraseBuilderMultiSelect();
+          this.props.updateCombinedWords(innerWordText);
+        } else if (e.distance < 10 && !this.props.phraseBuilderMultiSelect) {
           // workaround to capture click - if the item didn't move, search the dictionary
           const { controlSearchUpdate } = this.props;
           if (controlSearchUpdate) {
             // 'data-redirect' is used to replace the dictionary lookup target
             const redirect = item._element.getAttribute("data-redirect");
             if (redirect === "false") {
-              controlSearchUpdate(item._element.innerText);
+              controlSearchUpdate(innerWordText);
             } else {
-              controlSearchUpdate(`${item._element.innerText}[${redirect}]`);
+              controlSearchUpdate(`${innerWordText}[${redirect}]`);
             }
           }
         }
@@ -189,20 +192,6 @@ class DragContainer extends Component {
     }
   };
 
-  // handleMouseDownEvent = (event) => {
-  //   if (
-  //     event !== undefined &&
-  //     !window.matchMedia("(max-width: 450px)").matches
-  //   ) {
-  //     let innerWordText = event.target.innerText
-  //       ? event.target.innerText + " "
-  //       : "";
-  //     if (event.shiftKey) {
-  //       this.props.updateCombinedWords(innerWordText);
-  //     }
-  //   }
-  // };
-
   handleMouseDownEvent = (event) => {
     if (
       event !== undefined &&
@@ -222,46 +211,12 @@ class DragContainer extends Component {
       this.props.phraseBuilderMultiSelect &&
       event.targetTouches.length >= 1
     ) {
-      // this.setState({ goToDictionary: true });
-      // alert("Length of target Touches " + event.targetTouches.length);
       let innerWordText = event.target.innerText
         ? event.target.innerText + " "
         : "";
       this.props.updateCombinedWords(innerWordText);
-      // this.setState({ canDrag: true });
     }
-
-    // if (event.targetTouches.length > 0) {
-    //   this.setState({ canDrag: false });
-    //   let innerWordText = event.target.innerText
-    //     ? event.target.innerText + " "
-    //     : "";
-    //   this.props.updateCombinedWords(innerWordText);
-    // }
-
-    // console.log(event.targetTouches);
   };
-
-  // handleTouchStartEvent = (event) => {
-  //   if (
-  //     event !== undefined &&
-  //     window.matchMedia("(max-width: 1024px)").matches
-  //   ) {
-  //     let innerWordText = event.target.innerText
-  //       ? event.target.innerText + " "
-  //       : "";
-  //     if (
-  //       event.targetTouches !== undefined &&
-  //       event.targetTouches.length === 2
-  //       // event.targetTouches !== undefined &&
-  //       // event.shiftKey
-  //     ) {
-  //       console.log(event.targetTouches);
-
-  //       this.props.updateCombinedWords(innerWordText);
-  //     }
-  //   }
-  // };
 
   wordParser = (selectedWord) => {
     let redirect = false;
@@ -366,6 +321,8 @@ const mapDispatchToProps = (dispatch) => ({
   updateCombinedWords: (value) => dispatch(updateCombinedWords(value)),
   updateGenericToggle: (value) => dispatch(updateGenericToggle(value)),
   updateDroppedID: (value) => dispatch(updateDroppedID(value)),
+  updatePhraseBuilderMultiSelect: () =>
+    dispatch(updatePhraseBuilderMultiSelect()),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(DragContainer);

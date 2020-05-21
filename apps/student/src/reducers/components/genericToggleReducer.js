@@ -24,10 +24,17 @@ export default function (state = initialState, action) {
         phraseBuilderToggle: !state.phraseBuilderToggle,
       };
     case UPDATE_PHRASE_BUILDER_MULTI_SELECT:
-      return {
-        ...state,
-        phraseBuilderMultiSelect: !state.phraseBuilderMultiSelect,
-      };
+      if (action.payload === false) {
+        return {
+          ...state,
+          phraseBuilderMultiSelect: action.payload,
+        };
+      } else {
+        return {
+          ...state,
+          phraseBuilderMultiSelect: !state.phraseBuilderMultiSelect,
+        };
+      }
     default:
       return state;
   }
