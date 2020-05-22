@@ -11,10 +11,11 @@ import TwoColumnList from "../TwoColumnList";
 
 const BackBTN = (props) => (
   <button
-    type='button'
-    className='bold--md link-btn--light mb-50'
-    onClick={props.controlReset}>
-    <FontAwesomeIcon icon='arrow-left' /> Back to Passage
+    type="button"
+    className="bold--md link-btn--light mb-50"
+    onClick={props.controlReset}
+  >
+    <FontAwesomeIcon icon="arrow-left" /> Back to Passage
   </button>
 );
 
@@ -63,16 +64,17 @@ class Passage extends Component {
         <div>
           <BackBTN controlReset={this.handleReset} />
           {match.result.length <= 0 ? (
-            <p className='bold--md mb-25'>No results found</p>
+            <p className="bold--md mb-25">No results found</p>
           ) : (
             <React.Fragment>
-              <p className='bold--md mb-25'>
+              <p className="bold--md mb-25">
                 Exact match not found, below are the closest matches:
               </p>
               <TwoColumnList
                 list={match.result}
                 controlSearchUpdate={this.handleSearchUpdate}
                 bottomGrid={this.props.bottomGrid}
+                key={this.props.genericToggle}
               />
             </React.Fragment>
           )}
@@ -94,8 +96,9 @@ class Passage extends Component {
             />
           ) : (
             <div
-              className='passage__drag-container'
-              style={{ marginLeft: "20px" }}>
+              className="passage__drag-container"
+              style={{ marginLeft: "20px" }}
+            >
               {/* Key/value prop is used to repeatedly mount/unmount component to work around re-render issues */}
               <DragContainer
                 controlSearchUpdate={this.handleSearchUpdate}
@@ -121,7 +124,7 @@ class Passage extends Component {
             controlNotFound={this.handleNotFound}
           />
         ) : (
-          <div className='passage__drag-container'>
+          <div className="passage__drag-container">
             {/* Key value is used to repeatedly mount/unmount component to work around re-render issues */}
             <DragContainer
               controlSearchUpdate={this.handleSearchUpdate}
