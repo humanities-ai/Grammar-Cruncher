@@ -190,25 +190,25 @@ class Assignments extends Component {
 
     if (noAssignments) {
       return (
-        <PageTemplate title='Assignments'>
-          <div className='bold--md mb-25 center-text'>
+        <PageTemplate title="Assignments">
+          <div className="bold--md mb-25 center-text">
             No assignments available for this course/section.
           </div>
         </PageTemplate>
       );
     } else if (assignments.length <= 0) {
       return (
-        <PageTemplate title='Assignments'>
-          <div className='loader'>Loading...</div>
+        <PageTemplate title="Assignments">
+          <div className="loader">Loading...</div>
         </PageTemplate>
       );
     }
 
     if (mobile) {
       return (
-        <PageTemplate title='Assignments'>
+        <PageTemplate title="Assignments">
           <React.Fragment>
-            <div className='flex space-between wrap inset'>
+            <div className="flex space-between wrap inset">
               <div>
                 {/* <p className="mb-5">
                   <span className="bold--lg">Course: </span>
@@ -218,15 +218,15 @@ class Assignments extends Component {
                   <span className="bold--lg">Section: </span>
                   <span className="reg--lg">{sectionName}</span>
                 </p> */}
-                <span className='bold--lg'>Choose Your Assignment</span>
-                <p className='bold--md mb-5'>Sort by:</p>
+                <span className="bold--lg">Choose Your Assignment</span>
+                <p className="bold--md mb-5">Sort by:</p>
               </div>
-              <div></div>
               <div
                 style={{
                   display: "inline-flex",
                   whiteSpace: "nowrap",
-                }}>
+                }}
+              >
                 <button
                   style={{ paddingRight: "25px", paddingLeft: "25px" }}
                   className={`
@@ -237,7 +237,8 @@ class Assignments extends Component {
                       : "group-btn__left"
                   }
                 `}
-                  onClick={() => this.handleFilter("modules")}>
+                  onClick={() => this.handleFilter("modules")}
+                >
                   Modules
                 </button>
                 <button
@@ -249,7 +250,8 @@ class Assignments extends Component {
                     : "group-btn__mid"
                 }
               `}
-                  onClick={() => this.handleFilter("due")}>
+                  onClick={() => this.handleFilter("due")}
+                >
                   Due Date
                 </button>
                 <button
@@ -261,7 +263,8 @@ class Assignments extends Component {
                     : "group-btn__right"
                 }
               `}
-                  onClick={() => this.handleFilter("start")}>
+                  onClick={() => this.handleFilter("start")}
+                >
                   Start Date
                 </button>
               </div>
@@ -279,12 +282,12 @@ class Assignments extends Component {
     }
 
     return (
-      <PageTemplate title='Assignments'>
+      <PageTemplate title="Assignments">
         <React.Fragment>
-          <div className='flex space-between wrap inset'>
+          <div className="flex space-between wrap inset">
             <div>
-              <span className='bold--lg'>Choose Your Assignment</span>
-              <p className='bold--md mb-5'>Sort by:</p>
+              <span className="bold--lg">Choose Your Assignment</span>
+              <p className="bold--md mb-5">Sort by:</p>
               <div>
                 <button
                   className={`
@@ -295,7 +298,8 @@ class Assignments extends Component {
                     : "group-btn__left"
                 }
               `}
-                  onClick={() => this.handleFilter("modules")}>
+                  onClick={() => this.handleFilter("modules")}
+                >
                   Modules
                 </button>
                 <button
@@ -307,7 +311,8 @@ class Assignments extends Component {
                   : "group-btn__mid"
               }
             `}
-                  onClick={() => this.handleFilter("due")}>
+                  onClick={() => this.handleFilter("due")}
+                >
                   Due Date
                 </button>
                 <button
@@ -319,7 +324,8 @@ class Assignments extends Component {
                   : "group-btn__right"
               }
             `}
-                  onClick={() => this.handleFilter("start")}>
+                  onClick={() => this.handleFilter("start")}
+                >
                   Start Date
                 </button>
               </div>
