@@ -2,12 +2,14 @@ import React, { Component } from "react";
 import { connect } from "react-redux";
 import axios from "axios";
 import Modal from "react-modal";
+import { NavLink } from "react-router-dom";
 
 Modal.setAppElement("#root");
 
 class Submission extends Component {
   state = {
     showModal: true,
+    showConfirmation: false,
   };
 
   handleSubmit = () => {
@@ -36,24 +38,34 @@ class Submission extends Component {
       passage: this.props.passage,
     };
 
-    axios({
-      method: "POST",
-      url: "https://grammarcruncher.languages.ufl.edu/submission/",
-      data: submissionData,
-    }).then((response) => {
-      if (response.data.status === "success") {
-        console.log("Message Sent.");
-        this.resetForm();
-      } else if (response.data.status === "fail") {
-        console.log("Message failed to send.");
-      }
-    });
+    // ***commented out for testing***
+    // axios({
+    //   method: "POST",
+    //   url: "https://grammarcruncher.languages.ufl.edu/submission/",
+    //   data: submissionData,
+    // }).then((response) => {
+    //   if (response.data.status === "success") {
+    //     console.log("Message Sent.");
+    //     this.resetForm();
+    //   } else if (response.data.status === "fail") {
+    //     console.log("Message failed to send.");
+    //   }
+    // });
 
     this.handleClose();
+    this.showConfirmation();
   };
 
   handleClose = () => {
     this.props.updateSubmit();
+  };
+
+  showConfirmation = () => {
+    this.setState({ showConfirmation: true });
+  };
+
+  hideConfirmation = () => {
+    this.setState({ showConfirmation: false });
   };
 
   render() {
@@ -81,7 +93,7 @@ class Submission extends Component {
             isOpen={this.state.showModal}
             onRequestClose={this.handleClose}
           >
-            <div style={{ width: "50%", margin: "40px auto" }}>
+            <div>
               <h2 className="bold--lg mb-5">Your Assignment</h2>
               <div>{`Are you sure you want to Submit your answer?`}</div>
               <br></br>
@@ -93,20 +105,42 @@ class Submission extends Component {
               <br></br>
               <div>{`Positions: ${userPositions}`}</div>
               <br></br>
-              <button
-                className="secondary-btn bold--md edit-word-btn"
-                onClick={this.handleClose}
-              >
-                Cancel
-              </button>
+            </div>
+            <button
+              className="secondary-btn bold--md edit-word-btn"
+              onClick={this.handleClose}
+            >
+              Cancel
+            </button>
+            <button
+              className="primary-btn bold--md edit-word-btn"
+              onClick={this.handleSubmit}
+              style={{ marginLeft: "20px" }}
+            >
+              Submit
+            </button>
+          </Modal>
+        </div>
+      );
+    }
+    if (this.state.showConfirmation === true) {
+      return (
+        <div>
+          <Modal
+            isOpen={this.state.showModal}
+            onRequestClose={this.hideConfirmation}
+          >
+            <h2 className="bold--lg mb-5">
+              Your Assignment has been submitted!
+            </h2>
+            <NavLink to="/">
               <button
                 className="primary-btn bold--md edit-word-btn"
-                onClick={this.handleSubmit}
                 style={{ marginLeft: "20px" }}
               >
-                Submit
+                OK
               </button>
-            </div>
+            </NavLink>
           </Modal>
         </div>
       );
