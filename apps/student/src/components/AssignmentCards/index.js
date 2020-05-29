@@ -16,8 +16,8 @@ const AssignmentCards = (props) => {
       <>
         {props.items.map((item, index) => (
           <div key={`item${index}`}>
-            <div className="assignment__container flex flex-center">
-              <h2 className="mt-50 ">{item.label}</h2>
+            <h2 className="mt-50 ">{item.label}</h2>
+            <div className="assignment__container ">
               {item.assignments.map((assignment, i) => (
                 <div
                   className="assignment__card"
