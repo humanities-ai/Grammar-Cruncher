@@ -81,29 +81,32 @@ class Submission extends Component {
             isOpen={this.state.showModal}
             onRequestClose={this.handleClose}
           >
-            <h2 className="bold--lg mb-5">Your Assignment</h2>
-            <div>{`Are you sure you want to Submit your answer?`}</div>
-            <br></br>
-            <div>{`Course: ${this.props.courseName}`}</div>
-            <br></br>
-            <div>{`Assignment: ${this.props.moduleName}`}</div>
-            <br></br>
-            <div>{`Description: ${positionDescriptions}`}</div>
-            <br></br>
-            <div>{`Positions: ${userPositions}`}</div>
-            <br></br>
-            <button
-              className="secondary-btn bold--md edit-word-btn"
-              onClick={this.handleClose}
-            >
-              Close
-            </button>
-            <button
-              className="primary-btn bold--md edit-word-btn"
-              onClick={this.handleSubmit}
-            >
-              Submit
-            </button>
+            <div style={{ width: "50%", margin: "40px auto" }}>
+              <h2 className="bold--lg mb-5">Your Assignment</h2>
+              <div>{`Are you sure you want to Submit your answer?`}</div>
+              <br></br>
+              <div>{`Course: ${this.props.courseName}`}</div>
+              <br></br>
+              <div>{`Assignment: ${this.props.moduleName}`}</div>
+              <br></br>
+              <div>{`Description: ${positionDescriptions}`}</div>
+              <br></br>
+              <div>{`Positions: ${userPositions}`}</div>
+              <br></br>
+              <button
+                className="secondary-btn bold--md edit-word-btn"
+                onClick={this.handleClose}
+              >
+                Cancel
+              </button>
+              <button
+                className="primary-btn bold--md edit-word-btn"
+                onClick={this.handleSubmit}
+                style={{ marginLeft: "20px" }}
+              >
+                Submit
+              </button>
+            </div>
           </Modal>
         </div>
       );
