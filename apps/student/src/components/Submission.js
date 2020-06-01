@@ -70,6 +70,8 @@ class Submission extends Component {
   };
 
   render() {
+    let assignmentURL = `/assignments?c=${this.props.courseID}&s=${this.props.sectionID}`;
+    console.log(assignmentURL);
     const positionDescriptions = [];
     const userPositions = [];
     const sentence = this.props.userInput;
@@ -139,7 +141,7 @@ class Submission extends Component {
               src={SubmittedLogo}
               alt="Assignment Submitted"
             />
-            <NavLink to="/">
+            <NavLink to={assignmentURL}>
               <button
                 className="primary-btn bold--md edit-word-btn"
                 style={{ marginLeft: "20px" }}
@@ -162,6 +164,8 @@ const mapStateToProps = (state) => ({
   moduleName: state.get.assignment.module.name,
   positions: state.get.assignment.position,
   passage: state.get.assignment.passage,
+  courseID: state.route.courseID,
+  sectionID: state.route.sectionID,
 });
 
 export default connect(mapStateToProps)(Submission);
