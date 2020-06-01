@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { updateBackButton } from "../../actions/pages/assignmentActions";
 import { withRouter } from "react-router-dom";
 import ConstructSentence from "./ConstructSentence";
+import { faPaperPlane } from "@fortawesome/free-solid-svg-icons";
 
 class Directions extends Component {
   constructor(props) {
@@ -31,25 +32,31 @@ class Directions extends Component {
       return <ConstructSentence />;
     }
 
+    let expectedTouchScreen = false;
+
+    if (window.matchMedia("(max-width: 1024px)").matches) {
+      expectedTouchScreen = true;
+    }
+
     return (
-      <PageTemplate title='Directions'>
+      <PageTemplate title="Directions">
         <h2>Directions:</h2>
         <div>{this.props.assignment.directions}</div>
 
-        <div className='flex flex-end'>
+        <div className="flex flex-end">
           <button
-            className='primary-btn bold--md'
-            onClick={this._onButtonClick}>
+            className="primary-btn bold--md"
+            onClick={this._onButtonClick}
+          >
             Next
-            <FontAwesomeIcon className='ml-10' icon='arrow-right' />
+            <FontAwesomeIcon className="ml-10" icon="arrow-right" />
           </button>
-          {/* {this.state.showComponent ? <ConstructSentence /> : null} */}
         </div>
 
-        <h2 className='mt-25'>Positions:</h2>
+        <h2 className="mt-25">Positions:</h2>
         <DataList list={this.props.positions} />
         <article>
-          <h2 className='mt-25'>How to use:</h2>
+          <h2 className="mt-25">How to use:</h2>
           <h3>Dragging Words:</h3>
           <ol>
             <li>
@@ -58,8 +65,8 @@ class Directions extends Component {
             <li>
               Each word that has a drag handle next to it ({" "}
               <FontAwesomeIcon
-                className='dnd__draggable-icon mr-0'
-                icon='grip-vertical'
+                className="dnd__draggable-icon mr-0"
+                icon="grip-vertical"
               />{" "}
               ) can be clicked on or dragged
               <ul>
@@ -81,12 +88,12 @@ class Directions extends Component {
               </ul>
             </li>
           </ol>
-          <h3>Sentence Tray:</h3>
+          <h3>Using the Sentence Tray:</h3>
           <ol>
             <li>
               The sentence tray is where you construct your sentence and can be
-              toggled by clicking on the show/hide button near the bottom of the
-              screen or by dragging a word
+              toggled by clicking on the Your Positions button near the bottom
+              of the screen or by dragging a word
             </li>
             <li>
               After dragging a word into the sentence tray, you can edit it by
@@ -99,10 +106,40 @@ class Directions extends Component {
               </ul>
             </li>
             <li>To delete a word, drag it to the trashcan</li>
+          </ol>
+          <h3>Building a phrase:</h3>
+          <ol>
+            <li>You can build phrases which are their own draggable items.</li>
             <li>
-              When finished, click on the clipboard icon ({" "}
-              <FontAwesomeIcon icon='clipboard' /> ) to copy your sentence to
-              the clipboard
+              Use the Build Your Phrase button to toggle phrase building mode.
+              With phrase building mode active, clicking words will add them to
+              the phrase.
+            </li>
+            {expectedTouchScreen && (
+              <li>
+                Touching and holding a word briefly then releasing it also
+                toggles phrase building mode. This word will automatically be
+                added to the start of your phrase.
+              </li>
+            )}
+            {!expectedTouchScreen && (
+              <li>
+                Holding the Shift key while clicking a word will automatically
+                add the word to the end of your phrase. If you have not started
+                a phrase yet, the phrase builder tray will appear at this time.
+              </li>
+            )}
+          </ol>
+          <h3>Submitting Your Assigment:</h3>
+          <ol>
+            <li>
+              When finished, click on the paper airplane icon ({" "}
+              <FontAwesomeIcon icon={faPaperPlane} /> ) to review your work so
+              far.
+            </li>
+            <li>
+              The submit button will send your assignment to the grader. Only
+              submit when you are completely finished.
             </li>
           </ol>
           <h3>Accessibility Directions:</h3>
