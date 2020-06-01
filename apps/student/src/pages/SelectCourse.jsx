@@ -75,34 +75,34 @@ class SelectCourse extends Component {
     const { courseSearchObj } = this.state;
     const sectionArr = courseSearchObj ? courseSearchObj.section : [];
     return (
-      <PageTemplate title='Select Course and Section'>
-        <div className='inset mb-50'>
+      <PageTemplate title="Select Course and Section">
+        <div className="inset mb-50">
           <AutoComplete
             controlClear={this.handleClearCourseSearch}
             controlUpdate={this.updateCourseSearch}
-            errorMsg='No courses to display'
-            keyName='name'
-            label='Course:'
+            errorMsg="No courses to display"
+            keyName="name"
+            label="Course:"
             list={this.props.courses}
-            placeholder='e.g. GER5006'
+            placeholder="e.g. GER5006"
             searchValue={this.state.courseSearchTerm}
-            type='dropdown'
+            type="dropdown"
           />
         </div>
-        <div className='inset mb-50'>
+        <div className="inset mb-50">
           <AutoComplete
             controlClear={this.handleClearSectionSearch}
             controlUpdate={this.updateSectionSearch}
-            errorMsg='Select course to display sections'
-            keyName='name'
-            label='Section:'
+            errorMsg="Select course to display sections"
+            keyName="name"
+            label="Section:"
             list={sectionArr}
-            placeholder='e.g. T600'
+            placeholder="e.g. T600"
             searchValue={this.state.sectionSearchTerm}
-            type='dropdown'
+            type="dropdown"
           />
         </div>
-        <div className='flex flex-end'>
+        <div className="flex flex-end">
           <Link
             className={`
                 ${
@@ -117,9 +117,10 @@ class SelectCourse extends Component {
               search: `c=${encodeURIComponent(
                 this.props.courseID
               )}&s=${encodeURIComponent(this.props.sectionID)}`,
-            }}>
-            <span className='mr-10'>Next</span>
-            <FontAwesomeIcon icon='arrow-right' />
+            }}
+          >
+            <span className="mr-10">Next</span>
+            <FontAwesomeIcon icon="arrow-right" />
           </Link>
         </div>
       </PageTemplate>
