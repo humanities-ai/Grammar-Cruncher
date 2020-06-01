@@ -133,22 +133,24 @@ class Submission extends Component {
             isOpen={this.state.showModal}
             onRequestClose={this.hideConfirmation}
           >
-            <h2 className="bold--lg mb-5">
-              Your Assignment has been submitted!
-            </h2>
-            <img
-              style={{ width: "100%", height: "50%" }}
-              src={SubmittedLogo}
-              alt="Assignment Submitted"
-            />
-            <NavLink to={assignmentURL}>
-              <button
-                className="primary-btn bold--md edit-word-btn"
-                style={{ marginLeft: "20px" }}
-              >
-                OK
-              </button>
-            </NavLink>
+            <div className="submission-modal">
+              <h2 className="bold--lg mb-5">
+                Your Assignment has been submitted!
+              </h2>
+              <img
+                className="prost"
+                src={SubmittedLogo}
+                alt="Assignment Submitted"
+              />
+              <NavLink to={assignmentURL}>
+                <button
+                  className="primary-btn bold--md edit-word-btn"
+                  style={{ marginLeft: "20px" }}
+                >
+                  OK
+                </button>
+              </NavLink>
+            </div>
           </Modal>
         </div>
       );
