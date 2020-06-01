@@ -3,7 +3,7 @@ import { connect } from "react-redux";
 import axios from "axios";
 import Modal from "react-modal";
 import { NavLink } from "react-router-dom";
-import SubmittedLogo from "../assets/images/submitted_graphic.png";
+import SubmittedLogo from "../assets/images/gc_graphic.gif";
 
 Modal.setAppElement("#root");
 
@@ -134,7 +134,11 @@ class Submission extends Component {
             <h2 className="bold--lg mb-5">
               Your Assignment has been submitted!
             </h2>
-            <img src={SubmittedLogo} alt="Assignment Submitted" />
+            <img
+              style={{ width: "100%", height: "50%" }}
+              src={SubmittedLogo}
+              alt="Assignment Submitted"
+            />
             <NavLink to="/">
               <button
                 className="primary-btn bold--md edit-word-btn"
