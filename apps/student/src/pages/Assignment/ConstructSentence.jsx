@@ -101,18 +101,21 @@ class ConstructSentence extends Component {
   handleRenderSentence = () => {
     const { positions, sentence } = this.props;
     let result = "";
+    let punctuationLength = 0;
 
     positions.forEach((position) => {
       if (position.num in sentence) {
         return sentence[position.num].text.map((item, id) => {
           if (item === "." || item === ",") {
-            return (result += item);
+            punctuationLength = 1;
+            result += item;
+          } else {
+            result += " " + item;
           }
-          result += " " + item;
 
           if (
             id === sentence[position.num].text.length - 1 &&
-            sentence[position.num].text.length > 0
+            sentence[position.num].text.length > 0 + punctuationLength
           ) {
             result += " |" + toSuperscript(position.num.toString()) + " ";
           }
