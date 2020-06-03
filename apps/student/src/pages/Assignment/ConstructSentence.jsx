@@ -115,7 +115,7 @@ class ConstructSentence extends Component {
 
           if (
             id === sentence[position.num].text.length - 1 &&
-            sentence[position.num].text.length > 0 + punctuationLength
+            sentence[position.num].text.length > punctuationLength
           ) {
             result += " |" + toSuperscript(position.num.toString()) + " ";
           }
