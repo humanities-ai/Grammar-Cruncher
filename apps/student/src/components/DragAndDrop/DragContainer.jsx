@@ -202,6 +202,8 @@ class DragContainer extends Component {
         : "";
       if (event.shiftKey) {
         this.props.updateCombinedWords(innerWordText);
+      } else if (this.props.phraseBuilderMultiSelect && event.target) {
+        this.props.updateCombinedWords(innerWordText);
       }
     }
   };
@@ -252,7 +254,7 @@ class DragContainer extends Component {
     return (
       <>
         <div className={`dnd__${direction}`}>
-          <div ref={this.dragContainer} className="dnd__drag-grid">
+          <div ref={this.dragContainer} className='dnd__drag-grid'>
             {list.map((item, index) => {
               let word, redirect;
               if (typeof item === "string") {
@@ -265,23 +267,22 @@ class DragContainer extends Component {
               }
               return (
                 <article
-                  className="dnd__item"
+                  className='dnd__item'
                   data-id={index}
-                  data-type="draggable"
+                  data-type='draggable'
                   data-redirect={redirect}
                   key={uuid()}
-                  tabIndex="0"
+                  tabIndex='0'
                   onKeyUp={this.handleKeyPress}
-                  onMouseDown={this.handleMouseDownEvent}
-                >
+                  onMouseDown={this.handleMouseDownEvent}>
                   <div className={classes} onTouchStart={this.getItemInfo}>
-                    <div className="dnd__draggable-container">
+                    <div className='dnd__draggable-container'>
                       <FontAwesomeIcon
-                        className="dnd__draggable-icon"
-                        icon="grip-vertical"
+                        className='dnd__draggable-icon'
+                        icon='grip-vertical'
                       />
-                      <div id="nested">
-                        <span id="wordSpan">{word}</span>
+                      <div id='nested'>
+                        <span id='wordSpan'>{word}</span>
                       </div>
                     </div>
                   </div>

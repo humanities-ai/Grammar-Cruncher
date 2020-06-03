@@ -39,24 +39,23 @@ class Directions extends Component {
     }
 
     return (
-      <PageTemplate title="Directions">
+      <PageTemplate title='Directions'>
         <h2>Directions:</h2>
         <div>{this.props.assignment.directions}</div>
 
-        <div className="flex flex-end">
+        <div className='flex flex-end'>
           <button
-            className="primary-btn bold--md"
-            onClick={this._onButtonClick}
-          >
+            className='primary-btn bold--md'
+            onClick={this._onButtonClick}>
             Next
-            <FontAwesomeIcon className="ml-10" icon="arrow-right" />
+            <FontAwesomeIcon className='ml-10' icon='arrow-right' />
           </button>
         </div>
 
-        <h2 className="mt-25">Positions:</h2>
+        <h2 className='mt-25'>Positions:</h2>
         <DataList list={this.props.positions} />
         <article>
-          <h2 className="mt-25">How to use:</h2>
+          <h2 className='mt-25'>How to use:</h2>
           <h3>Dragging Words:</h3>
           <ol>
             <li>
@@ -65,8 +64,8 @@ class Directions extends Component {
             <li>
               Each word that has a drag handle next to it ({" "}
               <FontAwesomeIcon
-                className="dnd__draggable-icon mr-0"
-                icon="grip-vertical"
+                className='dnd__draggable-icon mr-0'
+                icon='grip-vertical'
               />{" "}
               ) can be clicked on or dragged
               <ul>

@@ -71,7 +71,6 @@ class Submission extends Component {
 
   render() {
     let assignmentURL = `/assignments?c=${this.props.courseID}&s=${this.props.sectionID}`;
-    console.log(assignmentURL);
     const positionDescriptions = [];
     const userPositions = [];
     const sentence = this.props.userInput;
@@ -94,10 +93,9 @@ class Submission extends Component {
         <div>
           <Modal
             isOpen={this.state.showModal}
-            onRequestClose={this.handleClose}
-          >
+            onRequestClose={this.handleClose}>
             <div>
-              <h2 className="bold--lg mb-5">Your Assignment</h2>
+              <h2 className='bold--lg mb-5'>Your Assignment</h2>
               <div>{`Are you sure you want to Submit your answer?`}</div>
               <br></br>
               <div>{`Course: ${this.props.courseName}`}</div>
@@ -110,16 +108,14 @@ class Submission extends Component {
               <br></br>
             </div>
             <button
-              className="secondary-btn bold--md edit-word-btn"
-              onClick={this.handleClose}
-            >
+              className='secondary-btn bold--md edit-word-btn'
+              onClick={this.handleClose}>
               Cancel
             </button>
             <button
-              className="primary-btn bold--md edit-word-btn"
+              className='primary-btn bold--md edit-word-btn'
               onClick={this.handleSubmit}
-              style={{ marginLeft: "20px" }}
-            >
+              style={{ marginLeft: "20px" }}>
               Submit
             </button>
           </Modal>
@@ -131,22 +127,20 @@ class Submission extends Component {
         <div>
           <Modal
             isOpen={this.state.showModal}
-            onRequestClose={this.hideConfirmation}
-          >
-            <div className="submission-modal">
-              <h2 className="bold--lg mb-5">
+            onRequestClose={this.hideConfirmation}>
+            <div className='submission-modal'>
+              <h2 className='bold--lg mb-5'>
                 Your Assignment has been submitted!
               </h2>
               <img
-                className="prost"
+                className='prost'
                 src={SubmittedLogo}
-                alt="Assignment Submitted"
+                alt='Assignment Submitted'
               />
               <NavLink to={assignmentURL}>
                 <button
-                  className="primary-btn bold--md edit-word-btn"
-                  style={{ marginLeft: "20px" }}
-                >
+                  className='primary-btn bold--md edit-word-btn'
+                  style={{ marginLeft: "20px" }}>
                   OK
                 </button>
               </NavLink>
