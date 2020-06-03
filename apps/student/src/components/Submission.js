@@ -40,18 +40,18 @@ class Submission extends Component {
     };
 
     // ***commented out for testing***
-    // axios({
-    //   method: "POST",
-    //   url: "https://grammarcruncher.languages.ufl.edu/submission/",
-    //   data: submissionData,
-    // }).then((response) => {
-    //   if (response.data.status === "success") {
-    //     console.log("Message Sent.");
-    //     this.resetForm();
-    //   } else if (response.data.status === "fail") {
-    //     console.log("Message failed to send.");
-    //   }
-    // });
+    axios({
+      method: "POST",
+      url: "https://grammarcruncher.languages.ufl.edu/submission/",
+      data: submissionData,
+    }).then((response) => {
+      if (response.data.status === "success") {
+        console.log("Message Sent.");
+        this.resetForm();
+      } else if (response.data.status === "fail") {
+        console.log("Message failed to send.");
+      }
+    });
 
     this.handleClose();
     this.showConfirmation();
@@ -72,10 +72,11 @@ class Submission extends Component {
   render() {
     let assignmentURL = `/assignments?c=${this.props.courseID}&s=${this.props.sectionID}`;
     const positionDescriptions = [];
-    const userPositions = [];
+    let userPositions = [];
     const sentence = this.props.userInput;
     const positions = this.props.positions;
-    const sentenceValues = Object.values(sentence);
+    let sentenceValues = Object.values(sentence);
+
     let objLength = Object.keys(positions).length;
     let sentenceObjectLength = Object.keys(sentence).length;
 
@@ -84,7 +85,11 @@ class Submission extends Component {
     }
 
     for (let i = 0; i < sentenceObjectLength; i++) {
-      userPositions.push(sentenceValues[i].text.toString());
+      if (sentenceValues[i].text.length > 0) {
+        userPositions.push(
+          "Position " + [i + 1] + ": " + sentenceValues[i].text.join(" ")
+        );
+      }
     }
 
     const shouldSubmit = this.props.submit;
@@ -93,29 +98,35 @@ class Submission extends Component {
         <div>
           <Modal
             isOpen={this.state.showModal}
-            onRequestClose={this.handleClose}>
+            onRequestClose={this.handleClose}
+          >
             <div>
-              <h2 className='bold--lg mb-5'>Your Assignment</h2>
+              <h2 className="bold--lg mb-5">Your Assignment</h2>
               <div>{`Are you sure you want to Submit your answer?`}</div>
               <br></br>
               <div>{`Course: ${this.props.courseName}`}</div>
               <br></br>
-              <div>{`Assignment: ${this.props.moduleName}`}</div>
+              <div>{`Assignment: ${this.props.assignmentName}`}</div>
               <br></br>
               <div>{`Description: ${positionDescriptions}`}</div>
               <br></br>
-              <div>{`Positions: ${userPositions}`}</div>
+              <div>{`Positions: ${userPositions
+                .join(" ")
+                .replace(" ,", ",")
+                .replace(" .", ".")}`}</div>
               <br></br>
             </div>
             <button
-              className='secondary-btn bold--md edit-word-btn'
-              onClick={this.handleClose}>
+              className="secondary-btn bold--md edit-word-btn"
+              onClick={this.handleClose}
+            >
               Cancel
             </button>
             <button
-              className='primary-btn bold--md edit-word-btn'
+              className="primary-btn bold--md edit-word-btn"
               onClick={this.handleSubmit}
-              style={{ marginLeft: "20px" }}>
+              style={{ marginLeft: "20px" }}
+            >
               Submit
             </button>
           </Modal>
@@ -127,20 +138,22 @@ class Submission extends Component {
         <div>
           <Modal
             isOpen={this.state.showModal}
-            onRequestClose={this.hideConfirmation}>
-            <div className='submission-modal'>
-              <h2 className='bold--lg mb-5'>
+            onRequestClose={this.hideConfirmation}
+          >
+            <div className="submission-modal">
+              <h2 className="bold--lg mb-5">
                 Your Assignment has been submitted!
               </h2>
               <img
-                className='prost'
+                className="prost"
                 src={SubmittedLogo}
-                alt='Assignment Submitted'
+                alt="Assignment Submitted"
               />
               <NavLink to={assignmentURL}>
                 <button
-                  className='primary-btn bold--md edit-word-btn'
-                  style={{ marginLeft: "20px" }}>
+                  className="primary-btn bold--md edit-word-btn"
+                  style={{ marginLeft: "20px" }}
+                >
                   OK
                 </button>
               </NavLink>
