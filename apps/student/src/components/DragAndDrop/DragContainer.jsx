@@ -33,7 +33,7 @@ class DragContainer extends Component {
     this.body = document.getElementsByTagName("body");
     this.container = document.getElementById("tray-container");
     const { updateDragClone, updateTrayToggle } = this.props;
-    let initMove = true;
+    let initMove = false;
     smoothscroll.polyfill();
 
     this.grid = new Muuri(this.dragContainer.current, {
@@ -79,33 +79,33 @@ class DragContainer extends Component {
           updateTrayToggle(true);
           disableBodyScroll(this.body);
         }
-        initMove = false;
-        if (!initMove) {
-          const containerRect = this.container.getBoundingClientRect();
+        initMove = true;
+        // if (!initMove) {
+        const containerRect = this.container.getBoundingClientRect();
 
-          if (
-            containerRect.top + 50 > event.clientY &&
-            containerRect.top - 15 < event.clientY
-          ) {
-            const intensity = Math.floor(
-              event.clientY - (containerRect.top - 15)
-            );
-            this.autoScroll = true;
-            this.handleScroll(-10, intensity);
-          } else if (
-            containerRect.bottom - 50 < event.clientY &&
-            containerRect.bottom + 15 > event.clientY
-          ) {
-            const intensity = Math.floor(
-              containerRect.bottom + 15 - event.clientY
-            );
-            this.autoScroll = true;
-            this.handleScroll(10, intensity);
-          } else if (this.autoScroll) {
-            this.autoScroll = false;
-            this.handleScroll(null, null, true);
-          }
+        if (
+          containerRect.top + 50 > event.clientY &&
+          containerRect.top - 15 < event.clientY
+        ) {
+          const intensity = Math.floor(
+            event.clientY - (containerRect.top - 15)
+          );
+          this.autoScroll = true;
+          this.handleScroll(-10, intensity);
+        } else if (
+          containerRect.bottom - 50 < event.clientY &&
+          containerRect.bottom + 15 > event.clientY
+        ) {
+          const intensity = Math.floor(
+            containerRect.bottom + 15 - event.clientY
+          );
+          this.autoScroll = true;
+          this.handleScroll(10, intensity);
+        } else if (this.autoScroll) {
+          this.autoScroll = false;
+          this.handleScroll(null, null, true);
         }
+        // }
       })
       .on("send", (data) => {
         const cloneMap = {};
@@ -123,24 +123,25 @@ class DragContainer extends Component {
         let innerWordText = item._element.innerText;
         this.props.updateDroppedItems(innerWordText);
         this.props.updateGenericToggle();
-
-        if (
-          e.distance < 10 &&
-          e.deltaTime > 500 &&
-          e.srcEvent.pointerType === "touch"
-        ) {
-          this.props.updatePhraseBuilderMultiSelect();
-          this.props.updateCombinedWords(innerWordText);
-        } else if (e.distance < 10 && !this.props.phraseBuilderMultiSelect) {
-          // workaround to capture click - if the item didn't move, search the dictionary
-          const { controlSearchUpdate } = this.props;
-          if (controlSearchUpdate) {
-            // 'data-redirect' is used to replace the dictionary lookup target
-            const redirect = item._element.getAttribute("data-redirect");
-            if (redirect === "false") {
-              controlSearchUpdate(innerWordText);
-            } else {
-              controlSearchUpdate(`${innerWordText}[${redirect}]`);
+        if (!initMove) {
+          if (
+            e.distance < 10 &&
+            e.deltaTime > 500 &&
+            e.srcEvent.pointerType === "touch"
+          ) {
+            this.props.updatePhraseBuilderMultiSelect();
+            this.props.updateCombinedWords(innerWordText);
+          } else if (e.distance < 10 && !this.props.phraseBuilderMultiSelect) {
+            // workaround to capture click - if the item didn't move, search the dictionary
+            const { controlSearchUpdate } = this.props;
+            if (controlSearchUpdate) {
+              // 'data-redirect' is used to replace the dictionary lookup target
+              const redirect = item._element.getAttribute("data-redirect");
+              if (redirect === "false") {
+                controlSearchUpdate(innerWordText);
+              } else {
+                controlSearchUpdate(`${innerWordText}[${redirect}]`);
+              }
             }
           }
         }
@@ -149,7 +150,7 @@ class DragContainer extends Component {
           enableBodyScroll(this.body);
         }, 520);
 
-        initMove = true;
+        initMove = false;
         this.autoScroll = false;
         this.handleScroll(null, null, true);
       });
