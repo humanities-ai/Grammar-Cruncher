@@ -123,6 +123,7 @@ class DragContainer extends Component {
         let innerWordText = item._element.innerText;
         this.props.updateDroppedItems(innerWordText);
         this.props.updateGenericToggle();
+        console.log(e);
         if (!initMove) {
           if (
             e.distance < 10 &&
@@ -131,7 +132,11 @@ class DragContainer extends Component {
           ) {
             this.props.updatePhraseBuilderMultiSelect();
             this.props.updateCombinedWords(innerWordText);
-          } else if (e.distance < 10 && !this.props.phraseBuilderMultiSelect) {
+          } else if (
+            e.distance < 10 &&
+            !this.props.phraseBuilderMultiSelect &&
+            !e.srcEvent.shiftKey
+          ) {
             // workaround to capture click - if the item didn't move, search the dictionary
             const { controlSearchUpdate } = this.props;
             if (controlSearchUpdate) {
@@ -192,6 +197,14 @@ class DragContainer extends Component {
       controlSearchUpdate(e.target.innerText);
     }
   };
+
+  shouldComponentUpdate(nextProps, nextState) {
+    if (this.props.genericToggle === nextProps.genericToggle) {
+      return false;
+    } else {
+      return true;
+    }
+  }
 
   handleMouseDownEvent = (event) => {
     if (
@@ -255,7 +268,7 @@ class DragContainer extends Component {
     return (
       <>
         <div className={`dnd__${direction}`}>
-          <div ref={this.dragContainer} className="dnd__drag-grid">
+          <div ref={this.dragContainer} className='dnd__drag-grid'>
             {list.map((item, index) => {
               let word, redirect;
               if (typeof item === "string") {
@@ -268,23 +281,22 @@ class DragContainer extends Component {
               }
               return (
                 <article
-                  className="dnd__item"
+                  className='dnd__item'
                   data-id={index}
-                  data-type="draggable"
+                  data-type='draggable'
                   data-redirect={redirect}
                   key={uuid()}
-                  tabIndex="0"
+                  tabIndex='0'
                   onKeyUp={this.handleKeyPress}
-                  onMouseDown={this.handleMouseDownEvent}
-                >
+                  onMouseDown={this.handleMouseDownEvent}>
                   <div className={classes} onTouchStart={this.getItemInfo}>
-                    <div className="dnd__draggable-container">
+                    <div className='dnd__draggable-container'>
                       <FontAwesomeIcon
-                        className="dnd__draggable-icon"
-                        icon="grip-vertical"
+                        className='dnd__draggable-icon'
+                        icon='grip-vertical'
                       />
-                      <div id="nested">
-                        <span id="wordSpan">{word}</span>
+                      <div id='nested'>
+                        <span id='wordSpan'>{word}</span>
                       </div>
                     </div>
                   </div>
