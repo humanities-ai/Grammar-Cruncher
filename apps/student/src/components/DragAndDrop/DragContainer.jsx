@@ -24,7 +24,6 @@ import PropTypes from "prop-types";
 
 class DragContainer extends Component {
   dragContainer = React.createRef();
-
   container;
   grid;
   body;
@@ -80,7 +79,6 @@ class DragContainer extends Component {
           disableBodyScroll(this.body);
         }
         initMove = true;
-        // if (!initMove) {
         const containerRect = this.container.getBoundingClientRect();
 
         if (
@@ -105,7 +103,6 @@ class DragContainer extends Component {
           this.autoScroll = false;
           this.handleScroll(null, null, true);
         }
-        // }
       })
       .on("send", (data) => {
         const cloneMap = {};
