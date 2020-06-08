@@ -230,45 +230,42 @@ class PhraseBuilder extends Component {
 
     return (
       <>
-        <div className="phraseContainer">
-          <div className="phraseHeader">
-            <h2 className="phraseBuilderTitle">Build Your Phrase</h2>
-            <div className="phraseButtonGroup">
+        <div className='phraseContainer'>
+          <div className='phraseHeader'>
+            <h2 className='phraseBuilderTitle'>Build Your Phrase</h2>
+            <div className='phraseButtonGroup'>
               <button
-                className="phraseUndoButton bold--sm"
-                onClick={this.handlePhraseBuilderUndo}
-              >
-                <FontAwesomeIcon className="mr-10" icon={faUndo} />
+                className='phraseUndoButton bold--sm'
+                onClick={this.handlePhraseBuilderUndo}>
+                <FontAwesomeIcon className='mr-10' icon={faUndo} />
                 Undo
               </button>
               <button
-                className="phraseClearButton bold--sm"
-                onClick={this.handlePhraseBuilderClear}
-              >
-                <FontAwesomeIcon className="mr-10" icon="times-circle" />
+                className='phraseClearButton bold--sm'
+                onClick={this.handlePhraseBuilderClear}>
+                <FontAwesomeIcon className='mr-10' icon='times-circle' />
                 Clear
               </button>
             </div>
           </div>
           <div className={`dnd__${direction}`}>
-            <div className="dnd__drop-container">
-              <div ref={this.dragContainer} className="dnd__drag-grid">
+            <div className='dnd__drop-container'>
+              <div ref={this.dragContainer} className='dnd__drag-grid'>
                 <article
-                  className="dnd__item"
-                  data-type="draggable"
+                  className='dnd__item'
+                  data-type='draggable'
                   data-redirect={false}
                   key={uuid()}
-                  tabIndex="0"
-                  onKeyUp={this.handleKeyPress}
-                >
-                  <div className="dnd__draggable-item">
-                    <div className="dnd__draggable-container">
+                  tabIndex='0'
+                  onKeyUp={this.handleKeyPress}>
+                  <div className='dnd__draggable-item'>
+                    <div className='dnd__draggable-container'>
                       <FontAwesomeIcon
-                        className="dnd__draggable-icon"
-                        icon="grip-vertical"
+                        className='dnd__draggable-icon'
+                        icon='grip-vertical'
                       />
-                      <div id="nested">
-                        <span id="wordSpan">{this.props.combinedWords}</span>
+                      <div id='nested'>
+                        <span id='wordSpan'>{this.props.combinedWords}</span>
                       </div>
                     </div>
                   </div>
@@ -290,6 +287,7 @@ PhraseBuilder.defaultProps = {
 const mapStateToProps = (state) => ({
   combinedWords: state.combinedWords.combinedWordsList,
   genericToggle: state.genericToggle.genericToggle,
+  phraseBuilderToggle: state.genericToggle.phraseBuilderToggle,
 });
 
 const mapDispatchToProps = (dispatch) => ({
