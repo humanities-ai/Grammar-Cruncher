@@ -123,7 +123,6 @@ class DragContainer extends Component {
         let innerWordText = item._element.innerText;
         this.props.updateDroppedItems(innerWordText);
         this.props.updateGenericToggle();
-        console.log(e);
         if (!initMove) {
           if (
             e.distance < 10 &&
