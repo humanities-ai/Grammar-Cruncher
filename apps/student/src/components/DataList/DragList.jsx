@@ -10,9 +10,9 @@ const DragList = (props) => {
     (header) => props.list[header]
   );
   return (
-    <div className='datalist--drag' role='table'>
+    <div className="datalist--drag" role="table">
       {headers.map((header, index) => (
-        <div className='datalist__row' key={index} role='rowgroup'>
+        <div className="datalist__row" key={index} role="rowgroup">
           <div
             className={`
                   datalist__header 
@@ -25,7 +25,8 @@ const DragList = (props) => {
                     index === headers.length - 1 ? "datalist__header--last" : ""
                   }
                 `}
-            role='rowheader'>
+            role="rowheader"
+          >
             {capitalizeFirstLetter(header)}
           </div>
           <div
@@ -37,10 +38,12 @@ const DragList = (props) => {
                   ${index === headers.length - 1 ? "datalist__item--last" : ""}
                 `}
             lang={props.lang}
-            role='cell'>
+            role="cell"
+          >
             <DragContainer
               dragInto={props.bottomGrid}
               list={strToArray(props.list[header])}
+              key={props.genericToggle}
             />
           </div>
         </div>
@@ -60,6 +63,7 @@ DragList.propTypes = {
 
 const mapStateToProps = (state) => ({
   bottomGrid: state.tray.bottomGrid,
+  genericToggle: state.genericToggle.genericToggle,
 });
 
 export default connect(mapStateToProps)(DragList);
