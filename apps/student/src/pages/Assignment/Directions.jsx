@@ -39,23 +39,24 @@ class Directions extends Component {
     }
 
     return (
-      <PageTemplate title='Directions'>
+      <PageTemplate title="Directions">
         <h2>Directions:</h2>
         <div>{this.props.assignment.directions}</div>
 
-        <div className='flex flex-end'>
+        <div className="flex flex-end">
           <button
-            className='primary-btn bold--md'
-            onClick={this._onButtonClick}>
+            className="primary-btn bold--md"
+            onClick={this._onButtonClick}
+          >
             Next
-            <FontAwesomeIcon className='ml-10' icon='arrow-right' />
+            <FontAwesomeIcon className="ml-10" icon="arrow-right" />
           </button>
         </div>
 
-        <h2 className='mt-25'>Positions:</h2>
+        <h2 className="mt-25">Positions:</h2>
         <DataList list={this.props.positions} />
         <article>
-          <h2 className='mt-25'>How to use:</h2>
+          <h2 className="mt-25">How to use:</h2>
           <h3>Dragging Words:</h3>
           <ol>
             <li>
@@ -64,8 +65,8 @@ class Directions extends Component {
             <li>
               Each word that has a drag handle next to it ({" "}
               <FontAwesomeIcon
-                className='dnd__draggable-icon mr-0'
-                icon='grip-vertical'
+                className="dnd__draggable-icon mr-0"
+                icon="grip-vertical"
               />{" "}
               ) can be clicked on or dragged
               <ul>
@@ -129,18 +130,37 @@ class Directions extends Component {
               </li>
             )}
           </ol>
-          <h3>Submitting Your Assigment:</h3>
-          <ol>
-            <li>
-              When finished, click on the paper airplane icon ({" "}
-              <FontAwesomeIcon icon={faPaperPlane} /> ) to review your work so
-              far.
-            </li>
-            <li>
-              The submit button will send your assignment to the grader. Only
-              submit when you are completely finished.
-            </li>
-          </ol>
+
+          {this.props.gradeType === "assessment" && (
+            <>
+              <h3>Submitting Your Assigment:</h3>
+              <ol>
+                <li>
+                  When finished, click on the paper airplane icon ({" "}
+                  <FontAwesomeIcon icon={faPaperPlane} /> ) to review your work
+                  so far.
+                </li>
+                <li>
+                  The submit button will send your assignment to the grader.
+                  Only submit when you are completely finished.
+                </li>
+              </ol>
+            </>
+          )}
+
+          {this.props.gradeType === "practice" && (
+            <>
+              <h3>Copying Sentence To Clipboard:</h3>
+              <ul>
+                <li>
+                  Click on the clipboard icon ({" "}
+                  <FontAwesomeIcon icon="clipboard" /> ) to copy your sentence
+                  to the clipboard.
+                </li>
+              </ul>
+            </>
+          )}
+
           <h3>Accessibility Directions:</h3>
           <ul>
             <li>
@@ -173,6 +193,7 @@ class Directions extends Component {
 const mapStateToProps = (state) => ({
   assignment: state.get.assignment,
   positions: state.assignment.positionsObj,
+  gradeType: state.get.assignment.grade,
 });
 
 const mapDispatchToProps = (dispatch) => ({

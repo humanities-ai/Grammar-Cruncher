@@ -45,26 +45,26 @@ class ConstructSentence extends Component {
     updateRenderTray(true);
   }
 
-  // handleCopyToClipboard = () => {
-  //   const textArea = document.createElement("textarea");
-  //   textArea.value = this.sentenceDisplay.current.innerText;
-  //   document.body.appendChild(textArea);
-  //   textArea.focus();
-  //   textArea.select();
-  //   document.execCommand("copy");
-  //   document.body.removeChild(textArea);
-  //   this.copyBTN.current.focus();
-  //   window.scrollTo(0, 0);
+  handleCopyToClipboard = () => {
+    const textArea = document.createElement("textarea");
+    textArea.value = this.sentenceDisplay.current.innerText;
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    document.execCommand("copy");
+    document.body.removeChild(textArea);
+    this.copyBTN.current.focus();
+    window.scrollTo(0, 0);
 
-  //   this.setState(
-  //     {
-  //       copyBTNClicked: true,
-  //     },
-  //     () => {
-  //       setTimeout(() => this.setState({ copyBTNClicked: false }), 700);
-  //     }
-  //   );
-  // };
+    this.setState(
+      {
+        copyBTNClicked: true,
+      },
+      () => {
+        setTimeout(() => this.setState({ copyBTNClicked: false }), 700);
+      }
+    );
+  };
 
   handleDeleteAll = () => {
     const { bottomGrid } = this.props;
@@ -139,70 +139,144 @@ class ConstructSentence extends Component {
       ? "phraseBuilderMultiSelectButton__active"
       : "";
 
-    return (
-      <>
-        <PageTemplate title='Language Set'>
-          <div className='construct-sentence'>
-            <div className='construct-sentence__sentence-overview-container'>
-              <p className='construct-sentence__sentence-label'>Your Answer:</p>
+    if (this.props.isPractice === "practice") {
+      return (
+        <PageTemplate title="Language Set">
+          <div className="construct-sentence">
+            <div className="construct-sentence__sentence-overview-container">
+              <p className="construct-sentence__sentence-label">
+                Your Language:
+              </p>
               <button
-                className='yourAnswerClearBtn bold--sm'
-                onClick={this.handleDeleteAll}>
-                <FontAwesomeIcon className='mr-10' icon='times-circle' />
-                Clear
+                className="filter-btn--applied-clear-all bold--sm"
+                onClick={this.handleDeleteAll}
+              >
+                <FontAwesomeIcon className="mr-10" icon="times-circle" />
+                Clear All
               </button>
             </div>
-            <div className='construct-sentence__sentence-container'>
+            <div className="construct-sentence__sentence-container">
               <div
                 ref={this.sentenceDisplay}
-                className='construct-sentence__sentence bold--md'>
-                <span>{sentence}</span>
+                className="construct-sentence__sentence bold--md"
+              >
+                {sentence}
               </div>
               <button
                 ref={this.copyBTN}
                 className={`
-            construct-sentence__copy-btn
-                    ${
-                      this.state.copyBTNClicked
-                        ? "construct-sentence__copy-btn--active"
-                        : ""
-                    }
-                  `}
-                onClick={this.handleSubmitAssignment}>
+              construct-sentence__copy-btn
+                      ${
+                        this.state.copyBTNClicked
+                          ? "construct-sentence__copy-btn--active"
+                          : ""
+                      }
+                    `}
+                onClick={this.handleCopyToClipboard}
+              >
                 {this.state.copyBTNClicked ? (
-                  <FontAwesomeIcon icon='check' />
+                  <FontAwesomeIcon icon="check" />
                 ) : (
-                  <FontAwesomeIcon icon={faPaperPlane} />
+                  <FontAwesomeIcon icon="clipboard" />
                 )}
               </button>
             </div>
-
-            <button
-              onClick={this.props.updatePhraseBuilderMultiSelect}
-              className={`phraseBuilderMultiSelectButton ${active}`}>
-              <FontAwesomeIcon icon={faPuzzlePiece} />
-              {phrase}
-            </button>
           </div>
 
           {bottomGrid ? (
             <AssignmentTabs tabHeaders={[assignmentType, "Dictionary"]}>
-              <>
+              <React.Fragment>
                 {assignmentType === "Vocab" ? (
                   <VocabList bottomGrid={bottomGrid} />
                 ) : (
                   <Passage bottomGrid={bottomGrid} list={assignment.passage} />
                 )}
-              </>
+              </React.Fragment>
               <Dictionary bottomGrid={bottomGrid} />
             </AssignmentTabs>
           ) : (
             <div>Error: unable to load assignment</div>
           )}
-          <Submission submit={this.state.submit} updateSubmit={this.handler} />
         </PageTemplate>
-      </>
-    );
+      );
+    } else {
+      return (
+        <>
+          <PageTemplate title="Language Set">
+            <div className="construct-sentence">
+              <div className="construct-sentence__sentence-overview-container">
+                <p className="construct-sentence__sentence-label">
+                  Your Answer:
+                </p>
+                <button
+                  className="yourAnswerClearBtn bold--sm"
+                  onClick={this.handleDeleteAll}
+                >
+                  <FontAwesomeIcon className="mr-10" icon="times-circle" />
+                  Clear
+                </button>
+              </div>
+              <div className="construct-sentence__sentence-container">
+                <div
+                  ref={this.sentenceDisplay}
+                  className="construct-sentence__sentence bold--md"
+                >
+                  <span>{sentence}</span>
+                </div>
+                <button
+                  ref={this.copyBTN}
+                  className={`
+              construct-sentence__copy-btn
+                      ${
+                        this.state.copyBTNClicked
+                          ? "construct-sentence__copy-btn--active"
+                          : ""
+                      }
+                    `}
+                  onClick={this.handleSubmitAssignment}
+                >
+                  {this.state.copyBTNClicked ? (
+                    <FontAwesomeIcon icon="check" />
+                  ) : (
+                    <FontAwesomeIcon icon={faPaperPlane} />
+                  )}
+                </button>
+              </div>
+
+              <button
+                onClick={this.props.updatePhraseBuilderMultiSelect}
+                className={`phraseBuilderMultiSelectButton ${active}`}
+              >
+                <FontAwesomeIcon icon={faPuzzlePiece} />
+                {phrase}
+              </button>
+            </div>
+
+            {bottomGrid ? (
+              <AssignmentTabs tabHeaders={[assignmentType, "Dictionary"]}>
+                <>
+                  {assignmentType === "Vocab" ? (
+                    <VocabList bottomGrid={bottomGrid} />
+                  ) : (
+                    <Passage
+                      bottomGrid={bottomGrid}
+                      list={assignment.passage}
+                    />
+                  )}
+                </>
+                <Dictionary bottomGrid={bottomGrid} />
+              </AssignmentTabs>
+            ) : (
+              <div>Error: unable to load assignment</div>
+            )}
+            <Submission
+              submit={this.state.submit}
+              updateSubmit={this.handler}
+            />
+          </PageTemplate>
+        </>
+      );
+    }
   }
 }
 
@@ -216,6 +290,7 @@ const mapStateToProps = (state) => ({
   assignmentName: state.get.assignment.name,
   genericToggle: state.genericToggle.genericToggle,
   phraseBuilderMultiSelect: state.genericToggle.phraseBuilderMultiSelect,
+  isPractice: state.get.assignment.grade,
 });
 
 const mapDispatchToProps = (dispatch) => ({
