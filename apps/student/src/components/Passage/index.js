@@ -20,13 +20,39 @@ const BackBTN = (props) => (
 );
 
 class Passage extends Component {
-  state = { selectedWord: "", arr: [], match: [], wordNotFound: false };
+  state = {
+    selectedWord: "",
+    arr: [],
+    match: [],
+    wordNotFound: false,
+    superArr: [],
+  };
 
   componentDidMount() {
     this.setState({
       arr: strToArray(this.props.list),
     });
+    this.populateSuperArr();
   }
+  populateSuperArr = () => {
+    let string = this.props.list;
+    let tempArr = [];
+    if (string.includes("{")) {
+      let ar = string.split("{");
+      ar.forEach((e) => {
+        let veri = e.split("}");
+        if (veri.length > 1) {
+          tempArr.push(strToArray("{" + veri[0]));
+          tempArr.push(strToArray(veri[1]));
+        } else {
+          tempArr.push(strToArray(veri[0]));
+        }
+      });
+      this.setState({
+        superArr: tempArr,
+      });
+    }
+  };
 
   handleSearchUpdate = (word) =>
     this.setState({ selectedWord: word, wordNotFound: false, match: [] });
@@ -99,13 +125,26 @@ class Passage extends Component {
               className="passage__drag-container"
               style={{ marginLeft: "20px" }}
             >
-              {/* Key/value prop is used to repeatedly mount/unmount component to work around re-render issues */}
-              <DragContainer
-                controlSearchUpdate={this.handleSearchUpdate}
-                dragInto={this.props.bottomGrid}
-                list={this.state.arr}
-                key={this.props.genericToggle}
-              />
+              {this.state.superArr.map((item, index) => {
+                if (item[0].includes("{")) {
+                  return (
+                    <div>
+                      <h2 className="assignment-list-passage-break">
+                        {item.join(" ").replace("{", "")}
+                      </h2>
+                    </div>
+                  );
+                }
+                return (
+                  /* Key value is used to repeatedly mount/unmount component to work around re-render issues */
+                  <DragContainer
+                    controlSearchUpdate={this.handleSearchUpdate}
+                    dragInto={this.props.bottomGrid}
+                    list={item}
+                    key={this.props.genericToggle}
+                  />
+                );
+              })}
             </div>
           )}
         </div>
@@ -125,13 +164,26 @@ class Passage extends Component {
           />
         ) : (
           <div className="passage__drag-container">
-            {/* Key value is used to repeatedly mount/unmount component to work around re-render issues */}
-            <DragContainer
-              controlSearchUpdate={this.handleSearchUpdate}
-              dragInto={this.props.bottomGrid}
-              list={this.state.arr}
-              key={this.props.genericToggle}
-            />
+            {this.state.superArr.map((item, index) => {
+              if (item[0].includes("{")) {
+                return (
+                  <div>
+                    <h2 className="assignment-list-passage-break">
+                      {item.join(" ").replace("{", "")}
+                    </h2>
+                  </div>
+                );
+              }
+              return (
+                /* Key value is used to repeatedly mount/unmount component to work around re-render issues */
+                <DragContainer
+                  controlSearchUpdate={this.handleSearchUpdate}
+                  dragInto={this.props.bottomGrid}
+                  list={item}
+                  key={this.props.genericToggle}
+                />
+              );
+            })}
           </div>
         )}
       </div>
