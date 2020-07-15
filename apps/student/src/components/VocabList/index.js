@@ -51,7 +51,7 @@ class VocabList extends Component {
             />
           </React.Fragment>
         ) : (
-          <TabList tabHeaders={["Nouns", "Verbs", "Modifiers"]}>
+          <TabList tabHeaders={["Nouns", "Verbs", "Modalities"]}>
             <TwoColumnList
               list={vocab.nounlist}
               controlSearchUpdate={this.handleSearchUpdate}
