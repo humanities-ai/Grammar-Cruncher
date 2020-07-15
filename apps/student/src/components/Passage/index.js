@@ -40,7 +40,7 @@ class Passage extends Component {
         if (veri.length > 1) {
           tempArr.push(strToArray("{" + veri[0]));
           tempArr.push(strToArray(veri[1]));
-        } else {
+        } else if (JSON.stringify(veri) !== '[""]') {
           tempArr.push(strToArray(veri[0]));
         }
       });
