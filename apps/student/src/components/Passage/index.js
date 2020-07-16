@@ -39,7 +39,9 @@ class Passage extends Component {
         let veri = e.split("}");
         if (veri.length > 1) {
           tempArr.push(strToArray("{" + veri[0]));
-          tempArr.push(strToArray(veri[1]));
+          if (veri[1] !== "") {
+            tempArr.push(strToArray(veri[1]));
+          }
         } else if (JSON.stringify(veri) !== '[""]') {
           tempArr.push(strToArray(veri[0]));
         }
