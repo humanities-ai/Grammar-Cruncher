@@ -40,18 +40,57 @@ class VocabList extends Component {
       );
     }
 
+    if (this.props.assignmentType === "vocab list") {
+      return (
+        <>
+          {selectedWord ? (
+            <>
+              <BackBTN controlReset={this.handleReset} />
+              <WordInfo
+                selectedWord={selectedWord}
+                controlNotFound={this.handleNotFound}
+              />
+            </>
+          ) : (
+            <TabList tabHeaders={["Actions", "Actors", "Modalities"]}>
+              <TwoColumnList
+                list={vocab.verblist}
+                controlSearchUpdate={this.handleSearchUpdate}
+                bottomGrid={this.props.bottomGrid}
+                key={this.props.genericToggle}
+              />
+
+              <TwoColumnList
+                list={vocab.nounlist}
+                controlSearchUpdate={this.handleSearchUpdate}
+                bottomGrid={this.props.bottomGrid}
+                key={this.props.genericToggle}
+              />
+
+              <TwoColumnList
+                list={vocab.modifierlist}
+                controlSearchUpdate={this.handleSearchUpdate}
+                bottomGrid={this.props.bottomGrid}
+                key={this.props.genericToggle}
+              />
+            </TabList>
+          )}
+        </>
+      );
+    }
+
     return (
-      <React.Fragment>
+      <>
         {selectedWord ? (
-          <React.Fragment>
+          <>
             <BackBTN controlReset={this.handleReset} />
             <WordInfo
               selectedWord={selectedWord}
               controlNotFound={this.handleNotFound}
             />
-          </React.Fragment>
+          </>
         ) : (
-          <TabList tabHeaders={["Nouns", "Verbs", "Modalities"]}>
+          <TabList tabHeaders={["Actors", "Actions", "Modalities"]}>
             <TwoColumnList
               list={vocab.nounlist}
               controlSearchUpdate={this.handleSearchUpdate}
@@ -74,7 +113,7 @@ class VocabList extends Component {
             />
           </TabList>
         )}
-      </React.Fragment>
+      </>
     );
   }
 }
@@ -82,6 +121,7 @@ class VocabList extends Component {
 const mapStateToProps = (state) => ({
   assignment: state.get.assignment,
   genericToggle: state.genericToggle.genericToggle,
+  assignmentType: state.get.assignment.type,
 });
 
 export default connect(mapStateToProps)(VocabList);
