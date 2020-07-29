@@ -46,10 +46,12 @@ class Passage extends Component {
           tempArr.push(strToArray(veri[0]));
         }
       });
-      this.setState({
-        arr: tempArr,
-      });
+    } else {
+      tempArr.push(strToArray(string));
     }
+    this.setState({
+      arr: tempArr,
+    });
   };
 
   handleSearchUpdate = (word) =>
