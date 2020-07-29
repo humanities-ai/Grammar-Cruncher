@@ -181,6 +181,13 @@ class ConstructSentence extends Component {
                 )}
               </button>
             </div>
+            <button
+              onClick={this.props.updatePhraseBuilderMultiSelect}
+              className={`phraseBuilderMultiSelectButton ${active}`}
+            >
+              <FontAwesomeIcon icon={faPuzzlePiece} />
+              {phrase}
+            </button>
           </div>
 
           {bottomGrid ? (
