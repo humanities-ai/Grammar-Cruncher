@@ -34,8 +34,6 @@ class Tray extends Component {
 
   handleTrayToggleClick = (event) => {
     const { updateTrayToggle, toggle } = this.props;
-    console.log(event);
-
     if (event.type === "contextmenu") {
       updateTrayToggle(!toggle);
     }
