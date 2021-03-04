@@ -28,7 +28,7 @@ const {
 } = AssignmentsFormActions;
 
 const initialState = {
-  assignmentTypes: ["passage", "vocab list"],
+  assignmentTypes: ["passage", "vocab list", "free form"],
   assignmentTypeSelection: [],
   courseObj: "",
   courseValue: "",
