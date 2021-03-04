@@ -10,6 +10,7 @@ import PageTemplate from "../../components/PageTemplate";
 import AssignmentTabs from "../../components/AssignmentTabs";
 import Passage from "../../components/Passage";
 import VocabList from "../../components/VocabList";
+import FreeForm from "../../components/FreeForm";
 import Dictionary from "../../components/Dictionary";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPaperPlane } from "@fortawesome/free-solid-svg-icons";
@@ -39,9 +40,28 @@ class ConstructSentence extends Component {
   componentDidMount() {
     const { assignment, updateRenderTray } = this.props;
 
-    this.setState({
-      assignmentType: assignment.type === "vocab list" ? "Vocab" : "Passage",
-    });
+    switch (assignment.type) {
+      default: this.setState({
+        assignmentType: "Passage"
+      });
+      break;
+      case "vocab list":
+        this.setState({
+          assignmentType: "Vocab"
+        });
+        break;
+
+      case "passage":
+        this.setState({
+          assignmentType: "Passage"
+        });
+        break;
+      case "free form":
+        this.setState({
+          assignmentType: "Start Language"
+        }); 
+        break;
+    }
     updateRenderTray(true);
   }
 
@@ -196,8 +216,21 @@ class ConstructSentence extends Component {
                 {assignmentType === "Vocab" ? (
                   <VocabList bottomGrid={bottomGrid} />
                 ) : (
+                  null
+                )
+                }
+                {assignmentType === "Passage" ? (
                   <Passage bottomGrid={bottomGrid} list={assignment.passage} />
-                )}
+                ) : (
+                  null
+                )
+                }
+                {assignmentType === "Start Language" ? (
+                  <FreeForm bottomGrid={bottomGrid} list={assignment.passage} />
+                ) : (
+                  null
+                )
+                }
               </React.Fragment>
               <Dictionary bottomGrid={bottomGrid} />
             </AssignmentTabs>
@@ -265,11 +298,22 @@ class ConstructSentence extends Component {
                   {assignmentType === "Vocab" ? (
                     <VocabList bottomGrid={bottomGrid} />
                   ) : (
-                    <Passage
-                      bottomGrid={bottomGrid}
-                      list={assignment.passage}
-                    />
+                    null
                   )}
+                  {assignmentType === "Passage" ? (
+                    <Passage
+                    bottomGrid={bottomGrid}
+                    list={assignment.passage}
+                  />
+                  ) : (
+                    null
+                  )}
+                  {assignmentType === "Start Language" ? (
+                  <FreeForm bottomGrid={bottomGrid} list={assignment.passage} />
+                ) : (
+                  null
+                )
+                }
                 </>
                 <Dictionary bottomGrid={bottomGrid} />
               </AssignmentTabs>
