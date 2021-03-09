@@ -57,6 +57,12 @@ class Tray extends Component {
   };
 
   render() {
+    const assignmentType = {
+      VOCAB: "vocab list",
+      PASSAGE: "passage",
+      FREEFORM: "free form",
+    };
+
     return (
       <section className="tray">
         <button
@@ -68,7 +74,9 @@ class Tray extends Component {
             icon={this.props.toggle ? "chevron-down" : "chevron-up"}
             size="1x"
           />
-          Your Positions
+          {this.props.assignment.type === assignmentType.FREEFORM
+            ? "Down to your Language"
+            : "Your Positions"}
         </button>
 
         <article
@@ -103,6 +111,7 @@ const mapStateToProps = (state) => ({
   sentence: state.assignment.sentence,
   toggle: state.tray.toggle,
   assignmentName: state.get.assignment.name,
+  assignment: state.get.assignment,
 });
 
 const mapDispatchToProps = (dispatch) => ({
