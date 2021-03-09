@@ -75,18 +75,18 @@ class Directions extends Component {
               ) can be clicked on or dragged
               <ul>
                 <li>
-                Clicking on the word will show its definition and  related grammatical forms (which are also draggable).
+                Clicking on the word will show its definition and related grammatical forms (which are also draggable).
                   {this.props.assignment.type === assignmentType.PASSAGE && (
                     <ul>
                       <li>
                         If the definition is not found for that word then the
-                        closest match will be displayed
+                        closest match will be displayed.
                       </li>
                     </ul>
                   )}
                 </li>
                 <li>
-                Dragging the word down will automatically reveal the Your Language tab
+                Dragging the word down will automatically reveal the Your Language tab.
                 </li>
               </ul>
             </li>
@@ -94,10 +94,10 @@ class Directions extends Component {
           <h3>Building Your Language:</h3>
           <ol>
             <li>
-            The Your Language tab at the bottom  is where you build  your language according to position definitions  and can be toggled by clicking on the Down to Your Language  button at the bottom of the Start Language tab  or by dragging a word down. 
+            The Your Language tab at the bottom is where you build your language according to position definitions and can be toggled by clicking on the Down to Your Language button at the bottom of the Start Language tab or by dragging a word down. 
             </li>
             <li>
-            After dragging a word into a position in the Your Language tab , you can edit it by clicking on the word or move it from one position to another as needed.
+            After dragging a word into a position in the Your Language tab, you can edit it by clicking on the word or move it from one position to another as needed.
               <ul>
                 <li>
                 Alternatively, you can edit the entire position by clicking on the position number.
@@ -149,8 +149,7 @@ class Directions extends Component {
               <>
                   <li>
                     Click on the clipboard icon ({" "}
-                    <FontAwesomeIcon icon="clipboard" /> ) to copy your language 
-                    to the clipboard.
+                    <FontAwesomeIcon icon="clipboard" /> ) to copy your language to the clipboard.
                   </li>
               </>
             )}
@@ -159,8 +158,7 @@ class Directions extends Component {
           <h3>Accessibility Directions:</h3>
           <ul>
             <li>
-              When selecting a word, pressing alt + enter will provide more
-              information about that word.
+              When selecting a word, pressing alt + enter will provide more information about that word.
             </li>
             <li>
               To drag and drop a word with the keyboard:
@@ -169,12 +167,10 @@ class Directions extends Component {
                   First open the tray and select which position to drop into.
                 </li>
                 <li>
-                  Press the enter key, this will place focus at the top of the
-                  assignment.
+                  Press the enter key, this will place focus at the top of the assignment.
                 </li>
                 <li>
-                  Find the word you want to drag and press the enter key, this
-                  will copy the word into the position selected.
+                  Find the word you want to drag and press the enter key, this will copy the word into the position selected.
                 </li>
               </ol>
             </li>
