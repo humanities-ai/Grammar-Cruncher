@@ -75,7 +75,9 @@ class Tray extends Component {
             size="1x"
           />
           {this.props.assignment.type === assignmentType.FREEFORM
-            ? "Down to your Language"
+            ? this.props.toggle
+              ? "Down to your Language"
+              : "Up to Start Language"
             : "Your Positions"}
         </button>
 
