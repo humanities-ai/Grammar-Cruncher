@@ -86,43 +86,35 @@ class Directions extends Component {
                   )}
                 </li>
                 <li>
-                  Dragging the word will automatically reveal the sentence tray
+                Dragging the word down will automatically reveal the Your Language tab
                 </li>
               </ul>
             </li>
           </ol>
-          <h3>Using the Sentence Tray:</h3>
+          <h3>Building Your Language:</h3>
           <ol>
             <li>
-              The sentence tray is where you construct your sentence and can be
-              toggled by clicking on the Your Positions button near the bottom
-              of the screen or by dragging a word
+            The Your Language tab at the bottom  is where you build  your language according to position definitions  and can be toggled by clicking on the Down to Your Language  button at the bottom of the Start Language tab  or by dragging a word down. 
             </li>
             <li>
-              After dragging a word into the sentence tray, you can edit it by
-              clicking on the word
+            After dragging a word into a position in the Your Language tab , you can edit it by clicking on the word or move it from one position to another as needed.
               <ul>
                 <li>
-                  Alternatively, you can edit the entire position by clicking on
-                  the position number
+                Alternatively, you can edit the entire position by clicking on the position number.
                 </li>
               </ul>
             </li>
-            <li>To delete a word, drag it to the trashcan</li>
+            <li>To delete a word, drag it to the trash can.</li>
           </ol>
-          <h3>Building a phrase:</h3>
+          <h3>Dragging Multiple Words:</h3>
           <ol>
-            <li>You can build phrases which are their own draggable items.</li>
+            <li>In the Start Language tab, you can use the Phrase Builder to select multiple words as a single draggable item.</li>
             <li>
-              Use the Build Your Phrase button to toggle phrase building mode.
-              With phrase building mode active, clicking words will add them to
-              the phrase.
+            Use the Build Your Phrase button to toggle phrase building mode. With phrase building mode active, clicking any words will add them to the draggable phrase (or group of words).
             </li>
             {expectedTouchScreen && (
               <li>
-                Touching and holding a word briefly then releasing it also
-                toggles phrase building mode. This word will automatically be
-                added to the start of your phrase.
+                Holding the Shift key while clicking a word will automatically add the word to the end of your phrase. If you have not started a phrase yet, the phrase builder tray will appear at this time.
               </li>
             )}
             {!expectedTouchScreen && (
@@ -134,55 +126,55 @@ class Directions extends Component {
             )}
           </ol>
 
-          {this.props.gradeType === "assessment" && (
-            <>
-              <h3>Submitting Your Assigment:</h3>
-              <ol>
-                <li>
-                  When finished, click on the paper airplane icon ({" "}
-                  <FontAwesomeIcon icon={faPaperPlane} /> ) to review your work
-                  so far.
-                </li>
-                <li>
-                  The submit button will send your assignment to the grader.
-                  Only submit when you are completely finished.
-                </li>
-              </ol>
-            </>
-          )}
+          <h3>Use the Your Language by Positions View:</h3>
+          
+          <ul>
+            <li>
+            When you are in the Start Language tab, you can still see Your Language by Position at the top.
+            </li>
+            {this.props.gradeType === "assessment" && (
+              <>
+                  <li>
+                    When finished, click on the email icon ({" "}
+                    <FontAwesomeIcon icon={faPaperPlane} /> ) to send your language to the instructor.
+                  </li>
+                  <li>
+                    The submit button will send your assignment to the grader.
+                    Only submit when you are completely finished.
+                  </li>
+              </>
+            )}
 
-          {this.props.gradeType === "practice" && (
-            <>
-              <h3>Copying Sentence To Clipboard:</h3>
-              <ul>
-                <li>
-                  Click on the clipboard icon ({" "}
-                  <FontAwesomeIcon icon="clipboard" /> ) to copy your sentence
-                  to the clipboard.
-                </li>
-              </ul>
-            </>
-          )}
+            {this.props.gradeType === "practice" && (
+              <>
+                  <li>
+                    Click on the clipboard icon ({" "}
+                    <FontAwesomeIcon icon="clipboard" /> ) to copy your language 
+                    to the clipboard.
+                  </li>
+              </>
+            )}
+        </ul>
 
           <h3>Accessibility Directions:</h3>
           <ul>
             <li>
               When selecting a word, pressing alt + enter will provide more
-              information about that word
+              information about that word.
             </li>
             <li>
               To drag and drop a word with the keyboard:
               <ol>
                 <li>
-                  First open the tray and select which position to drop into
+                  First open the tray and select which position to drop into.
                 </li>
                 <li>
                   Press the enter key, this will place focus at the top of the
-                  assignment
+                  assignment.
                 </li>
                 <li>
                   Find the word you want to drag and press the enter key, this
-                  will copy the word into the position selected
+                  will copy the word into the position selected.
                 </li>
               </ol>
             </li>
