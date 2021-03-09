@@ -165,7 +165,7 @@ class ConstructSentence extends Component {
           <div className="construct-sentence">
             <div className="construct-sentence__sentence-overview-container">
               <p className="construct-sentence__sentence-label">
-                Your Language:
+                Your Language by Position:
               </p>
               <button
                 className="filter-btn--applied-clear-all bold--sm"
