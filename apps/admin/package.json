@@ -47,5 +47,6 @@
   "devDependencies": {
     "react-styleguidist": "^9.1.2",
     "redux-devtools-extension": "^2.13.8"
-  }
+  },
+  "homepage": "https://grammarcruncher.languages.ufl.edu/admin/"
 }
