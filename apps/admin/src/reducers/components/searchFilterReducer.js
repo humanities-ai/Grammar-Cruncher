@@ -24,7 +24,6 @@ const {
   REMOVE_COURSE_SEARCH_OBJ,
   REMOVE_MODULE_SEARCH_OBJ,
   REMOVE_SECTION_SEARCH_OBJ,
-  RESET_ALL_FILTERS,
   RESET_SEARCH_FILTER,
   SECTION_ADD_APPLIED_FILTER,
   SECTION_REMOVE_APPLIED_FILTER,
@@ -38,7 +37,7 @@ const {
   UPDATE_SECTION_SEARCH_OBJ,
   UPDATE_SECTION_SEARCH_VALUE,
   UPDATE_END_DATE,
-  UPDATE_START_DATE
+  UPDATE_START_DATE,
 } = SearchFilterActions;
 
 const initialState = {
@@ -73,15 +72,15 @@ const initialState = {
       "w",
       "x",
       "y",
-      "z"
-    ]
+      "z",
+    ],
   },
   AssignmentFilter: {
     appliedFilters: [],
     bodyID: uuid(),
     headingID: uuid(),
     name: "Assignment Type",
-    values: ["passage", "vocab list"]
+    values: ["passage", "vocab list"],
   },
   ClassFilter: {
     appliedFilters: [],
@@ -93,7 +92,7 @@ const initialState = {
     moduleSearchValue: "",
     name: "Class",
     sectionSearchObj: {},
-    sectionSearchValue: ""
+    sectionSearchValue: "",
   },
   DateFilter: {
     appliedFilters: [],
@@ -101,7 +100,7 @@ const initialState = {
     endDate: null,
     headingID: uuid(),
     name: "Date",
-    startDate: null
+    startDate: null,
   },
   filteredList: [],
   GradeFilter: {
@@ -109,57 +108,57 @@ const initialState = {
     bodyID: uuid(),
     headingID: uuid(),
     name: "Grade Type",
-    values: ["practice", "assessment"]
+    values: ["practice", "assessment"],
   },
   POSFilter: {
     appliedFilters: [],
     bodyID: uuid(),
     headingID: uuid(),
     name: "Part of Speech",
-    values: ["article", "modifier", "preposition", "noun", "pronoun", "verb"]
+    values: ["article", "modifier", "preposition", "noun", "pronoun", "verb"],
   },
   PublishedFilter: {
     appliedFilters: [],
     bodyID: uuid(),
     headingID: uuid(),
     name: "Published",
-    values: ["Not Published", "Published"]
-  }
+    values: ["Not Published", "Published"],
+  },
 };
 
-export default function(state = initialState, action) {
+export default function (state = initialState, action) {
   switch (action.type) {
     case ALPHABETICAL_ADD_FILTER:
       return {
         ...state,
         AlphabeticalFilter: {
           ...state.AlphabeticalFilter,
-          appliedFilters: [action.payload]
-        }
+          appliedFilters: [action.payload],
+        },
       };
     case ALPHABETICAL_REMOVE_FILTER:
       return {
         ...state,
         AlphabeticalFilter: {
           ...state.AlphabeticalFilter,
-          appliedFilters: []
-        }
+          appliedFilters: [],
+        },
       };
     case ASSIGNMENT_ADD_FILTER:
       return {
         ...state,
         AssignmentFilter: {
           ...state.AssignmentFilter,
-          appliedFilters: [action.payload]
-        }
+          appliedFilters: [action.payload],
+        },
       };
     case ASSIGNMENT_REMOVE_FILTER:
       return {
         ...state,
         AssignmentFilter: {
           ...state.AssignmentFilter,
-          appliedFilters: []
-        }
+          appliedFilters: [],
+        },
       };
     case CLEAR_COURSE_SEARCH:
       return {
@@ -172,13 +171,13 @@ export default function(state = initialState, action) {
           moduleSearchObj: {},
           moduleSearchValue: "",
           sectionSearchObj: {},
-          sectionSearchValue: ""
-        }
+          sectionSearchValue: "",
+        },
       };
     case CLEAR_FILTERED_LIST:
       return {
         ...state,
-        filteredList: []
+        filteredList: [],
       };
     case CLEAR_MODULE_SEARCH:
       return {
@@ -186,11 +185,11 @@ export default function(state = initialState, action) {
         ClassFilter: {
           ...state.ClassFilter,
           appliedFilters: state.ClassFilter.appliedFilters.filter(
-            item => !item.startsWith("Module")
+            (item) => !item.startsWith("Module")
           ),
           moduleSearchObj: {},
-          moduleSearchValue: ""
-        }
+          moduleSearchValue: "",
+        },
       };
     case CLEAR_SECTION_SEARCH:
       return {
@@ -198,11 +197,11 @@ export default function(state = initialState, action) {
         ClassFilter: {
           ...state.ClassFilter,
           appliedFilters: state.ClassFilter.appliedFilters.filter(
-            item => !item.startsWith("Section")
+            (item) => !item.startsWith("Section")
           ),
           sectionSearchObj: {},
-          sectionSearchValue: ""
-        }
+          sectionSearchValue: "",
+        },
       };
     case COURSE_ADD_APPLIED_FILTER:
       return {
@@ -210,9 +209,9 @@ export default function(state = initialState, action) {
         ClassFilter: {
           ...state.ClassFilter,
           appliedFilters: state.ClassFilter.appliedFilters
-            .filter(item => !item.startsWith("Course"))
-            .concat(action.payload)
-        }
+            .filter((item) => !item.startsWith("Course"))
+            .concat(action.payload),
+        },
       };
     case COURSE_REMOVE_APPLIED_FILTER:
       return {
@@ -220,9 +219,9 @@ export default function(state = initialState, action) {
         ClassFilter: {
           ...state.ClassFilter,
           appliedFilters: state.ClassFilter.appliedFilters.filter(
-            item => !item.startsWith("Course")
-          )
-        }
+            (item) => !item.startsWith("Course")
+          ),
+        },
       };
     case END_DATE_ADD_APPLIED_FILTER:
       return {
@@ -230,9 +229,9 @@ export default function(state = initialState, action) {
         DateFilter: {
           ...state.DateFilter,
           appliedFilters: state.DateFilter.appliedFilters
-            .filter(item => !item.startsWith("End Date"))
-            .concat(action.payload)
-        }
+            .filter((item) => !item.startsWith("End Date"))
+            .concat(action.payload),
+        },
       };
     case END_DATE_REMOVE_APPLIED_FILTER:
       return {
@@ -240,25 +239,25 @@ export default function(state = initialState, action) {
         DateFilter: {
           ...state.DateFilter,
           appliedFilters: state.DateFilter.appliedFilters.filter(
-            item => !item.startsWith("End Date")
-          )
-        }
+            (item) => !item.startsWith("End Date")
+          ),
+        },
       };
     case GRADE_ADD_FILTER:
       return {
         ...state,
         GradeFilter: {
           ...state.GradeFilter,
-          appliedFilters: [action.payload]
-        }
+          appliedFilters: [action.payload],
+        },
       };
     case GRADE_REMOVE_FILTER:
       return {
         ...state,
         GradeFilter: {
           ...state.GradeFilter,
-          appliedFilters: []
-        }
+          appliedFilters: [],
+        },
       };
     case MODULE_ADD_APPLIED_FILTER:
       return {
@@ -266,9 +265,9 @@ export default function(state = initialState, action) {
         ClassFilter: {
           ...state.ClassFilter,
           appliedFilters: state.ClassFilter.appliedFilters
-            .filter(item => !item.startsWith("Module"))
-            .concat(action.payload)
-        }
+            .filter((item) => !item.startsWith("Module"))
+            .concat(action.payload),
+        },
       };
     case MODULE_REMOVE_APPLIED_FILTER:
       return {
@@ -276,17 +275,17 @@ export default function(state = initialState, action) {
         ClassFilter: {
           ...state.ClassFilter,
           appliedFilters: state.ClassFilter.appliedFilters.filter(
-            item => !item.startsWith("Module")
-          )
-        }
+            (item) => !item.startsWith("Module")
+          ),
+        },
       };
     case POSFILTER_ADD_FILTER:
       return {
         ...state,
         POSFilter: {
           ...state.POSFilter,
-          appliedFilters: [...state.POSFilter.appliedFilters, action.payload]
-        }
+          appliedFilters: [...state.POSFilter.appliedFilters, action.payload],
+        },
       };
     case POSFILTER_REMOVE_FILTER:
       return {
@@ -294,60 +293,60 @@ export default function(state = initialState, action) {
         POSFilter: {
           ...state.POSFilter,
           appliedFilters: state.POSFilter.appliedFilters.filter(
-            item => item !== action.payload
-          )
-        }
+            (item) => item !== action.payload
+          ),
+        },
       };
     case PUBLISHED_ADD_FILTER:
       return {
         ...state,
         PublishedFilter: {
           ...state.PublishedFilter,
-          appliedFilters: [action.payload]
-        }
+          appliedFilters: [action.payload],
+        },
       };
     case PUBLISHED_REMOVE_FILTER:
       return {
         ...state,
         PublishedFilter: {
           ...state.PublishedFilter,
-          appliedFilters: []
-        }
+          appliedFilters: [],
+        },
       };
     case REMOVE_COURSE_SEARCH_OBJ:
       return {
         ...state,
         ClassFilter: {
           ...state.ClassFilter,
-          courseSearchObj: {}
-        }
+          courseSearchObj: {},
+        },
       };
     case REMOVE_MODULE_SEARCH_OBJ:
       return {
         ...state,
         ClassFilter: {
           ...state.ClassFilter,
-          moduleSearchObj: {}
-        }
+          moduleSearchObj: {},
+        },
       };
     case REMOVE_SECTION_SEARCH_OBJ:
       return {
         ...state,
         ClassFilter: {
           ...state.ClassFilter,
-          sectionSearchObj: {}
-        }
+          sectionSearchObj: {},
+        },
       };
     case RESET_SEARCH_FILTER:
       return {
         ...state,
         AlphabeticalFilter: {
           ...state.AlphabeticalFilter,
-          appliedFilters: []
+          appliedFilters: [],
         },
         AssignmentFilter: {
           ...state.AssignmentFilter,
-          appliedFilters: []
+          appliedFilters: [],
         },
         ClassFilter: {
           ...state.ClassFilter,
@@ -357,26 +356,26 @@ export default function(state = initialState, action) {
           moduleSearchObj: {},
           moduleSearchValue: "",
           sectionSearchObj: {},
-          sectionSearchValue: ""
+          sectionSearchValue: "",
         },
         DateFilter: {
           ...state.DateFilter,
           appliedFilters: [],
           endDate: null,
-          startDate: null
+          startDate: null,
         },
         GradeFilter: {
           ...state.GradeFilter,
-          appliedFilters: []
+          appliedFilters: [],
         },
         POSFilter: {
           ...state.POSFilter,
-          appliedFilters: []
+          appliedFilters: [],
         },
         PublishedFilter: {
           ...state.PublishedFilter,
-          appliedFilters: []
-        }
+          appliedFilters: [],
+        },
       };
     case SECTION_ADD_APPLIED_FILTER:
       return {
@@ -384,9 +383,9 @@ export default function(state = initialState, action) {
         ClassFilter: {
           ...state.ClassFilter,
           appliedFilters: state.ClassFilter.appliedFilters
-            .filter(item => !item.startsWith("Section"))
-            .concat(action.payload)
-        }
+            .filter((item) => !item.startsWith("Section"))
+            .concat(action.payload),
+        },
       };
     case SECTION_REMOVE_APPLIED_FILTER:
       return {
@@ -394,9 +393,9 @@ export default function(state = initialState, action) {
         ClassFilter: {
           ...state.ClassFilter,
           appliedFilters: state.ClassFilter.appliedFilters.filter(
-            item => !item.startsWith("Section")
-          )
-        }
+            (item) => !item.startsWith("Section")
+          ),
+        },
       };
     case START_DATE_ADD_APPLIED_FILTER:
       return {
@@ -404,9 +403,9 @@ export default function(state = initialState, action) {
         DateFilter: {
           ...state.DateFilter,
           appliedFilters: state.DateFilter.appliedFilters
-            .filter(item => !item.startsWith("Start Date"))
-            .concat(action.payload)
-        }
+            .filter((item) => !item.startsWith("Start Date"))
+            .concat(action.payload),
+        },
       };
     case START_DATE_REMOVE_APPLIED_FILTER:
       return {
@@ -414,78 +413,78 @@ export default function(state = initialState, action) {
         DateFilter: {
           ...state.DateFilter,
           appliedFilters: state.DateFilter.appliedFilters.filter(
-            item => !item.startsWith("Start Date")
-          )
-        }
+            (item) => !item.startsWith("Start Date")
+          ),
+        },
       };
     case UPDATE_COURSE_SEARCH_OBJ:
       return {
         ...state,
         ClassFilter: {
           ...state.ClassFilter,
-          courseSearchObj: action.payload
-        }
+          courseSearchObj: action.payload,
+        },
       };
     case UPDATE_COURSE_SEARCH_VALUE:
       return {
         ...state,
         ClassFilter: {
           ...state.ClassFilter,
-          courseSearchValue: action.payload
-        }
+          courseSearchValue: action.payload,
+        },
       };
     case UPDATE_FILTERED_LIST:
       return {
         ...state,
-        filteredList: action.payload
+        filteredList: action.payload,
       };
     case UPDATE_MODULE_SEARCH_OBJ:
       return {
         ...state,
         ClassFilter: {
           ...state.ClassFilter,
-          moduleSearchObj: action.payload
-        }
+          moduleSearchObj: action.payload,
+        },
       };
     case UPDATE_MODULE_SEARCH_VALUE:
       return {
         ...state,
         ClassFilter: {
           ...state.ClassFilter,
-          moduleSearchValue: action.payload
-        }
+          moduleSearchValue: action.payload,
+        },
       };
     case UPDATE_SECTION_SEARCH_OBJ:
       return {
         ...state,
         ClassFilter: {
           ...state.ClassFilter,
-          sectionSearchObj: action.payload
-        }
+          sectionSearchObj: action.payload,
+        },
       };
     case UPDATE_SECTION_SEARCH_VALUE:
       return {
         ...state,
         ClassFilter: {
           ...state.ClassFilter,
-          sectionSearchValue: action.payload
-        }
+          sectionSearchValue: action.payload,
+        },
       };
     case UPDATE_END_DATE:
       return {
         ...state,
         DateFilter: {
           ...state.DateFilter,
-          endDate: action.payload
-        }
+          endDate: action.payload,
+        },
       };
     case UPDATE_START_DATE:
       return {
         ...state,
         DateFilter: {
           ...state.DateFilter,
-          startDate: action.payload
-        }
+          startDate: action.payload,
+        },
       };
     default:
       return state;

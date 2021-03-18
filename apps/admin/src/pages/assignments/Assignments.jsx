@@ -3,11 +3,9 @@ import { connect } from "react-redux";
 import {
   getAllAssignments,
   getAssignment,
-  getVocabLists,
   getAllCourses
 } from "../../actions/HTTP-requests/getActions";
 import { deleteAssignment } from "../../actions/HTTP-requests/deleteActions";
-import { assignmentFormRedirect } from "../../actions/forms/assignmentsActions";
 import { clearFilteredList } from "../../actions/components/searchFilterActions";
 import { Redirect, withRouter } from "react-router-dom";
 import moment from "moment";

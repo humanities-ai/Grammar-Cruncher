@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import uuid from "uuid";
 import { capitalizeFirstLetter } from "../../utils/stringUtils";
 import { urlValidator } from "../../utils/httpUtils";
-import DataList from "../DataList";
 import PropTypes from "prop-types";
 
 const Preposition = props => {

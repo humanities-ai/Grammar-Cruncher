@@ -1,5 +1,5 @@
 // REACT AND ROUTER
-import React, { Component } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
 import uuid from "uuid";
 import { urlValidator } from "../../utils/httpUtils";
