@@ -14,13 +14,13 @@ const NotFound = () => {
             Not to worry though! You can either go back to your previously
             visited page or the home page.
           </div>
-          <a
+          {/* <a
             className="secondary-btn bold--md mt-50 mr-25"
             href="javascript:history.back()"
           >
             <FontAwesomeIcon className="mr-15" icon="arrow-left" />
             Previous Page
-          </a>
+          </a> */}
           <NavLink className="primary-btn bold--md" exact to="/admin">
             <FontAwesomeIcon className="mr-15" icon="home" />
             Home
