@@ -1,5 +1,4 @@
 import { AssignmentsFormActions } from "../../actions/types";
-import { access } from "fs";
 const {
   ADD_ASSIGNMENT_POSITION,
   ASSIGNMENT_FORM_REDIRECT,
@@ -24,7 +23,7 @@ const {
   UPDATE_ASSIGNMENT_SUBMITTED,
   UPDATE_ASSIGNMENT_TYPE,
   UPDATE_ASSIGNMENT_NAME,
-  UPDATE_ASSIGNMENT_PUBLISH
+  UPDATE_ASSIGNMENT_PUBLISH,
 } = AssignmentsFormActions;
 
 const initialState = {
@@ -44,8 +43,8 @@ const initialState = {
     {
       label: "",
       selectedOption: "none",
-      helpText: ""
-    }
+      helpText: "",
+    },
   ],
   redirect: false,
   sectionObj: "",
@@ -54,10 +53,10 @@ const initialState = {
   startDate: null,
   submitted: false,
   name: "",
-  publish: []
+  publish: [],
 };
 
-export default function(state = initialState, action) {
+export default function (state = initialState, action) {
   switch (action.type) {
     case ADD_ASSIGNMENT_POSITION:
       return {
@@ -67,14 +66,14 @@ export default function(state = initialState, action) {
           {
             label: "",
             selectedOption: "none",
-            helpText: ""
-          }
-        ]
+            helpText: "",
+          },
+        ],
       };
     case ASSIGNMENT_FORM_REDIRECT:
       return {
         ...state,
-        redirect: action.payload
+        redirect: action.payload,
       };
     case RESET_ASSIGNMENT_FORM:
       return {
@@ -93,8 +92,8 @@ export default function(state = initialState, action) {
           {
             label: "",
             selectedOption: "none",
-            helpText: ""
-          }
+            helpText: "",
+          },
         ],
         redirect: false,
         sectionObj: "",
@@ -103,27 +102,27 @@ export default function(state = initialState, action) {
         startDate: null,
         submitted: false,
         name: "",
-        publish: []
+        publish: [],
       };
     case UPDATE_ASSIGNMENT_COURSE_OBJ:
       return {
         ...state,
-        courseObj: action.payload
+        courseObj: action.payload,
       };
     case UPDATE_ASSIGNMENT_COURSE_VALUE:
       return {
         ...state,
-        courseValue: action.payload
+        courseValue: action.payload,
       };
     case UPDATE_ASSIGNMENT_DIRECTIONS:
       return {
         ...state,
-        directions: action.payload
+        directions: action.payload,
       };
     case UPDATE_ASSIGNMENT_END_DATE:
       return {
         ...state,
-        endDate: action.payload
+        endDate: action.payload,
       };
     case UPDATE_ASSIGNMENT_FORM:
       return {
@@ -145,27 +144,27 @@ export default function(state = initialState, action) {
         startDate: action.payload.startDate,
         redirect: false,
         name: action.payload.name,
-        publish: action.payload.publish
+        publish: action.payload.publish,
       };
     case UPDATE_ASSIGNMENT_GRADE_TYPE:
       return {
         ...state,
-        gradeTypeSelection: [action.payload]
+        gradeTypeSelection: [action.payload],
       };
     case UPDATE_ASSIGNMENT_MODULE_OBJ:
       return {
         ...state,
-        moduleObj: action.payload
+        moduleObj: action.payload,
       };
     case UPDATE_ASSIGNMENT_MODULE_VALUE:
       return {
         ...state,
-        moduleValue: action.payload
+        moduleValue: action.payload,
       };
     case UPDATE_ASSIGNMENT_PASSAGE:
       return {
         ...state,
-        passage: action.payload
+        passage: action.payload,
       };
     case UPDATE_ASSIGNMENT_POSITION_HELP_TEXT:
       return {
@@ -175,23 +174,23 @@ export default function(state = initialState, action) {
             item.helpText = action.value;
           }
           return item;
-        })
+        }),
       };
     case UPDATE_ASSIGNMENT_POSITION_LABELS:
       let counter = 1;
       return {
         ...state,
-        positions: state.positions.map(item => {
+        positions: state.positions.map((item) => {
           item.label = counter;
           counter++;
 
           return item;
-        })
+        }),
       };
     case UPDATE_ASSIGNMENT_POSITIONS:
       return {
         ...state,
-        positions: action.payload
+        positions: action.payload,
       };
     case UPDATE_ASSIGNMENT_POSITION_SELECTED_OPTION:
       return {
@@ -201,47 +200,47 @@ export default function(state = initialState, action) {
             item.selectedOption = action.value;
           }
           return item;
-        })
+        }),
       };
     case UPDATE_ASSIGNMENT_SECTION_OBJ:
       return {
         ...state,
-        sectionObj: action.payload
+        sectionObj: action.payload,
       };
     case UPDATE_ASSIGNMENT_SECTION_VALUE:
       return {
         ...state,
-        sectionValue: action.payload
+        sectionValue: action.payload,
       };
     case UPDATE_ASSIGNMENT_SELECTED_VOCAB_LIST:
       return {
         ...state,
-        selectedRow: [action.payload]
+        selectedRow: [action.payload],
       };
     case UPDATE_ASSIGNMENT_START_DATE:
       return {
         ...state,
-        startDate: action.payload
+        startDate: action.payload,
       };
     case UPDATE_ASSIGNMENT_SUBMITTED:
       return {
         ...state,
-        submitted: action.payload
+        submitted: action.payload,
       };
     case UPDATE_ASSIGNMENT_TYPE:
       return {
         ...state,
-        assignmentTypeSelection: [action.payload]
+        assignmentTypeSelection: [action.payload],
       };
     case UPDATE_ASSIGNMENT_NAME:
       return {
         ...state,
-        name: action.payload
+        name: action.payload,
       };
     case UPDATE_ASSIGNMENT_PUBLISH:
       return {
         ...state,
-        publish: state.publish.length ? [] : [action.payload]
+        publish: state.publish.length ? [] : [action.payload],
       };
     default:
       return state;
