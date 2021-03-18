@@ -17,10 +17,10 @@ pipelines:
         script:
           - pipe: atlassian/ssh-run:0.2.6
             variables:
-              SERVER: $SERVER
-              SSH_USER: $USERNAME
-              PORT: $SSH_PORT
-              COMMAND: 'cp -R DIRECTORY_TO_BACK_UP BACK_UP_DIRECTORY'
+              SERVER: $HOST
+              SSH_USER: $USER
+              PORT: $PORT
+              COMMAND: 'cp -R /grammarcruncher.languages.ufl.edu/htdocs/admin /grammarcruncher.languages.ufl.edu/admin_backup'
     - step:
         name: Deploy to Web
         image: node:10.15.3
@@ -31,10 +31,10 @@ pipelines:
           - tar -xf packaged/package-${BITBUCKET_BUILD_NUMBER}.tar.gz -C upload
           - pipe: atlassian/rsync-deploy:0.4.4
             variables:
-              SERVER: $SERVER
-              USER: $USERNAME
-              SSH_PORT: $SSH_PORT
-              REMOTE_PATH: 'MAIN_DIRECTORY'
+              SERVER: $HOST
+              USER: $USER
+              SSH_PORT: $PORT
+              REMOTE_PATH: '/grammarcruncher.languages.ufl.edu/htdocs/admin'
               LOCAL_PATH: 'upload/'
         artifacts:
           - upload/**
