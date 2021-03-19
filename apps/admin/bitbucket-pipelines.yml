@@ -20,7 +20,7 @@ pipelines:
               SERVER: $HOST
               SSH_USER: $USER
               PORT: $PORT
-              COMMAND: 'cp -R /grammarcruncher.languages.ufl.edu/htdocs/admin /grammarcruncher.languages.ufl.edu/admin_backup'
+              COMMAND: 'cp -R /h/cnswww-grammarcruncher.languages/grammarcruncher.languages.ufl.edu/htdocs/admin /h/cnswww-grammarcruncher.languages/grammarcruncher.languages.ufl.edu/admin_backup'
     - step:
         name: Deploy to Web
         image: node:10.15.3
@@ -34,7 +34,7 @@ pipelines:
               SERVER: $HOST
               USER: $USER
               SSH_PORT: $PORT
-              REMOTE_PATH: '/grammarcruncher.languages.ufl.edu/htdocs/admin'
+              REMOTE_PATH: '/h/cnswww-grammarcruncher.languages/grammarcruncher.languages.ufl.edu/htdocs/admin'
               LOCAL_PATH: 'upload/'
         artifacts:
           - upload/**
