@@ -11,30 +11,10 @@ pipelines:
         artifacts:
           - packaged/**
     - step:
-        name: Backup
-        image: node:10.15.3
-        trigger: manual
+        image: maven:3.3.3
         script:
-          - pipe: atlassian/ssh-run:0.2.6
+          - pipe: atlassian/bitbucket-upload-file:0.1.2
             variables:
-              SERVER: $HOST
-              SSH_USER: $USER
-              PORT: $PORT
-              COMMAND: 'cp -R /h/cnswww-grammarcruncher.languages/grammarcruncher.languages.ufl.edu/htdocs/admin /h/cnswww-grammarcruncher.languages/grammarcruncher.languages.ufl.edu/admin_backup'
-    - step:
-        name: Deploy to Web
-        image: node:10.15.3
-        deployment: production
-        trigger: manual
-        script:
-          - mkdir upload
-          - tar -xf packaged/package-${BITBUCKET_BUILD_NUMBER}.tar.gz -C upload
-          - pipe: atlassian/rsync-deploy:0.4.4
-            variables:
-              SERVER: $HOST
-              USER: $USER
-              SSH_PORT: $PORT
-              REMOTE_PATH: '/h/cnswww-grammarcruncher.languages/grammarcruncher.languages.ufl.edu/htdocs/admin'
-              LOCAL_PATH: 'upload/'
-        artifacts:
-          - upload/**
+              BITBUCKET_USERNAME: $BITBUCKET_USERNAME
+              BITBUCKET_APP_PASSWORD: $BITBUCKET_APP_PASSWORD
+              FILENAME: "packaged/package-${BITBUCKET_BUILD_NUMBER}.tar.gz"
