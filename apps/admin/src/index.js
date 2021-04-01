@@ -2,7 +2,7 @@
 import React, { Component } from "react";
 import ReactDOM from "react-dom";
 import { Provider } from "react-redux";
-import configureStore from "./utils/configureStore";
+import configureStor from "./utils/configureStore";
 
 // ############### ROUTES ###############
 import { BrowserRouter as Router, Route, Switch } from "react-router-dom";
