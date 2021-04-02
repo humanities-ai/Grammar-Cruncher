@@ -25,7 +25,7 @@ export const apiParser = (
     process.env.NODE_ENV === "development"
   ) {
     const API_BASE_URL = process.env.REACT_APP_BASE_API_DEV;
-    const API_VERSION = process.env.REACT_APP_VERSION;
+    const API_VERSION = process.env.REACT_APP_DEV_VERSION;
     const API_HASH_DEV = process.env.REACT_APP_HASH_DEV;
 
     return `${API_BASE_URL}/${API_VERSION}/${param1}${
