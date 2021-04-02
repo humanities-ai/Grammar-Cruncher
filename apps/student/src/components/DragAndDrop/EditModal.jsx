@@ -15,7 +15,7 @@ class EditModal extends React.Component {
     this.props.closeModal();
   };
 
-  handleSubmit = e => {
+  handleSubmit = (e) => {
     const key = e.which;
 
     if (key === 13) {
@@ -29,36 +29,33 @@ class EditModal extends React.Component {
         <Modal
           closeTimeoutMS={150}
           isOpen={this.props.openModal}
-          overlayClassName="ReactModal__Overlay"
-          className="ReactModal__Content ReactModal__message-content"
+          overlayClassName='ReactModal__Overlay'
+          className='ReactModal__Content ReactModal__message-content'
           onRequestClose={this.closeModal}
-          contentLabel="Edit Word"
-        >
-          <h2 className="bold--lg mb-5">{this.props.title}</h2>
+          contentLabel='Edit Word'>
+          <h2 className='bold--lg mb-5'>{this.props.title}</h2>
           {this.props.desc && (
             <p>
-              <FontAwesomeIcon className="mr-5" icon="info-circle" />{" "}
+              <FontAwesomeIcon className='mr-5' icon='info-circle' />{" "}
               {this.props.desc}
             </p>
           )}
           <input
             onKeyPress={this.handleSubmit}
-            onChange={e => this.props.updateText(e.target.value)}
-            className="reg--lg default mt-25"
-            type="text"
+            onChange={(e) => this.props.updateText(e.target.value)}
+            className='reg--lg default mt-25'
+            type='text'
             value={this.props.text}
           />
-          <div className="edit-word-btn-container">
+          <div className='edit-word-btn-container'>
             <button
               onClick={this.closeModal}
-              className="secondary-btn bold--md edit-word-btn"
-            >
+              className='secondary-btn bold--md edit-word-btn'>
               Cancel
             </button>
             <button
               onClick={this.handleUpdate}
-              className="primary-btn bold--md edit-word-btn"
-            >
+              className='primary-btn bold--md edit-word-btn'>
               {this.props.btnText}
             </button>
           </div>
@@ -76,7 +73,7 @@ EditModal.propTypes = {
   updateText: PropTypes.func.isRequired,
   controlUpdate: PropTypes.func.isRequired,
   closeModal: PropTypes.func.isRequired,
-  openModal: PropTypes.bool.isRequired
+  openModal: PropTypes.bool.isRequired,
 };
 
 export default EditModal;

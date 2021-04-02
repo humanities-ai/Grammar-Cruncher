@@ -31,12 +31,12 @@ class Index extends Component {
       firefox: ">=52",
       opera: ">=44",
       "Microsoft Edge": ">=16",
-      "Internet Explorer": ">=12"
+      "Internet Explorer": ">=12",
     });
     this.setState({ isValidBrowser });
   }
 
-  NotSupportedWrapper = rest => (
+  NotSupportedWrapper = (rest) => (
     <BrowserNotSupported
       controlIsValid={() => this.setState({ isValidBrowser: true })}
       {...rest}

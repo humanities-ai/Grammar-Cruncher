@@ -92,24 +92,33 @@
   color: $black-40;
 }
 
+.assignment-list-passage-break {
+  margin-bottom: 2.5rem;
+}
+
 @media (max-width: 1170px) {
   .assignment-list {
     padding: 0;
-    margin: 0 -1rem;
+    margin: 0 -0.5rem -0.5rem;
   }
 
   .assignment-list__body {
     padding: 5rem 1rem 2.5rem 1rem;
   }
+
+  .assignment-list__container {
+    margin: 0 -0.5rem -0.5rem;
+  }
 }
 
 @media (max-width: $mobile) {
   .assignment-list {
-    margin: 0 -2.5rem -0.5rem -2.5rem;
+    margin: 0;
   }
 
   .assignment-list__container {
     display: block;
+    margin: 0 -0.5rem -0.5rem;
   }
 
   .assignment-list__body {

@@ -3,7 +3,9 @@ const {
   RESET_ASSIGNMENT,
   UPDATE_DRAG_CLONE,
   UPDATE_POSITIONS,
-  UPDATE_SENTENCE
+  UPDATE_SENTENCE,
+  UPDATE_ASSIGNMENT_NAME,
+  UPDATE_BACK_BUTTON,
 } = AssignmentActions;
 
 const initialState = {
@@ -11,10 +13,11 @@ const initialState = {
   positionsObj: {},
   dragClone: {},
   sentence: {},
-  test: false
+  assignmentName: "",
+  backButtonClick: false,
 };
 
-export default function(state = initialState, action) {
+export default function (state = initialState, action) {
   switch (action.type) {
     case RESET_ASSIGNMENT:
       return {
@@ -22,29 +25,51 @@ export default function(state = initialState, action) {
         positionsArr: [],
         positionsObj: {},
         dragClone: {},
-        sentence: {}
+        sentence: {},
       };
     case UPDATE_DRAG_CLONE:
       return {
         ...state,
-        dragClone: action.payload
+        dragClone: action.payload,
+      };
+    case UPDATE_BACK_BUTTON:
+      return {
+        ...state,
+        backButtonClick: !state.backButtonClick,
+      };
+    case UPDATE_ASSIGNMENT_NAME:
+      return {
+        ...state,
+        assignmentName: action.payload,
       };
     case UPDATE_POSITIONS:
       return {
         ...state,
         positionsArr: action.arr,
-        positionsObj: action.obj
+        positionsObj: action.obj,
       };
     case UPDATE_SENTENCE:
+      if (action.arr.includes("")) {
+        return {
+          ...state,
+          sentence: {
+            ...state.sentence,
+            [action.position]: {
+              text: [],
+              id: action.id,
+            },
+          },
+        };
+      }
       return {
         ...state,
         sentence: {
           ...state.sentence,
           [action.position]: {
             text: action.arr,
-            id: action.id
-          }
-        }
+            id: action.id,
+          },
+        },
       };
     default:
       return state;

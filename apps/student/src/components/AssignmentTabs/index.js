@@ -14,7 +14,7 @@ class AssignmentTabs extends Component {
         tabID: uuid(),
         sectionID: uuid(),
         selected: index === 0 ? true : false,
-        tabIndex: index === 0 ? "0" : "-1"
+        tabIndex: index === 0 ? "0" : "-1",
       })
     );
     this.setState({ list, index: 0 });
@@ -24,12 +24,12 @@ class AssignmentTabs extends Component {
     document.removeEventListener("keydown", this.handleTab);
   }
 
-  handleTab = e => {
+  handleTab = (e) => {
     const key = e.which || e.keyCode;
     const direction = this.handleDirection(key);
 
     if (direction) {
-      this.state.list.map(item => {
+      this.state.list.map((item) => {
         if (item.tabID === document.activeElement.id) {
           return this.handleKeyNav(direction);
         }
@@ -38,7 +38,7 @@ class AssignmentTabs extends Component {
     }
   };
 
-  handleDirection = key => {
+  handleDirection = (key) => {
     switch (key) {
       case 37:
         return -1;
@@ -53,13 +53,13 @@ class AssignmentTabs extends Component {
     }
   };
 
-  handleKeyNav = direction => {
+  handleKeyNav = (direction) => {
     const index = this.handleIndex(direction);
 
     this.setState({ index }, () => this.handleShowSection(this.state.index));
   };
 
-  handleIndex = direction => {
+  handleIndex = (direction) => {
     const { list, index } = this.state;
 
     if (list.length - 1 < index + direction) {
@@ -71,23 +71,23 @@ class AssignmentTabs extends Component {
     }
   };
 
-  handleShowSection = index => {
+  handleShowSection = (index) => {
     this.setState({
       list: this.state.list.map((item, i) => {
         if (i === index) {
           return {
             ...item,
             selected: true,
-            tabIndex: "0"
+            tabIndex: "0",
           };
         }
 
         return {
           ...item,
           selected: false,
-          tabIndex: "-1"
+          tabIndex: "-1",
         };
-      })
+      }),
     });
   };
 
@@ -114,8 +114,10 @@ class AssignmentTabs extends Component {
                     key={list[index].tabID}
                     className={`
                       assignment-list__list-item
-                      ${list[index].selected &&
-                        `assignment-list__list-item--selected`}
+                      ${
+                        list[index].selected &&
+                        `assignment-list__list-item--selected`
+                      }
                     `}
                   >
                     <button
@@ -131,12 +133,18 @@ class AssignmentTabs extends Component {
                         assignment-list__btn
                         bold--lg
                         ${index === 0 && "assignment-list__btn--first"}
-                        ${index === list.length - 1 &&
-                          "assignment-list__btn--last"}
-                        ${index === selectedIndex - 1 &&
-                          "assignment-list__btn--before"}
-                        ${index === selectedIndex + 1 &&
-                          "assignment-list__btn--after"}
+                        ${
+                          index === list.length - 1 &&
+                          "assignment-list__btn--last"
+                        }
+                        ${
+                          index === selectedIndex - 1 &&
+                          "assignment-list__btn--before"
+                        }
+                        ${
+                          index === selectedIndex + 1 &&
+                          "assignment-list__btn--after"
+                        }
                       `}
                     >
                       {tabHeaders[index]}
@@ -144,15 +152,17 @@ class AssignmentTabs extends Component {
                   </li>
                 );
               }
-              return;
+              return <div key={index}></div>;
             })}
           </ul>
           <div
             className={`
             assignment-list__spacer
-            ${list.length > 0 &&
+            ${
+              list.length > 0 &&
               list[list.length - 1].selected &&
-              "assignment-list__spacer-last-item"}
+              "assignment-list__spacer-last-item"
+            }
           `}
           />
         </div>
@@ -172,7 +182,7 @@ class AssignmentTabs extends Component {
                 </section>
               );
             }
-            return;
+            return <div key={index}></div>;
           })}
       </div>
     );
@@ -180,7 +190,7 @@ class AssignmentTabs extends Component {
 }
 
 AssignmentTabs.propTypes = {
-  tabHeaders: PropTypes.array.isRequired
+  tabHeaders: PropTypes.array.isRequired,
 };
 
 export default AssignmentTabs;

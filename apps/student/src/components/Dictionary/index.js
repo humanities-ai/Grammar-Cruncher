@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import DictionaryView from "./DictionaryView";
 import WordInfo from "../WordInfo";
 
-const BackBTN = props => (
+const BackBTN = (props) => (
   <button
     type="button"
     className="bold--md link-btn--light mb-50"
@@ -19,21 +19,21 @@ const BackBTN = props => (
 class Dictionary extends Component {
   state = {
     selectedWord: "",
-    notFound: false
+    notFound: false,
   };
 
   componentDidMount() {
     this.props.getAllWords();
   }
 
-  handleSearchUpdate = word => this.setState({ selectedWord: word });
+  handleSearchUpdate = (word) => this.setState({ selectedWord: word });
 
   handleReset = () =>
     this.setState({ selectedWord: "", notFound: false }, () =>
       this.props.dictionaryReset()
     );
 
-  handleNotFound = value => this.setState({ notFound: value });
+  handleNotFound = (value) => this.setState({ notFound: value });
 
   render() {
     const { notFound, selectedWord } = this.state;
@@ -61,6 +61,7 @@ class Dictionary extends Component {
           <DictionaryView
             controlSearchUpdate={this.handleSearchUpdate}
             bottomGrid={this.props.bottomGrid}
+            key={this.props.genericToggle}
           />
         )}
       </React.Fragment>
@@ -68,12 +69,13 @@ class Dictionary extends Component {
   }
 }
 
-const mapDispatchToProps = dispatch => ({
-  dictionaryReset: () => dispatch(dictionaryReset()),
-  getAllWords: () => dispatch(getAllWords())
+const mapStateToProps = (state) => ({
+  genericToggle: state.genericToggle.genericToggle,
 });
 
-export default connect(
-  null,
-  mapDispatchToProps
-)(Dictionary);
+const mapDispatchToProps = (dispatch) => ({
+  dictionaryReset: () => dispatch(dictionaryReset()),
+  getAllWords: () => dispatch(getAllWords()),
+});
+
+export default connect(mapStateToProps, mapDispatchToProps)(Dictionary);

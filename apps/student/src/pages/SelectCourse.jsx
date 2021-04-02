@@ -4,8 +4,12 @@ import { Link, withRouter } from "react-router-dom";
 import { getAllCourses } from "../actions/HTTP-requests/getActions";
 import {
   updateCourseID,
-  updateSectionID
+  updateSectionID,
 } from "../actions/routes/routeActions";
+import {
+  updateCourse,
+  updateSection,
+} from "../actions/components/headerActions";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import PageTemplate from "../components/PageTemplate";
 import AutoComplete from "../components/AutoComplete";
@@ -15,7 +19,7 @@ class SelectCourse extends Component {
     courseSearchTerm: "",
     courseSearchObj: "",
     sectionSearchTerm: "",
-    sectionSearchObj: ""
+    sectionSearchObj: "",
   };
 
   componentDidMount() {
@@ -25,33 +29,37 @@ class SelectCourse extends Component {
   updateCourseSearch = (value, obj) => {
     if (obj) {
       this.props.updateCourseID(obj.id);
+      this.props.updateCourse(obj.name);
     }
 
     return this.setState({
       courseSearchTerm: value,
-      courseSearchObj: obj || ""
+      courseSearchObj: obj || "",
     });
   };
 
   updateSectionSearch = (value, obj) => {
     if (obj) {
       this.props.updateSectionID(obj.id);
+      this.props.updateSection(obj.name);
     }
 
     return this.setState({
       sectionSearchTerm: value,
-      sectionSearchObj: obj || ""
+      sectionSearchObj: obj || "",
     });
   };
 
   handleClearCourseSearch = () => {
     this.props.updateCourseID("");
     this.props.updateSectionID("");
+    this.props.updateCourse("");
+    this.props.updateSection("");
     return this.setState({
       courseSearchTerm: "",
       courseSearchObj: "",
       sectionSearchTerm: "",
-      sectionSearchObj: ""
+      sectionSearchObj: "",
     });
   };
 
@@ -59,7 +67,7 @@ class SelectCourse extends Component {
     this.props.updateSectionID("");
     return this.setState({
       sectionSearchTerm: "",
-      sectionSearchObj: ""
+      sectionSearchObj: "",
     });
   };
 
@@ -98,17 +106,17 @@ class SelectCourse extends Component {
           <Link
             className={`
                 ${
-              this.state.sectionSearchObj
-                ? "primary-btn"
-                : "disabled-btn disabled-link"
-              }
+                  this.state.sectionSearchObj
+                    ? "primary-btn"
+                    : "disabled-btn disabled-link"
+                }
                 bold--md 
               `}
             to={{
               pathname: `/assignments`,
               search: `c=${encodeURIComponent(
                 this.props.courseID
-              )}&s=${encodeURIComponent(this.props.sectionID)}`
+              )}&s=${encodeURIComponent(this.props.sectionID)}`,
             }}
           >
             <span className="mr-10">Next</span>
@@ -120,21 +128,20 @@ class SelectCourse extends Component {
   }
 }
 
-const mapStateToProps = state => ({
+const mapStateToProps = (state) => ({
   courses: state.get.allCourses,
   courseID: state.route.courseID,
-  sectionID: state.route.sectionID
+  sectionID: state.route.sectionID,
 });
 
-const mapDispatchToProps = dispatch => ({
+const mapDispatchToProps = (dispatch) => ({
   getAllCourses: () => dispatch(getAllCourses()),
-  updateCourseID: value => dispatch(updateCourseID(value)),
-  updateSectionID: value => dispatch(updateSectionID(value))
+  updateCourseID: (value) => dispatch(updateCourseID(value)),
+  updateSectionID: (value) => dispatch(updateSectionID(value)),
+  updateCourse: (value) => dispatch(updateCourse(value)),
+  updateSection: (value) => dispatch(updateSection(value)),
 });
 
 export default withRouter(
-  connect(
-    mapStateToProps,
-    mapDispatchToProps
-  )(SelectCourse)
+  connect(mapStateToProps, mapDispatchToProps)(SelectCourse)
 );

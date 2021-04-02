@@ -5,7 +5,7 @@ import TabList from "../TabList";
 import WordInfo from "../WordInfo";
 import TwoColumnList from "../TwoColumnList";
 
-const BackBTN = props => (
+const BackBTN = (props) => (
   <button
     type="button"
     className="bold--md link-btn--light mb-50"
@@ -18,14 +18,14 @@ const BackBTN = props => (
 class VocabList extends Component {
   state = {
     selectedWord: "",
-    notFound: false
+    notFound: false,
   };
 
-  handleSearchUpdate = word => this.setState({ selectedWord: word });
+  handleSearchUpdate = (word) => this.setState({ selectedWord: word });
 
   handleReset = () => this.setState({ selectedWord: "", notFound: false });
 
-  handleNotFound = value => this.setState({ notFound: value });
+  handleNotFound = (value) => this.setState({ notFound: value });
 
   render() {
     const { notFound, selectedWord } = this.state;
@@ -40,44 +40,88 @@ class VocabList extends Component {
       );
     }
 
+    if (this.props.assignmentType === "vocab list") {
+      return (
+        <>
+          {selectedWord ? (
+            <>
+              <BackBTN controlReset={this.handleReset} />
+              <WordInfo
+                selectedWord={selectedWord}
+                controlNotFound={this.handleNotFound}
+              />
+            </>
+          ) : (
+            <TabList tabHeaders={["Actions", "Actors", "Modalities"]}>
+              <TwoColumnList
+                list={vocab.verblist}
+                controlSearchUpdate={this.handleSearchUpdate}
+                bottomGrid={this.props.bottomGrid}
+                key={this.props.genericToggle}
+              />
+
+              <TwoColumnList
+                list={vocab.nounlist}
+                controlSearchUpdate={this.handleSearchUpdate}
+                bottomGrid={this.props.bottomGrid}
+                key={this.props.genericToggle}
+              />
+
+              <TwoColumnList
+                list={vocab.modifierlist}
+                controlSearchUpdate={this.handleSearchUpdate}
+                bottomGrid={this.props.bottomGrid}
+                key={this.props.genericToggle}
+              />
+            </TabList>
+          )}
+        </>
+      );
+    }
+
     return (
-      <React.Fragment>
+      <>
         {selectedWord ? (
-          <React.Fragment>
+          <>
             <BackBTN controlReset={this.handleReset} />
             <WordInfo
               selectedWord={selectedWord}
               controlNotFound={this.handleNotFound}
             />
-          </React.Fragment>
+          </>
         ) : (
-          <TabList tabHeaders={["Nouns", "Verbs", "Modifiers"]}>
+          <TabList tabHeaders={["Actors", "Actions", "Modalities"]}>
             <TwoColumnList
               list={vocab.nounlist}
               controlSearchUpdate={this.handleSearchUpdate}
               bottomGrid={this.props.bottomGrid}
+              key={this.props.genericToggle}
             />
 
             <TwoColumnList
               list={vocab.verblist}
               controlSearchUpdate={this.handleSearchUpdate}
               bottomGrid={this.props.bottomGrid}
+              key={this.props.genericToggle}
             />
 
             <TwoColumnList
               list={vocab.modifierlist}
               controlSearchUpdate={this.handleSearchUpdate}
               bottomGrid={this.props.bottomGrid}
+              key={this.props.genericToggle}
             />
           </TabList>
         )}
-      </React.Fragment>
+      </>
     );
   }
 }
 
-const mapStateToProps = state => ({
-  assignment: state.get.assignment
+const mapStateToProps = (state) => ({
+  assignment: state.get.assignment,
+  genericToggle: state.genericToggle.genericToggle,
+  assignmentType: state.get.assignment.type,
 });
 
 export default connect(mapStateToProps)(VocabList);

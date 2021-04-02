@@ -5,8 +5,10 @@ import { capitalizeFirstLetter } from "../../utils/stringUtils";
 import { strToArray } from "../../utils/arrUtils";
 import PropTypes from "prop-types";
 
-const DragList = props => {
-  const headers = Object.keys(props.list).filter(header => props.list[header]);
+const DragList = (props) => {
+  const headers = Object.keys(props.list).filter(
+    (header) => props.list[header]
+  );
   return (
     <div className="datalist--drag" role="table">
       {headers.map((header, index) => (
@@ -41,6 +43,7 @@ const DragList = props => {
             <DragContainer
               dragInto={props.bottomGrid}
               list={strToArray(props.list[header])}
+              key={props.genericToggle}
             />
           </div>
         </div>
@@ -50,16 +53,17 @@ const DragList = props => {
 };
 
 DragList.defaultProps = {
-  lang: "en"
+  lang: "en",
 };
 
 DragList.propTypes = {
   lang: PropTypes.string,
-  list: PropTypes.object.isRequired
+  list: PropTypes.object.isRequired,
 };
 
-const mapStateToProps = state => ({
-  bottomGrid: state.tray.bottomGrid
+const mapStateToProps = (state) => ({
+  bottomGrid: state.tray.bottomGrid,
+  genericToggle: state.genericToggle.genericToggle,
 });
 
 export default connect(mapStateToProps)(DragList);

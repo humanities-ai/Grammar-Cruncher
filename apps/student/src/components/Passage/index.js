@@ -9,7 +9,7 @@ import PropTypes from "prop-types";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import TwoColumnList from "../TwoColumnList";
 
-const BackBTN = props => (
+const BackBTN = (props) => (
   <button
     type="button"
     className="bold--md link-btn--light mb-50"
@@ -20,21 +20,47 @@ const BackBTN = props => (
 );
 
 class Passage extends Component {
-  state = { selectedWord: "", arr: [], match: [], wordNotFound: false };
+  state = {
+    selectedWord: "",
+    match: [],
+    wordNotFound: false,
+    arr: [],
+  };
 
   componentDidMount() {
-    this.setState({
-      arr: strToArray(this.props.list)
-    });
+    this.populateArr();
   }
+  populateArr = () => {
+    let string = this.props.list;
+    let tempArr = [];
+    if (string.includes("{")) {
+      let ar = string.split("{");
+      ar.forEach((e) => {
+        let veri = e.split("}");
+        if (veri.length > 1) {
+          tempArr.push(strToArray("{" + veri[0]));
+          if (veri[1] !== "") {
+            tempArr.push(strToArray(veri[1]));
+          }
+        } else if (JSON.stringify(veri) !== '[""]') {
+          tempArr.push(strToArray(veri[0]));
+        }
+      });
+    } else {
+      tempArr.push(strToArray(string));
+    }
+    this.setState({
+      arr: tempArr,
+    });
+  };
 
-  handleSearchUpdate = word =>
+  handleSearchUpdate = (word) =>
     this.setState({ selectedWord: word, wordNotFound: false, match: [] });
 
   handleReset = () =>
     this.setState({ selectedWord: "", wordNotFound: false, match: [] });
 
-  handleNotFound = value => {
+  handleNotFound = (value) => {
     if (value === true) {
       this.props.getAllWords().then(() => {
         const match = findMatch(
@@ -50,6 +76,10 @@ class Passage extends Component {
 
   render() {
     const { match, selectedWord, wordNotFound } = this.state;
+    let mobile = false;
+    if (window.matchMedia("(max-width: 1024px)").matches) {
+      mobile = true;
+    }
 
     if (this.state.arr.length === 0) {
       return <div>Passage is empty</div>;
@@ -70,8 +100,54 @@ class Passage extends Component {
                 list={match.result}
                 controlSearchUpdate={this.handleSearchUpdate}
                 bottomGrid={this.props.bottomGrid}
+                key={this.props.genericToggle}
               />
             </React.Fragment>
+          )}
+        </div>
+      );
+    }
+
+    if (mobile) {
+      return (
+        <div>
+          {selectedWord && <BackBTN controlReset={this.handleReset} />}
+
+          {selectedWord ? (
+            <WordInfo
+              selectedWord={selectedWord}
+              controlSearchUpdate={this.handleSearchUpdate}
+              bottomGrid={this.props.bottomGrid}
+              controlNotFound={this.handleNotFound}
+            />
+          ) : (
+            <div
+              className="passage__drag-container"
+              style={{ marginLeft: "20px" }}
+            >
+              {this.state.arr.map((item, index) => {
+                if (item[0].includes("{")) {
+                  return (
+                    <div key={`passageFragment${index}`}>
+                      <p className="assignment-list-passage-break">
+                        {item.join(" ").replace("{", "")}
+                      </p>
+                    </div>
+                  );
+                }
+                return (
+                  /* Key value is used to repeatedly mount/unmount component to work around re-render issues */
+                  <div key={`passageFragment${index}`}>
+                    <DragContainer
+                      controlSearchUpdate={this.handleSearchUpdate}
+                      dragInto={this.props.bottomGrid}
+                      list={item}
+                      key={this.props.genericToggle}
+                    />
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       );
@@ -90,11 +166,28 @@ class Passage extends Component {
           />
         ) : (
           <div className="passage__drag-container">
-            <DragContainer
-              controlSearchUpdate={this.handleSearchUpdate}
-              dragInto={this.props.bottomGrid}
-              list={this.state.arr}
-            />
+            {this.state.arr.map((item, index) => {
+              if (item[0].includes("{")) {
+                return (
+                  <div key={`passageFragment${index}`}>
+                    <p className="assignment-list-passage-break">
+                      {item.join(" ").replace("{", "")}
+                    </p>
+                  </div>
+                );
+              }
+              return (
+                /* Key value is used to repeatedly mount/unmount component to work around re-render issues */
+                <div key={`passageFragment${index}`}>
+                  <DragContainer
+                    controlSearchUpdate={this.handleSearchUpdate}
+                    dragInto={this.props.bottomGrid}
+                    list={item}
+                    key={this.props.genericToggle}
+                  />
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -103,18 +196,16 @@ class Passage extends Component {
 }
 
 Passage.propTypes = {
-  bottomGrid: PropTypes.array.isRequired
+  bottomGrid: PropTypes.array.isRequired,
 };
 
-const mapStateToProps = state => ({
-  allWords: state.get.allWords
+const mapStateToProps = (state) => ({
+  allWords: state.get.allWords,
+  genericToggle: state.genericToggle.genericToggle,
 });
 
-const mapDispatchToProps = dispatch => ({
-  getAllWords: async () => dispatch(getAllWords())
+const mapDispatchToProps = (dispatch) => ({
+  getAllWords: async () => dispatch(getAllWords()),
 });
 
-export default connect(
-  mapStateToProps,
-  mapDispatchToProps
-)(Passage);
+export default connect(mapStateToProps, mapDispatchToProps)(Passage);

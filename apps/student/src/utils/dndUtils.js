@@ -38,7 +38,7 @@ export const activeElementInfo = (container, direction) => {
   }
 };
 
-export const addNewDraggable = item => {
+export const addNewDraggable = (item) => {
   const container = document.createElement("article");
   container.classList.add("dnd__item");
   container.setAttribute("data-type", "draggable");
@@ -86,7 +86,7 @@ export const addNewDraggable = item => {
   return container;
 };
 
-export const cloneItem = item => {
+export const cloneItem = (item) => {
   const clone = item.cloneNode(true);
   clone.setAttribute("style", "display: none;");
   clone.setAttribute("class", "dnd__item");
@@ -133,7 +133,7 @@ export const createPlaceholder = () => {
   return placeholder;
 };
 
-export const getList = container => {
+export const getList = (container) => {
   return Array.prototype.slice.call(container.children);
 };
 
@@ -147,10 +147,10 @@ export const grabItemIndex = (list, itemID) => {
   return -1;
 };
 
-export const grabPlaceholder = container => {
+export const grabPlaceholder = (container) => {
   const nodes = getList(container);
 
-  const arr = nodes.filter(item => {
+  const arr = nodes.filter((item) => {
     if (item.hasAttribute("data-type")) {
       return item.getAttribute("data-type") === "placeholder";
     }
@@ -170,7 +170,7 @@ export const grabPlaceholderIndex = (container, item) => {
         placeholderIndex = index;
       }
     }
-    return;
+    return placeholderIndex;
   });
 
   return placeholderIndex;
@@ -213,7 +213,7 @@ export const grabNextItem = (container, item, direction) => {
   }
 };
 
-export const isEmptyObj = obj => {
+export const isEmptyObj = (obj) => {
   if (obj) {
     return obj.constructor === Object && Object.keys(obj).length === 0;
   }

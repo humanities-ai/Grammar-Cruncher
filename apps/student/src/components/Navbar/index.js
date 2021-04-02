@@ -1,13 +1,26 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
-import { NavLink } from "react-router-dom";
-import MenuButton from "../MenuButton";
+import { NavLink, withRouter } from "react-router-dom";
+// import MenuButton from "../MenuButton";
 import logo from "../../assets/images/GC-Logo.png";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faAngleLeft } from "@fortawesome/free-solid-svg-icons";
+import { updateBackButton } from "../../actions/pages/assignmentActions";
 
 let resize;
 
 class Navbar extends Component {
-  state = { isMobile: false };
+  constructor(props) {
+    super(props);
+    this.state = { isMobile: false, directionClick: false };
+    this.onDirectionClick = this.onDirectionClick.bind(this);
+  }
+
+  onDirectionClick() {
+    this.setState({
+      directionClick: true,
+    });
+  }
 
   componentDidMount() {
     this.handleSize();
@@ -32,7 +45,26 @@ class Navbar extends Component {
     }
   };
 
+  goBack = () => {
+    window.history.back();
+  };
+
   render() {
+    let backTitle;
+
+    switch (this.props.pageTitle) {
+      case "Select Course and Section":
+        backTitle = "";
+        break;
+      case "Assignments":
+        backTitle = "Course and Section";
+        break;
+      case "Directions":
+        backTitle = "Assignments";
+        break;
+      default:
+    }
+
     const Desktop = (
       <nav className="navigation nav--desktop">
         <div className="logo">
@@ -65,14 +97,6 @@ class Navbar extends Component {
               </NavLink>
             </li>
           </ul>
-          <a
-            className="primary-btn bold--md mr-25"
-            href="https://form.jotform.com/92344538423155"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Report Bug
-          </a>
         </div>
       </nav>
     );
@@ -88,13 +112,87 @@ class Navbar extends Component {
         }
       `}
       >
-        <div>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <>
+            {this.props.pageTitle === "Language Set" && (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                }}
+                onClick={() => {
+                  this.props.updateBackButton();
+                }}
+              >
+                <div>
+                  <FontAwesomeIcon icon={faAngleLeft} size="3x" color="black" />
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    fontSize: "1.2em",
+                    paddingLeft: "5px",
+                    color: "black",
+                  }}
+                >
+                  Directions
+                </div>
+              </div>
+            )}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+              }}
+              onClick={this.goBack}
+            >
+              <div>
+                {backTitle ? (
+                  <FontAwesomeIcon icon={faAngleLeft} size="3x" color="black" />
+                ) : (
+                  ""
+                )}
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  fontSize: "1.2em",
+                  paddingLeft: "5px",
+                  color: "black",
+                }}
+              >
+                {backTitle}
+              </div>
+            </div>
+          </>
+          <h1
+            style={{
+              color: "black",
+              fontSize: "24px",
+            }}
+          >
+            {this.props.pageTitle !== "Language Set"
+              ? backTitle
+                ? ""
+                : "Grammar Cruncher"
+              : null}
+          </h1>
           <img
             className="nav__logo--mobile"
             src={logo}
             alt="German Grammar Cruncher"
           />
-          <MenuButton />
+          {/* <MenuButton /> */}
         </div>
         {this.props.menuState && (
           <div className="nav__menu">
@@ -108,16 +206,6 @@ class Navbar extends Component {
                 >
                   Change Course
                 </NavLink>
-              </li>
-              <li className="center-text">
-                <a
-                  className="primary-btn bold--md mt-15"
-                  href="https://form.jotform.com/92344538423155"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Report Bug
-                </a>
               </li>
             </ul>
           </div>
@@ -134,10 +222,16 @@ class Navbar extends Component {
   }
 }
 
-const mapStateToProps = state => ({
+const mapStateToProps = (state) => ({
   menuState: state.menuBTN.toggleMenu,
   courseID: state.route.courseID,
-  sectionID: state.route.sectionID
+  sectionID: state.route.sectionID,
+  pageTitle: state.mainContainer.pageTitle,
+  assignmentName: state.get.assignment.name,
 });
 
-export default connect(mapStateToProps)(Navbar);
+const mapDispatchToProps = (dispatch) => ({
+  updateBackButton: (value) => dispatch(updateBackButton(value)),
+});
+
+export default withRouter(connect(mapStateToProps, mapDispatchToProps)(Navbar));

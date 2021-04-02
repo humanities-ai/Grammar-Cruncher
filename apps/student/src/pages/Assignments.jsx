@@ -2,6 +2,7 @@ import React, { Component } from "react";
 import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
 import { getAllAssignments } from "../actions/HTTP-requests/getActions";
+import { updateAssignmentName } from "../actions/pages/assignmentActions";
 import moment from "moment";
 import PageTemplate from "../components/PageTemplate";
 import AssignmentCards from "../components/AssignmentCards";
@@ -18,17 +19,21 @@ class Assignments extends Component {
     courseName: "",
     sectionName: "",
     courseid: "",
-    sectionid: ""
+    sectionid: "",
   };
 
   componentDidMount() {
     this.props.getAllAssignments().then(() => this.findAssignments());
   }
 
+  componentWillUnmount() {
+    this.props.updateAssignmentName("");
+  }
+
   findAssignments = () => {
     const { allAssignments } = this.props;
     const params = new URLSearchParams(this.props.location.search);
-    const matchedAssignments = allAssignments.filter(assignment => {
+    const matchedAssignments = allAssignments.filter((assignment) => {
       if (
         assignment.course.id === params.get("c") &&
         assignment.section.id === params.get("s")
@@ -39,27 +44,30 @@ class Assignments extends Component {
     });
 
     if (matchedAssignments.length <= 0) {
-      return this.setState({ noAssignments: true })
+      return this.setState({ noAssignments: true });
     } else {
-      return this.setState({
-        courseid: params.get("c"),
-        sectionid: params.get("s")
-      }, () => this.parseAssignments(matchedAssignments));
+      return this.setState(
+        {
+          courseid: params.get("c"),
+          sectionid: params.get("s"),
+        },
+        () => this.parseAssignments(matchedAssignments)
+      );
     }
 
     //return this.parseAssignments(matchedAssignments);
   };
 
-  parseAssignments = matchedAssignments => {
+  parseAssignments = (matchedAssignments) => {
     let obj = {
       firstDate: "",
       lastDate: "",
       modules: {},
       startObj: {},
-      dueObj: {}
+      dueObj: {},
     };
 
-    matchedAssignments.forEach(assignment => {
+    matchedAssignments.forEach((assignment) => {
       // Add by Dates
       const start = assignment.start && moment.unix(assignment.start / 1000);
       obj = this.addAssignmentByDate(assignment, start, "startObj", obj);
@@ -88,7 +96,7 @@ class Assignments extends Component {
       filter: obj.modules,
       selectedFilter: "modules",
       courseName: matchedAssignments[0].course.name,
-      sectionName: matchedAssignments[0].section.name
+      sectionName: matchedAssignments[0].section.name,
     });
   };
 
@@ -107,8 +115,8 @@ class Assignments extends Component {
           assignments:
             week && week.assignments
               ? [...week.assignments, assignment]
-              : [assignment]
-        }
+              : [assignment],
+        },
       };
     } else {
       //if date is invalid then assignment belongs to no exp.
@@ -120,26 +128,20 @@ class Assignments extends Component {
             obj[key].noexp && obj[key].noexp.assignments
               ? [...obj[key].noexp.assignments, assignment]
               : [assignment],
-          label: key === "dueObj" ? "No Expiration Date" : "No Start Date"
-        }
+          label: key === "dueObj" ? "No Expiration Date" : "No Start Date",
+        },
       };
     }
 
     return obj;
   };
 
-  addDateLabels = obj => {
+  addDateLabels = (obj) => {
     if (obj.firstDate && obj.lastDate) {
       for (let i = obj.firstDate.isoWeek(); i <= obj.lastDate.isoWeek(); i++) {
-        const mon = moment()
-          .week(i)
-          .startOf("isoWeek")
-          .format("MMM DD, YYYY");
+        const mon = moment().week(i).startOf("isoWeek").format("MMM DD, YYYY");
 
-        const sun = moment()
-          .week(i)
-          .endOf("isoWeek")
-          .format("MMM DD, YYYY");
+        const sun = moment().week(i).endOf("isoWeek").format("MMM DD, YYYY");
 
         if (obj.startObj[i] !== undefined) {
           obj.startObj[i].label = `${mon} - ${sun}`;
@@ -162,27 +164,29 @@ class Assignments extends Component {
       a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
     );
 
-    return keys.map(key => ({
+    return keys.map((key) => ({
       label: isModule ? key : obj[key].label,
-      assignments: isModule ? obj[key] : obj[key].assignments
+      assignments: isModule ? obj[key] : obj[key].assignments,
     }));
   };
 
-  handleFilter = key =>
+  handleFilter = (key) =>
     this.setState({
       filter: this.state[key],
-      selectedFilter: key
+      selectedFilter: key,
     });
 
   render() {
     const {
       assignments,
-      courseName,
+      // courseName,
       filter,
-      sectionName,
+      // sectionName,
       selectedFilter,
-      noAssignments
+      noAssignments,
     } = this.state;
+
+    const mobile = window.matchMedia("(max-width: 1024px)").matches;
 
     if (noAssignments) {
       return (
@@ -200,82 +204,155 @@ class Assignments extends Component {
       );
     }
 
+    if (mobile) {
+      return (
+        <PageTemplate title="Assignments">
+          <React.Fragment>
+            <div className="flex space-between wrap inset">
+              <div>
+                {/* <p className="mb-5">
+                  <span className="bold--lg">Course: </span>
+                  <span className="reg--lg">{courseName}</span>
+                </p>
+                <p>
+                  <span className="bold--lg">Section: </span>
+                  <span className="reg--lg">{sectionName}</span>
+                </p> */}
+                <span className="bold--lg">Choose Your Assignment</span>
+                <p className="bold--md mb-5">Sort by:</p>
+              </div>
+              <div
+                style={{
+                  display: "inline-flex",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <button
+                  style={{ paddingRight: "25px", paddingLeft: "25px" }}
+                  className={`
+                  bold--md
+                  ${
+                    selectedFilter === "modules"
+                      ? "group-btn__left--selected"
+                      : "group-btn__left"
+                  }
+                `}
+                  onClick={() => this.handleFilter("modules")}
+                >
+                  Modules
+                </button>
+                <button
+                  className={`
+                bold--md
+                ${
+                  selectedFilter === "due"
+                    ? "group-btn__mid--selected"
+                    : "group-btn__mid"
+                }
+              `}
+                  onClick={() => this.handleFilter("due")}
+                >
+                  Due Date
+                </button>
+                <button
+                  className={`
+                bold--md
+                ${
+                  selectedFilter === "start"
+                    ? "group-btn__right--selected"
+                    : "group-btn__right"
+                }
+              `}
+                  onClick={() => this.handleFilter("start")}
+                >
+                  Start Date
+                </button>
+              </div>
+            </div>
+
+            <AssignmentCards
+              items={filter}
+              courseid={this.state.courseid}
+              sectionid={this.state.sectionid}
+              {...this.props}
+            />
+          </React.Fragment>
+        </PageTemplate>
+      );
+    }
+
     return (
       <PageTemplate title="Assignments">
         <React.Fragment>
           <div className="flex space-between wrap inset">
             <div>
-              <p className="mb-5">
-                <span className="bold--lg">Course: </span>
-                <span className="reg--lg">{courseName}</span>
-              </p>
-              <p>
-                <span className="bold--lg">Section: </span>
-                <span className="reg--lg">{sectionName}</span>
-              </p>
-            </div>
-            <div>
+              <span className="bold--lg">Choose Your Assignment</span>
               <p className="bold--md mb-5">Sort by:</p>
-              <button
-                className={`
+              <div>
+                <button
+                  className={`
                 bold--md
                 ${
                   selectedFilter === "modules"
                     ? "group-btn__left--selected"
                     : "group-btn__left"
-                  }
+                }
               `}
-                onClick={() => this.handleFilter("modules")}
-              >
-                Modules
-              </button>
-              <button
-                className={`
+                  onClick={() => this.handleFilter("modules")}
+                >
+                  Modules
+                </button>
+                <button
+                  className={`
               bold--md
               ${
-                  selectedFilter === "due"
-                    ? "group-btn__mid--selected"
-                    : "group-btn__mid"
-                  }
+                selectedFilter === "due"
+                  ? "group-btn__mid--selected"
+                  : "group-btn__mid"
+              }
             `}
-                onClick={() => this.handleFilter("due")}
-              >
-                Due Date
-              </button>
-              <button
-                className={`
+                  onClick={() => this.handleFilter("due")}
+                >
+                  Due Date
+                </button>
+                <button
+                  className={`
               bold--md
               ${
-                  selectedFilter === "start"
-                    ? "group-btn__right--selected"
-                    : "group-btn__right"
-                  }
+                selectedFilter === "start"
+                  ? "group-btn__right--selected"
+                  : "group-btn__right"
+              }
             `}
-                onClick={() => this.handleFilter("start")}
-              >
-                Start Date
-              </button>
+                  onClick={() => this.handleFilter("start")}
+                >
+                  Start Date
+                </button>
+              </div>
             </div>
           </div>
 
-          <AssignmentCards items={filter} courseid={this.state.courseid} sectionid={this.state.sectionid} {...this.props} />
+          <AssignmentCards
+            items={filter}
+            courseid={this.state.courseid}
+            sectionid={this.state.sectionid}
+            {...this.props}
+          />
         </React.Fragment>
       </PageTemplate>
     );
   }
 }
 
-const mapStateToProps = state => ({
-  allAssignments: state.get.allAssignments
+const mapStateToProps = (state) => ({
+  allAssignments: state.get.allAssignments,
 });
 
-const mapDispatchToProps = dispatch => ({
-  getAllAssignments: async () => dispatch(getAllAssignments())
+const mapDispatchToProps = (dispatch) => ({
+  getAllAssignments: async () => dispatch(getAllAssignments()),
+  updateAssignmentName: (value) => dispatch(updateAssignmentName(value)),
 });
 
 export default withRouter(
-  connect(
-    mapStateToProps,
-    mapDispatchToProps
-  )(Assignments)
+  connect(mapStateToProps, mapDispatchToProps)(Assignments)
 );

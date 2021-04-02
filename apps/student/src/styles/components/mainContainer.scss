@@ -59,6 +59,11 @@
     border-radius: 0;
     box-shadow: none;
     margin: 0;
+
+    &__title {
+      text-align: center;
+      white-space: normal;
+    }
   }
 
   .main__container--body {
@@ -74,10 +79,10 @@
 
 @media (max-width: $mobile) {
   .main__body {
-    padding: 2.5rem 0.5rem;
+    padding: 1.5rem 0.5rem;
   }
 
   .main__header {
-    padding: 2.5rem 0.5rem 0.5rem 0.5rem;
+    padding: 1rem 0.5rem 1rem 0.5rem;
   }
 }
