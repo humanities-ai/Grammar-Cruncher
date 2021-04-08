@@ -11,9 +11,9 @@ pipelines:
         artifacts:
           - packaged/**
     - step:
-        image: maven:3.3.3
+        image: maven:3.3.9
         script:
-          - pipe: atlassian/bitbucket-upload-file:0.1.2
+          - pipe: atlassian/bitbucket-upload-file:0.3.2
             variables:
               BITBUCKET_USERNAME: $BITBUCKET_USERNAME
               BITBUCKET_APP_PASSWORD: $BITBUCKET_APP_PASSWORD
