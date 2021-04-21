@@ -11,6 +11,13 @@ pipelines:
         artifacts:
           - packaged/**
     - step:
+        script:
+          - git clone git@bitbucket.org:ufwebservices/gc-admin-built-files.git
+          - rsync -a packaged/ gc-admin-built-files
+          - cd gc-admin-built-files
+          - git commit -m "Updating files with latest build."
+          - git push
+    - step:
         image: maven:3.3.9
         script:
           - pipe: atlassian/bitbucket-upload-file:0.3.2
