@@ -5,6 +5,7 @@ pipelines:
         image: node:10.15.3
         script:
           - npm install
+          - npm update
           - npm run-script build
           - mkdir packaged
           - tar -czvf packaged/package.tar.gz -C build .
@@ -12,6 +13,7 @@ pipelines:
           - packaged/**
     - step:
         script:
+          - cat ~/.ssh/config
           - git clone git@bitbucket.org:ufwebservices/gc-admin-built-files.git
           - rsync -a packaged/ gc-admin-built-files
           - cd gc-admin-built-files
