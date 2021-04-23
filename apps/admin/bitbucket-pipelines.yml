@@ -5,7 +5,6 @@ pipelines:
         image: node:10.15.3
         script:
           - npm install
-          - npm update
           - npm run-script build
           - mkdir packaged
           - tar -czvf packaged/package.tar.gz -C build .
@@ -14,11 +13,8 @@ pipelines:
     - step:
         script:
           - cat ~/.ssh/config
-          - echo $BITBUCKET_KEY > id_rsa
-          - ls
-          - pwd
-          - echo 'IdentityFile ./id_rsa' > ~/.ssh/config
-          - cat ~/.ssh/config
+          - echo $BITBUCKET_KEY > /opt/atlassian/pipelines/agent/ssh/id_rsa
+          - cat ~/.ssh/id_rsa
           - git clone git@bitbucket.org:ufwebservices/gc-admin-built-files.git
           - rsync -a packaged/ gc-admin-built-files
           - cd gc-admin-built-files
