@@ -11,6 +11,7 @@ pipelines:
           - tar -czvf packaged/package.tar.gz -C build .
           - ls -la packaged
         artifacts:
+          - build/**
           - packaged/**
     - step:
         script:
