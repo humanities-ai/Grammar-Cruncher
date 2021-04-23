@@ -14,17 +14,18 @@ pipelines:
     - step:
         script:
           - git clone git@bitbucket.org:ufwebservices/gc-admin-built-files.git
-          - rsync -a build/ gc-admin-built-files
-          - cat ~/.ssh/config
-          - echo $BITBUCKET_KEY > /opt/atlassian/pipelines/agent/build/id_rsa
-          - echo 'Host bitbucket.org' >> ~/.ssh/config
-          - echo 'IdentityFile /opt/atlassian/pipelines/agent/build/id_rsa' >> ~/.ssh/config
-          - cat /opt/atlassian/pipelines/agent/build/id_rsa
-          - cat ~/.ssh/config
-          - chmod 600 id_rsa
+          # - cat ~/.ssh/config
+          # - echo $BITBUCKET_KEY > /opt/atlassian/pipelines/agent/build/id_rsa
+          # - echo 'Host bitbucket.org' >> ~/.ssh/config
+          # - echo 'IdentityFile /opt/atlassian/pipelines/agent/build/id_rsa' >> ~/.ssh/config
+          # - cat /opt/atlassian/pipelines/agent/build/id_rsa
+          # - cat ~/.ssh/config
+          # - chmod 600 id_rsa
           - cd gc-admin-built-files
           - git config user.name $BITBUCKET_USERNAME
           - git config user.email $BITBUCKET_EMAIL
+          - git pull
+          - rsync -a ../build/ ./
           - git add -A
           - git commit -m "Updating files with build $BITBUCKET_COMMIT."
           - git push
