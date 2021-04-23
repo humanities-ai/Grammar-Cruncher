@@ -15,9 +15,10 @@ pipelines:
           - git clone git@bitbucket.org:ufwebservices/gc-admin-built-files.git
           - rsync -a packaged/ gc-admin-built-files
           - cd gc-admin-built-files
-          - git commit -m "Updating files with latest build."
+          - git config user.name $BITBUCKET_USERNAME
+          - git config user.email $BITBUCKET_EMAIL
+          - git commit -m "Updating files with build $BITBUCKET_COMMIT."
           - git push
-          - rm id_rsa
     - step:
         image: maven:3.3.9
         script:
