@@ -13,8 +13,11 @@ pipelines:
     - step:
         script:
           - git clone git@bitbucket.org:ufwebservices/gc-admin-built-files.git
+          - ls -la packaged
           - rsync -a packaged/ gc-admin-built-files
+          - ls -la gc-admin-built-files
           - cd gc-admin-built-files
+          - ls -la gc-admin-built-files
           - git config user.name $BITBUCKET_USERNAME
           - git config user.email $BITBUCKET_EMAIL
           - git commit -m "Updating files with build $BITBUCKET_COMMIT."
