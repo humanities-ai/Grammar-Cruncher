@@ -16,7 +16,6 @@ pipelines:
           - echo $BITBUCKET_KEY > /opt/atlassian/pipelines/agent/build/id_rsa
           - echo 'IdentityFile /opt/atlassian/pipelines/agent/build/id_rsa' > ~/.ssh/config
           - ls -la
-          - cat /opt/atlassian/pipelines/agent/build/id_rsa2
           - cat ~/.ssh/config
           - chmod 600 id_rsa
           - git clone git@bitbucket.org:ufwebservices/gc-admin-built-files.git
