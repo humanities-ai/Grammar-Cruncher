@@ -17,8 +17,8 @@ pipelines:
           - rsync -a build/ gc-admin-built-files
           - cat ~/.ssh/config
           - echo $BITBUCKET_KEY > /opt/atlassian/pipelines/agent/build/id_rsa
-          - echo 'IdentityFile /opt/atlassian/pipelines/agent/build/id_rsa' > ~/.ssh/config
-          - ls -la
+          - echo 'Host bitbucket.org' >> ~/.ssh/config
+          - echo 'IdentityFile /opt/atlassian/pipelines/agent/build/id_rsa' >> ~/.ssh/config
           - cat /opt/atlassian/pipelines/agent/build/id_rsa
           - cat ~/.ssh/config
           - chmod 600 id_rsa
