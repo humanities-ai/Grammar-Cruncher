@@ -7,17 +7,19 @@ pipelines:
           - npm install
           - npm run-script build
           - mkdir packaged
+          - ls -la build
           - tar -czvf packaged/package.tar.gz -C build .
+          -ls -la packaged
         artifacts:
           - packaged/**
     - step:
         script:
           - git clone git@bitbucket.org:ufwebservices/gc-admin-built-files.git
-          - ls -la packaged
-          - rsync -a packaged/ gc-admin-built-files
+          - ls -la build
+          - rsync -a build/ gc-admin-built-files
           - ls -la gc-admin-built-files
           - cd gc-admin-built-files
-          - ls -la gc-admin-built-files
+          - ls -la
           - git config user.name $BITBUCKET_USERNAME
           - git config user.email $BITBUCKET_EMAIL
           - git commit -m "Updating files with build $BITBUCKET_COMMIT."
