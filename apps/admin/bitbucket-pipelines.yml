@@ -12,12 +12,6 @@ pipelines:
           - packaged/**
     - step:
         script:
-          - cat ~/.ssh/config
-          - echo $BITBUCKET_KEY > /opt/atlassian/pipelines/agent/build/id_rsa
-          - echo 'IdentityFile /opt/atlassian/pipelines/agent/build/id_rsa' > ~/.ssh/config
-          - ls -la
-          - cat ~/.ssh/config
-          - chmod 600 id_rsa
           - git clone git@bitbucket.org:ufwebservices/gc-admin-built-files.git
           - rsync -a packaged/ gc-admin-built-files
           - cd gc-admin-built-files
