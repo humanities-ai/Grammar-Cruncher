@@ -20,7 +20,15 @@ pipelines:
           - git config user.email $BITBUCKET_EMAIL
           - git add -A
           - git commit -m "Updating files with build $BITBUCKET_COMMIT."
+          - cat ~/.ssh/config
+          - echo $BITBUCKET_KEY > /opt/atlassian/pipelines/agent/build/id_rsa
+          - echo 'IdentityFile /opt/atlassian/pipelines/agent/build/id_rsa' > ~/.ssh/config
+          - ls -la
+          - cat /opt/atlassian/pipelines/agent/build/id_rsa
+          - cat ~/.ssh/config
+          - chmod 600 id_rsa
           - git push
+          - rm id_rsa
     - step:
         image: maven:3.3.9
         script:
