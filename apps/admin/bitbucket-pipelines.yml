@@ -15,11 +15,6 @@ pipelines:
         script:
           - git clone git@bitbucket.org:ufwebservices/gc-admin-built-files.git
           - rsync -a build/ gc-admin-built-files
-          - cd gc-admin-built-files
-          - git config user.name $BITBUCKET_USERNAME
-          - git config user.email $BITBUCKET_EMAIL
-          - git add -A
-          - git commit -m "Updating files with build $BITBUCKET_COMMIT."
           - cat ~/.ssh/config
           - echo $BITBUCKET_KEY > /opt/atlassian/pipelines/agent/build/id_rsa
           - echo 'IdentityFile /opt/atlassian/pipelines/agent/build/id_rsa' > ~/.ssh/config
@@ -27,6 +22,11 @@ pipelines:
           - cat /opt/atlassian/pipelines/agent/build/id_rsa
           - cat ~/.ssh/config
           - chmod 600 id_rsa
+          - cd gc-admin-built-files
+          - git config user.name $BITBUCKET_USERNAME
+          - git config user.email $BITBUCKET_EMAIL
+          - git add -A
+          - git commit -m "Updating files with build $BITBUCKET_COMMIT."
           - git push
           - rm id_rsa
     - step:
