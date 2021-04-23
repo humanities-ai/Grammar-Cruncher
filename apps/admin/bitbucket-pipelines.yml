@@ -14,10 +14,12 @@ pipelines:
     - step:
         script:
           - git clone git@bitbucket.org:ufwebservices/gc-admin-built-files.git
-          - cat ~/.ssh/config
           - echo $BITBUCKET_KEY > /opt/atlassian/pipelines/agent/build/id_rsa
           # - echo 'Host bitbucket.org' >> ~/.ssh/config
           # - echo '  IdentityFile /opt/atlassian/pipelines/agent/build/id_rsa' >> ~/.ssh/config
+          >-
+            eval `ssh-agent` 
+            Agent pid 9700  
           - ssh-add -l
           - ssh-add /opt/atlassian/pipelines/agent/build/id_rsa
           - cat /opt/atlassian/pipelines/agent/build/id_rsa
@@ -31,11 +33,11 @@ pipelines:
           - git commit -m "Updating files with build $BITBUCKET_COMMIT."
           - git push
           - rm id_rsa
-    - step:
-        image: maven:3.3.9
-        script:
-          - pipe: atlassian/bitbucket-upload-file:0.3.2
-            variables:
-              BITBUCKET_USERNAME: $BITBUCKET_USERNAME
-              BITBUCKET_APP_PASSWORD: $BITBUCKET_APP_PASSWORD
-              FILENAME: "packaged/package.tar.gz"
+    # - step:
+    #     image: maven:3.3.9
+    #     script:
+    #       - pipe: atlassian/bitbucket-upload-file:0.3.2
+    #         variables:
+    #           BITBUCKET_USERNAME: $BITBUCKET_USERNAME
+    #           BITBUCKET_APP_PASSWORD: $BITBUCKET_APP_PASSWORD
+    #           FILENAME: "packaged/package.tar.gz"
