@@ -167,7 +167,7 @@ class Assignments extends Component {
               controlDeleteRow={this.handleDeleteRow}
               controlRowSort={this.handleSort}
               controlEditRow={this.handleEditRow}
-              headers={["name", "type", "grade", "start", "due", "publish"]}
+              headers={["name", "type", "grade", "start", "due", "published"]}
               rows={this.state.pageOfItems.map((item, index) => ({
                 name: item.name,
                 type: item.type,
