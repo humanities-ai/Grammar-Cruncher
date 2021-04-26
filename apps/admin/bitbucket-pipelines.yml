@@ -2,44 +2,8 @@ pipelines:
   default:
     - step:
         script:
-          - pipe: atlassian/trigger-pipeline:4.1.5
+          - pipe: atlassian/trigger-pipeline:4.2.1
             variables:
               BITBUCKET_USERNAME: $BITBUCKET_USERNAME
               BITBUCKET_APP_PASSWORD: $BITBUCKET_APP_PASSWORD
               REPOSITORY: 'gc-admin-built-files'
-    # - step:
-    #     name: Build React Project
-    #     image: node:10.15.3
-    #     script:
-    #       - npm install
-    #       - npm run-script build
-          # - mkdir packaged
-          # - tar -czvf packaged/package.tar.gz -C build .
-        # artifacts:
-          # - build/**
-          # - packaged/**
-    # - step:
-    #     script:
-    #       - git clone git@bitbucket.org:ufwebservices/gc-admin-built-files.git
-    #       - echo $BITBUCKET_KEY > /opt/atlassian/pipelines/agent/build/id_rsa
-    #       # - echo 'Host bitbucket.org' >> ~/.ssh/config
-    #       # - echo '  IdentityFile /opt/atlassian/pipelines/agent/build/id_rsa' >> ~/.ssh/config
-    #       - cat /opt/atlassian/pipelines/agent/build/id_rsa
-    #       - cat ~/.ssh/config
-    #       - chmod 600 id_rsa
-    #       - cd gc-admin-built-files
-    #       - git config user.name $BITBUCKET_USERNAME
-    #       - git config user.email $BITBUCKET_EMAIL
-    #       - rsync -a ../build/ ./
-    #       - git add -A
-    #       - git commit -m "Updating files with build $BITBUCKET_COMMIT."
-    #       - git push
-    #       - rm id_rsa
-    # - step:
-    #     image: maven:3.3.9
-    #     script:
-    #       - pipe: atlassian/bitbucket-upload-file:0.3.2
-    #         variables:
-    #           BITBUCKET_USERNAME: $BITBUCKET_USERNAME
-    #           BITBUCKET_APP_PASSWORD: $BITBUCKET_APP_PASSWORD
-    #           FILENAME: "packaged/package.tar.gz"
