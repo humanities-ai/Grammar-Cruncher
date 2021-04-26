@@ -127,11 +127,11 @@ class DataTable extends Component {
                   >
                     {capitalizeFirstLetter(header)}
                     {sortedCol !== header ? (
-                      <FontAwesomeIcon className="ml-15" icon="sort" />
+                      <FontAwesomeIcon className="ml-5" icon="sort" />
                     ) : sortDirection === "ascending" ? (
-                      <FontAwesomeIcon className="ml-15" icon="sort-up" />
+                      <FontAwesomeIcon className="ml-5" icon="sort-up" />
                     ) : (
-                      <FontAwesomeIcon className="ml-15" icon="sort-down" />
+                      <FontAwesomeIcon className="ml-5" icon="sort-down" />
                     )}
                   </button>
                 </th>
