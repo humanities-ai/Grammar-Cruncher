@@ -1,12 +1,12 @@
 pipelines:
   default:
     - step:
-      script:
-        - pipe: atlassian/trigger-pipeline:4.1.5
-          variables:
-            BITBUCKET_USERNAME: $BITBUCKET_USERNAME
-            BITBUCKET_APP_PASSWORD: $BITBUCKET_APP_PASSWORD
-            REPOSITORY: 'gc-admin-built-files'
+        script:
+          - pipe: atlassian/trigger-pipeline:4.1.5
+            variables:
+              BITBUCKET_USERNAME: $BITBUCKET_USERNAME
+              BITBUCKET_APP_PASSWORD: $BITBUCKET_APP_PASSWORD
+              REPOSITORY: 'gc-admin-built-files'
     # - step:
     #     name: Build React Project
     #     image: node:10.15.3
