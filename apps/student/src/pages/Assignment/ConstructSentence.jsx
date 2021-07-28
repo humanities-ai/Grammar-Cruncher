@@ -66,8 +66,40 @@ class ConstructSentence extends Component {
   }
 
   handleCopyToClipboard = () => {
+    const positionDescriptions = [];
+    const userPositions = [];
+    const positions = this.props.positions;
+    const sentenceValues = Object.values(this.props.sentence);
+    let objLength = Object.keys(positions).length;
+    let sentenceObjectLength = Object.keys(this.props.sentence).length;
+
+    for (let i = 0; i < objLength; i++) {
+      positionDescriptions.push(positions[i].desc);
+    }
+
+    for (let i = 0; i < sentenceObjectLength; i++) {
+      userPositions.push(sentenceValues[i].text.toString());
+    }
+
+    let textBody = '';
+
+    const positionsLength = positionDescriptions.length;
+    for(let i = 0; i < positionsLength; i++){
+        textBody += "Position";
+        textBody += i + 1;
+        textBody += " : ";
+        textBody += positionDescriptions[i];
+        textBody += '\n';
+        textBody += userPositions[i];
+        if(userPositions[i]){textBody += '\n';}
+        textBody += '\n';
+    }
+    textBody += '\n';
+    textBody += this.props.passage;
+
     const textArea = document.createElement("textarea");
-    textArea.value = this.sentenceDisplay.current.innerText;
+    textArea.value = textBody;
+
     document.body.appendChild(textArea);
     textArea.focus();
     textArea.select();
@@ -342,6 +374,7 @@ const mapStateToProps = (state) => ({
   genericToggle: state.genericToggle.genericToggle,
   phraseBuilderMultiSelect: state.genericToggle.phraseBuilderMultiSelect,
   isPractice: state.get.assignment.grade,
+  passage: state.get.assignment.passage,
 });
 
 const mapDispatchToProps = (dispatch) => ({
