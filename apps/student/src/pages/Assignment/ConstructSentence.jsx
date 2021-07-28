@@ -78,11 +78,11 @@ class ConstructSentence extends Component {
     }
 
     for (let i = 0; i < sentenceObjectLength; i++) {
-      userPositions.push(sentenceValues[i].text.toString());
+      userPositions.push(sentenceValues[i].text.join(' '));
     }
 
     let textBody = '';
-
+console.log(userPositions[0]);
     const positionsLength = positionDescriptions.length;
     for(let i = 0; i < positionsLength; i++){
         textBody += "Position";
@@ -90,6 +90,7 @@ class ConstructSentence extends Component {
         textBody += " : ";
         textBody += positionDescriptions[i];
         textBody += '\n';
+        if(userPositions[i]){textBody += '-';}
         textBody += userPositions[i];
         if(userPositions[i]){textBody += '\n';}
         textBody += '\n';
