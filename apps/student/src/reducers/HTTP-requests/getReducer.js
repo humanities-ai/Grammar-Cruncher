@@ -1,6 +1,7 @@
 import { GetActions } from "../../actions/types";
 const {
   GET_ALL_ASSIGNMENTS,
+  GET_SECTION_ASSIGNMENTS,
   GET_ALL_WORDS,
   GET_COURSES,
   GET_SPECIFIC_ASSIGNMENT,
@@ -10,6 +11,7 @@ const {
 
 const initialState = {
   allAssignments: [],
+  allSectionAssignments: [],
   allCourses: [],
   allWords: [],
   assignment: [],
@@ -23,6 +25,12 @@ export default function (state = initialState, action) {
       return {
         ...state,
         allAssignments: action.payload,
+        sessionExpired: false
+      };
+    case GET_SECTION_ASSIGNMENTS:
+      return {
+        ...state,
+        allSectionAssignments: action.payload,
         sessionExpired: false
       };
     case GET_ALL_WORDS:

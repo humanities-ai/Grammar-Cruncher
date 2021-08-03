@@ -64,6 +64,7 @@ export const TrayActions = {
 // ######################## HTTP-requests > GET ########################
 export const GetActions = {
   GET_ALL_ASSIGNMENTS: "GET_ALL_ASSIGNMENTS",
+  GET_SECTION_ASSIGNMENTS: "GET_SECTION_ASSIGNMENTS",
   GET_ALL_WORDS: "GET_ALL_WORDS",
   GET_COURSES: "GET_COURSES",
   GET_SPECIFIC_ASSIGNMENT: "GET_SPECIFIC_ASSIGNMENT",

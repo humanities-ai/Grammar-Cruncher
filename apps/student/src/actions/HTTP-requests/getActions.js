@@ -3,6 +3,7 @@ import { apiParser } from "../../utils/httpUtils";
 import axios from "axios";
 const {
   GET_ALL_ASSIGNMENTS,
+  GET_SECTION_ASSIGNMENTS,
   GET_ALL_WORDS,
   GET_COURSES,
   GET_SPECIFIC_ASSIGNMENT,
@@ -20,6 +21,21 @@ export const getAllAssignments = () => {
       dispatch({
         type: GET_ALL_ASSIGNMENTS,
         payload: data
+      });
+    });
+};
+
+export const getSectionAssignments = (payload) => {
+  const API_HOST_URL = apiParser("assignment-section", {
+    param2: payload
+  });
+  const request = axios.get(API_HOST_URL);
+  
+  return (dispatch) => 
+    request.then(({ data }) => {
+      dispatch({
+        type: GET_SECTION_ASSIGNMENTS,
+        payload: data 
       });
     });
 };

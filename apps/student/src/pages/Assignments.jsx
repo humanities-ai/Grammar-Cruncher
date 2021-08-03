@@ -1,8 +1,9 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
-import { getAllAssignments } from "../actions/HTTP-requests/getActions";
+// import { getAllAssignments } from "../actions/HTTP-requests/getActions";
 import { updateAssignmentName } from "../actions/pages/assignmentActions";
+import { getSectionAssignments } from "../actions/HTTP-requests/getActions";
 import moment from "moment";
 import PageTemplate from "../components/PageTemplate";
 import AssignmentCards from "../components/AssignmentCards";
@@ -22,41 +23,72 @@ class Assignments extends Component {
     sectionid: "",
   };
 
-  componentDidMount() {
-    this.props.getAllAssignments().then(() => this.findAssignments());
-  }
+//  componentDidMount() {
+//    this.props.getAllAssignments().then(() => this.findAssignments());
+//  }
+
+componentDidMount() {
+  const sectionId = (new URLSearchParams(this.props.location.search)).get("s");
+  this.props.getSectionAssignments(sectionId).then(() => this.findSectionAssignments());
+}
 
   componentWillUnmount() {
     this.props.updateAssignmentName("");
   }
 
-  findAssignments = () => {
-    const { allAssignments } = this.props;
-    const params = new URLSearchParams(this.props.location.search);
-    const matchedAssignments = allAssignments.filter((assignment) => {
-      if (
-        assignment.course.id === params.get("c") &&
-        assignment.section.id === params.get("s")
-      ) {
-        return true;
-      }
-      return false;
-    });
+//  findAssignments = () => {
+//    const { allAssignments } = this.props;
+//    const params = new URLSearchParams(this.props.location.search);
+//    const matchedAssignments = allAssignments.filter((assignment) => {
+//      if (
+//        assignment.course.id === params.get("c") &&
+//        assignment.section.id === params.get("s")
+//      ) {
+//        return true;
+//      }
+//      return false;
+//    });
 
-    if (matchedAssignments.length <= 0) {
+//    if (matchedAssignments.length <= 0) {
+//      return this.setState({ noAssignments: true });
+//    } else {
+//      return this.setState(
+//        {
+//          courseid: params.get("c"),
+//          sectionid: params.get("s"),
+//        },
+//        () => this.parseAssignments(matchedAssignments)
+//      );
+//    }
+//
+//    //return this.parseAssignments(matchedAssignments);
+//  };
+
+findSectionAssignments = () => {  
+  const { sectionAssignments } = this.props;
+  const params = new URLSearchParams(this.props.location.search);
+  const matchedAssignments = (sectionAssignments.filter((assignment) => {
+    if (
+      assignment.course.id === params.get("c") &&
+      assignment.section.id === params.get("s")
+    ) {
+      return true;
+    }
+    return false;
+  }));
+    if (matchedAssignments.length <=0) {
       return this.setState({ noAssignments: true });
     } else {
       return this.setState(
-        {
-          courseid: params.get("c"),
-          sectionid: params.get("s"),
-        },
-        () => this.parseAssignments(matchedAssignments)
-      );
-    }
+            {
+              courseid: params.get("c"),
+              sectionid: params.get("s"),
+            },
+            () => this.parseAssignments(matchedAssignments)
+          );
+        }
+    };
 
-    //return this.parseAssignments(matchedAssignments);
-  };
 
   parseAssignments = (matchedAssignments) => {
     let obj = {
@@ -344,12 +376,21 @@ class Assignments extends Component {
   }
 }
 
+//  const mapStateToProps = (state) => ({
+//    allAssignments: state.get.allAssignments,
+//  });
+
+//  const mapDispatchToProps = (dispatch) => ({
+//   getAllAssignments: async () => dispatch(getAllAssignments()),
+//    updateAssignmentName: (value) => dispatch(updateAssignmentName(value)),
+//  });
+
 const mapStateToProps = (state) => ({
-  allAssignments: state.get.allAssignments,
+  sectionAssignments: state.get.allSectionAssignments,
 });
 
 const mapDispatchToProps = (dispatch) => ({
-  getAllAssignments: async () => dispatch(getAllAssignments()),
+  getSectionAssignments: async (value) => dispatch(getSectionAssignments(value)),
   updateAssignmentName: (value) => dispatch(updateAssignmentName(value)),
 });
 
