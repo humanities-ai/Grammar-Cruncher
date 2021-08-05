@@ -3,6 +3,7 @@ import { connect } from "react-redux";
 import { Redirect, withRouter } from "react-router-dom";
 import {
   getAllAssignments,
+  getSectionAssignments,
   getAssignment,
 } from "../../actions/HTTP-requests/getActions";
 import {
@@ -29,7 +30,8 @@ class Assignment extends Component {
   };
 
   componentDidMount() {
-    this.props.getAllAssignments().then(() => this.validAssignment());
+    const sectionId = (new URLSearchParams(this.props.location.search)).get("s");
+    this.props.getSectionAssignments(sectionId).then(() => this.validAssignment());
   }
 
   componentWillUnmount() {
@@ -41,11 +43,12 @@ class Assignment extends Component {
     const params = new URLSearchParams(this.props.location.search);
     const {
       allAssignments,
+      sectionAssignments,
       getAssignment,
       updateCourseID,
       updateSectionID,
     } = this.props;
-    const valid = allAssignments.some((assignment) => {
+    const valid = sectionAssignments.some((assignment) => {
       if (assignment.id === params.get("a")) {
         if (
           assignment.course.id === params.get("c") &&
@@ -181,6 +184,7 @@ class Assignment extends Component {
 
 const mapStateToProps = (state) => ({
   allAssignments: state.get.allAssignments,
+  sectionAssignments: state.get.sectionAssignments,
   assignment: state.get.assignment,
   sessionExpired: state.get.sessionExpired,
   backButtonClick: state.assignment.backButtonClick,
@@ -188,6 +192,7 @@ const mapStateToProps = (state) => ({
 
 const mapDispatchToProps = (dispatch) => ({
   getAllAssignments: async () => dispatch(getAllAssignments()),
+  getSectionAssignments: async (value) => dispatch(getSectionAssignments(value)),
   getAssignment: async (value) => dispatch(getAssignment(value)),
   resetAssignment: () => dispatch(resetAssignment()),
   updatePositions: (obj, arr) => dispatch(updatePositions(obj, arr)),

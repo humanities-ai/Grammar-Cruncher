@@ -386,7 +386,7 @@ findSectionAssignments = () => {
 //  });
 
 const mapStateToProps = (state) => ({
-  sectionAssignments: state.get.allSectionAssignments,
+  sectionAssignments: state.get.sectionAssignments,
 });
 
 const mapDispatchToProps = (dispatch) => ({
