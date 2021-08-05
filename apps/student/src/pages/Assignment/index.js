@@ -42,7 +42,6 @@ class Assignment extends Component {
   validAssignment = () => {
     const params = new URLSearchParams(this.props.location.search);
     const {
-      allAssignments,
       sectionAssignments,
       getAssignment,
       updateCourseID,
@@ -183,7 +182,6 @@ class Assignment extends Component {
 }
 
 const mapStateToProps = (state) => ({
-  allAssignments: state.get.allAssignments,
   sectionAssignments: state.get.sectionAssignments,
   assignment: state.get.assignment,
   sessionExpired: state.get.sessionExpired,
@@ -191,7 +189,6 @@ const mapStateToProps = (state) => ({
 });
 
 const mapDispatchToProps = (dispatch) => ({
-  getAllAssignments: async () => dispatch(getAllAssignments()),
   getSectionAssignments: async (value) => dispatch(getSectionAssignments(value)),
   getAssignment: async (value) => dispatch(getAssignment(value)),
   resetAssignment: () => dispatch(resetAssignment()),
