@@ -40,7 +40,7 @@ class Noun extends Component {
         </p>
 
         <input
-          checked={this.props.weakSelection.length}
+          checked={typeof this.props.weakSelection !== 'undefined' ? this.props.weakSelection.length : 0}
           id="dictionary-form-weak-noun"
           name="weakNoun"
           onChange={event => this.handleWeakSelection(event.target.value)}
