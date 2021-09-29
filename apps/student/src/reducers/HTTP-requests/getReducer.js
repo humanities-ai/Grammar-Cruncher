@@ -30,7 +30,7 @@ export default function (state = initialState, action) {
     case GET_SECTION_ASSIGNMENTS:
       return {
         ...state,
-        allSectionAssignments: action.payload,
+        sectionAssignments: action.payload,
         sessionExpired: false
       };
     case GET_ALL_WORDS:

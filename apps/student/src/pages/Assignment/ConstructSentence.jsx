@@ -82,7 +82,7 @@ class ConstructSentence extends Component {
     }
 
     let textBody = '';
-console.log(userPositions[0]);
+
     const positionsLength = positionDescriptions.length;
     for(let i = 0; i < positionsLength; i++){
         textBody += "Position";
@@ -90,13 +90,12 @@ console.log(userPositions[0]);
         textBody += " : ";
         textBody += positionDescriptions[i];
         textBody += '\n';
-        if(userPositions[i]){textBody += '-';}
+        textBody += '-';
         textBody += userPositions[i];
-        if(userPositions[i]){textBody += '\n';}
+        textBody += '\n';
         textBody += '\n';
     }
     textBody += '\n';
-    textBody += this.props.passage;
 
     const textArea = document.createElement("textarea");
     textArea.value = textBody;
