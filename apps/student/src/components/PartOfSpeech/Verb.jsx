@@ -13,6 +13,118 @@ const Verb = props => {
     })
     .includes(false);
 
+    /* Requested changes to verb pronouns */
+    /* Present tense changes */
+    const initialPresData = props.present;
+
+    const transformPresSingular = (data) => {
+      const arr = Object.entries(initialPresData.singular);
+        
+        let newProperty;
+        const newObject = {}
+
+        arr.forEach(entry => {
+          switch (entry[0]) {
+            case "1st":
+              newProperty = "ich";
+              break;
+            case "2nd": 
+              newProperty = "du";
+              break;
+            default:
+              newProperty = "er, es, sie";
+          }
+
+          newObject[newProperty] = entry[1]
+        })
+
+        return newObject;
+    }
+    const propPresSingular = transformPresSingular(initialPresData);
+
+    const transformPresPlural = (data) => {
+      const arr = Object.entries(initialPresData.plural);
+        
+        let newProperty;
+        const newObject = {}
+
+        arr.forEach(entry => {
+          switch (entry[0]) {
+            case "1st":
+              newProperty = "wir";
+              break;
+            case "2nd": 
+              newProperty = "ihr";
+              break;
+            default:
+              newProperty = "sie, Sie";
+          }
+
+          newObject[newProperty] = entry[1]
+        })
+
+        return newObject;
+    }
+    const propPresPlural = transformPresPlural(initialPresData);
+
+    /* Past Tense */
+
+    const initialPastData = props["simple past"];
+
+    const transformPastSingular = (data) => {
+      const arr = Object.entries(initialPastData.singular);
+        
+        let newProperty;
+        const newObject = {}
+
+        arr.forEach(entry => {
+          switch (entry[0]) {
+            case "1st":
+              newProperty = "ich";
+              break;
+            case "2nd": 
+              newProperty = "du";
+              break;
+            default:
+              newProperty = "er, es, sie";
+          }
+
+          newObject[newProperty] = entry[1]
+        })
+
+        return newObject;
+    }
+    const propPastSingular = transformPastSingular(initialPastData);
+
+    const transformPastPlural = (data) => {
+      const arr = Object.entries(initialPastData.plural);
+        
+        let newProperty;
+        const newObject = {}
+
+        arr.forEach(entry => {
+          switch (entry[0]) {
+            case "1st":
+              newProperty = "wir";
+              break;
+            case "2nd": 
+              newProperty = "ihr";
+              break;
+            default:
+              newProperty = "sie, Sie";
+          }
+
+          newObject[newProperty] = entry[1]
+        })
+
+        return newObject;
+    }
+    const propPastPlural = transformPastPlural(initialPastData);
+
+
+    /* End verb pronouns */
+
+
   return (
     <section className="card block shadow--small mt-25">
       <h3 className="bold--lg">{`${props.index + 1}.`}</h3>
@@ -76,9 +188,10 @@ const Verb = props => {
         <div className="mb-50">
           <h4 className="bold--lg mb-5">Present Tense:</h4>
           <h5>Singular</h5>
-          <DataList lang="de" list={props.present.singular} type="drag" />
+          {console.log(props.present.singular)}
+          <DataList lang="de" list={propPresSingular} type="drag" />
           <h5 className="mt-25">Plural</h5>
-          <DataList lang="de" list={props.present.plural} type="drag" />
+          <DataList lang="de" list={propPresPlural} type="drag" />
         </div>
 
         <div className="mb-50">
@@ -86,11 +199,11 @@ const Verb = props => {
           <h5>Singular</h5>
           <DataList
             lang="de"
-            list={props["simple past"].singular}
+            list={propPastSingular}
             type="drag"
           />
           <h5 className="mt-25">Plural</h5>
-          <DataList lang="de" list={props["simple past"].plural} type="drag" />
+          <DataList lang="de" list={propPastPlural} type="drag" />
         </div>
 
         <div className="mb-50">

@@ -1,7 +1,7 @@
 import React from "react";
 import { connect } from "react-redux";
 import DragContainer from "../DragAndDrop/DragContainer";
-import { capitalizeFirstLetter } from "../../utils/stringUtils";
+/* import { capitalizeFirstLetter } from "../../utils/stringUtils"; */
 import { strToArray } from "../../utils/arrUtils";
 import PropTypes from "prop-types";
 
@@ -27,7 +27,8 @@ const DragList = (props) => {
                 `}
             role="rowheader"
           >
-            {capitalizeFirstLetter(header)}
+           {/* capitalizeFirstLetter(header) */}
+            {header}
           </div>
           <div
             className={`
