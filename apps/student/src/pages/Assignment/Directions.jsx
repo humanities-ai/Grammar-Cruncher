@@ -182,18 +182,19 @@ class Directions extends Component {
 {(this.props.assignment.type === assignmentType.VOCAB || this.props.assignment.type === assignmentType.PASSAGE) && (
 
       <PageTemplate title="Directions">
-        <h2>Directions:</h2>
-        <div>{this.props.assignment.directions}</div>
 
-        <div className="flex flex-end">
-          <button
-            className="primary-btn bold--md"
-            onClick={this._onButtonClick}
-          >
-            Next
-            <FontAwesomeIcon className="ml-10" icon="arrow-right" />
-          </button>
+        <div className="flex nowrap space-between">
+          <h2>Directions:</h2> 
+            <button
+              className="primary-btn bold--md"
+              onClick={this._onButtonClick}
+            >
+              Next
+              <FontAwesomeIcon className="ml-10" icon="arrow-right" />
+            </button>
         </div>
+
+        <div>{this.props.assignment.directions}</div>
 
         <h2 className="mt-25">Positions:</h2>
         <DataList list={this.props.positions} />
@@ -326,6 +327,15 @@ class Directions extends Component {
               </ol>
             </li>
           </ul>
+          <div className="flex flex-end">
+            <button
+              className="primary-btn bold--md"
+              onClick={this._onButtonClick}
+            >
+              Next
+              <FontAwesomeIcon className="ml-10" icon="arrow-right" />
+            </button>
+          </div>
         </article>
       </PageTemplate>
 )}

@@ -3,7 +3,9 @@ import uuid from "uuid";
 import PropTypes from "prop-types";
 
 class AssignmentTabs extends Component {
-  state = { list: [] };
+  state = { 
+    list: [] 
+  };
 
   componentDidMount() {
     const { children } = this.props;

@@ -15,7 +15,7 @@ const BackBTN = (props) => (
     className="bold--md link-btn--light mb-50"
     onClick={props.controlReset}
   >
-    <FontAwesomeIcon icon="arrow-left" /> Back to Start Language
+    <FontAwesomeIcon icon="arrow-left" /> BACK TO START LANGUAGE
   </button>
 );
 
