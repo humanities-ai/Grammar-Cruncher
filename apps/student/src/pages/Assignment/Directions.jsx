@@ -44,18 +44,18 @@ class Directions extends Component {
       <>
       {this.props.assignment.type === assignmentType.FREEFORM && (
       <PageTemplate title="Directions">
-        <h2>Directions:</h2>
-        <div>{this.props.assignment.directions}</div>
-
-        <div className="flex flex-end">
-          <button
-            className="primary-btn bold--md"
-            onClick={this._onButtonClick}
-          >
-            Next
-            <FontAwesomeIcon className="ml-10" icon="arrow-right" />
-          </button>
+        <div className="flex nowrap space-between">
+          <h2>Directions:</h2> 
+            <button
+              className="primary-btn bold--md"
+              onClick={this._onButtonClick}
+            >
+              Next
+              <FontAwesomeIcon className="ml-10" icon="arrow-right" />
+            </button>
         </div>
+
+        <div>{this.props.assignment.directions}</div>
 
         <h2 className="mt-25">Positions:</h2>
         <DataList list={this.props.positions} />
@@ -175,6 +175,15 @@ class Directions extends Component {
               </ol>
             </li>
           </ul>
+          <div className="flex flex-end">
+            <button
+              className="primary-btn bold--md"
+              onClick={this._onButtonClick}
+            >
+              Next
+              <FontAwesomeIcon className="ml-10" icon="arrow-right" />
+            </button>
+          </div>
         </article>
       </PageTemplate>)}
       
@@ -276,7 +285,7 @@ class Directions extends Component {
 
           {this.props.gradeType === "assessment" && (
             <>
-              <h3>Submitting Your Assigment:</h3>
+              <h3>Submitting Your Assignment:</h3>
               <ol>
                 <li>
                   When finished, click on the paper airplane icon ({" "}
