@@ -1,18 +1,7 @@
 import React, { Component } from "react";
 import uuid from "uuid";
 import PropTypes from "prop-types";
-/* import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
-const BackBTN = (props) => (
-  <button
-    type="button"
-    className="bold--md link-btn--light mb-50"
-    onClick={props.controlReset}
-  >
-    <FontAwesomeIcon icon="arrow-left" /> BACK TO START LANGUAGE
-  </button>
-)
-*/ 
 class AssignmentTabs extends Component {
   state = { 
     list: [] 
@@ -179,6 +168,7 @@ class AssignmentTabs extends Component {
           `}
           />
         </div>
+
         {list.length > 0 &&
           this.props.children.map((item, index) => {
             if (list[index].selected) {
