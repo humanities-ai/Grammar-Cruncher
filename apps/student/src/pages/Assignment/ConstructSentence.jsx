@@ -11,7 +11,7 @@ import AssignmentTabs from "../../components/AssignmentTabs";
 import Passage from "../../components/Passage";
 import VocabList from "../../components/VocabList";
 import FreeForm from "../../components/FreeForm";
-import Dictionary from "../../components/Dictionary";
+/* import Dictionary from "../../components/Dictionary"; */
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPaperPlane } from "@fortawesome/free-solid-svg-icons";
 import { faPuzzlePiece } from "@fortawesome/free-solid-svg-icons";
@@ -243,7 +243,7 @@ class ConstructSentence extends Component {
           </div>
 
           {bottomGrid ? (
-            <AssignmentTabs tabHeaders={[assignmentType, "Dictionary"]}>
+            /* <AssignmentTabs tabHeaders={[assignmentType, "Dictionary"]}> */
               <React.Fragment>
                 {assignmentType === "Vocab" ? (
                   <VocabList bottomGrid={bottomGrid} />
@@ -264,8 +264,8 @@ class ConstructSentence extends Component {
                 )
                 }
               </React.Fragment>
-              <Dictionary bottomGrid={bottomGrid} />
-            </AssignmentTabs>
+              /* <Dictionary bottomGrid={bottomGrid} /> 
+            </AssignmentTabs> */
           ) : (
             <div>Error: unable to load assignment</div>
           )}
@@ -325,7 +325,7 @@ class ConstructSentence extends Component {
             </div>
 
             {bottomGrid ? (
-              <AssignmentTabs tabHeaders={[assignmentType, "Dictionary"]}>
+              /* <AssignmentTabs tabHeaders={[assignmentType, "Dictionary"]}> */
                 <>
                   {assignmentType === "Vocab" ? (
                     <VocabList bottomGrid={bottomGrid} />
@@ -347,8 +347,8 @@ class ConstructSentence extends Component {
                 )
                 }
                 </>
-                <Dictionary bottomGrid={bottomGrid} />
-              </AssignmentTabs>
+                /* Dictionary< bottomGrid={bottomGrid} /> 
+              </AssignmentTabs> */
             ) : (
               <div>Error: unable to load assignment</div>
             )}
