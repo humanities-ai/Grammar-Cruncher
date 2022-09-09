@@ -96,6 +96,10 @@
   margin-bottom: 2.5rem;
 }
 
+li.assignment-list__list-item:last-child {
+  display: none;
+}
+
 @media (max-width: 1170px) {
   .assignment-list {
     padding: 0;
@@ -114,6 +118,15 @@
 @media (max-width: $mobile) {
   .assignment-list {
     margin: 0;
+    &__btn {
+      &[aria-selected="true"] {
+        background: $black-40;
+        color: $white-60;
+        border-top-right-radius: 0;
+        border-top-left-radius: 0;
+      
+      }
+    }
   }
 
   .assignment-list__container {
@@ -126,7 +139,7 @@
   }
 
   .assignment-list__list-item {
-    width: 50%;
+    width: 100%;
   }
 
   .assignment-list__btn {
