@@ -71,14 +71,14 @@ class WordInfo extends Component {
     return (
       <React.Fragment>
         <h2 className="mb-5">{word ? word : selectedWord}</h2>
+        {specificWord.verb && (
+          <POS component={Verb} list={specificWord.verb} pos="verb" />
+        )}
         {specificWord.noun && (
           <POS component={Noun} list={specificWord.noun} pos="noun" />
         )}
         {specificWord.pronoun && (
           <POS component={Pronoun} list={specificWord.pronoun} pos="pronoun" />
-        )}
-        {specificWord.verb && (
-          <POS component={Verb} list={specificWord.verb} pos="verb" />
         )}
         {specificWord.article && (
           <POS component={Article} list={specificWord.article} pos="article" />
