@@ -1,16 +1,25 @@
 import { GetActions, SearchFilterActions } from "../types";
 import { apiParser } from "../../utils/httpUtils";
 import axios from "axios";
+import {
+  mockCourses,
+  mockSectionAssignments,
+  mockAssignmentDetails,
+} from "../../mockData";
+
 const {
   GET_ALL_ASSIGNMENTS,
   GET_SECTION_ASSIGNMENTS,
   GET_ALL_WORDS,
   GET_COURSES,
   GET_SPECIFIC_ASSIGNMENT,
-  GET_SPECIFIC_WORD
+  GET_SPECIFIC_WORD,
+  GET_WORD_INFO,
   // SESSION_EXPIRED
 } = GetActions;
 const { UPDATE_FILTERED_LIST } = SearchFilterActions;
+
+const DEV = process.env.NODE_ENV === "development";
 
 export const getAllAssignments = () => {
   const API_HOST_URL = apiParser("assignment-student");
@@ -26,21 +35,35 @@ export const getAllAssignments = () => {
 };
 
 export const getSectionAssignments = (payload) => {
+  if (DEV) {
+    return (dispatch) => {
+      dispatch({ type: GET_SECTION_ASSIGNMENTS, payload: mockSectionAssignments });
+      return Promise.resolve();
+    };
+  }
+
   const API_HOST_URL = apiParser("assignment-section", {
     param2: payload
   });
   const request = axios.get(API_HOST_URL);
-  
-  return (dispatch) => 
+
+  return (dispatch) =>
     request.then(({ data }) => {
       dispatch({
         type: GET_SECTION_ASSIGNMENTS,
-        payload: data 
+        payload: data
       });
     });
 };
 
 export const getAssignment = (payload) => (dispatch) => {
+  if (DEV) {
+    const detail = mockAssignmentDetails[payload];
+    return Promise.resolve(
+      dispatch({ type: GET_SPECIFIC_ASSIGNMENT, payload: detail })
+    );
+  }
+
   const API_HOST_URL = apiParser("assignment-student", {
     param2: payload
   });
@@ -66,6 +89,13 @@ export const getAssignment = (payload) => (dispatch) => {
 };
 
 export const getAllCourses = () => {
+  if (DEV) {
+    return (dispatch) => {
+      dispatch({ type: GET_COURSES, payload: mockCourses });
+      return Promise.resolve();
+    };
+  }
+
   const API_HOST_URL = apiParser("course");
   const request = axios.get(API_HOST_URL);
 
@@ -93,6 +123,21 @@ export const getAllWords = () => {
         type: UPDATE_FILTERED_LIST,
         payload: data.words
       });
+    });
+};
+
+const RULE_ENGINE_URL =
+  process.env.REACT_APP_RULE_ENGINE_URL || "http://localhost:8000";
+
+export const getWordInfo = (spelling) => (dispatch) => {
+  const url = `${RULE_ENGINE_URL}/word-info?spelling=${encodeURIComponent(spelling)}`;
+  return axios
+    .get(url)
+    .then(({ data }) => {
+      dispatch({ type: GET_WORD_INFO, payload: data });
+    })
+    .catch(() => {
+      dispatch({ type: GET_WORD_INFO, payload: { spelling, tokens: [], error: true } });
     });
 };
 

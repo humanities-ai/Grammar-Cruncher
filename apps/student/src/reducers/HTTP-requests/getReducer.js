@@ -6,6 +6,7 @@ const {
   GET_COURSES,
   GET_SPECIFIC_ASSIGNMENT,
   GET_SPECIFIC_WORD,
+  GET_WORD_INFO,
   SESSION_EXPIRED
 } = GetActions;
 
@@ -16,7 +17,8 @@ const initialState = {
   allWords: [],
   assignment: [],
   sessionExpired: false,
-  specificWord: {}
+  specificWord: {},
+  wordInfo: null,
 };
 
 export default function (state = initialState, action) {
@@ -56,6 +58,11 @@ export default function (state = initialState, action) {
         ...state,
         sessionExpired: false,
         specificWord: action.payload
+      };
+    case GET_WORD_INFO:
+      return {
+        ...state,
+        wordInfo: action.payload,
       };
     case SESSION_EXPIRED:
       return {

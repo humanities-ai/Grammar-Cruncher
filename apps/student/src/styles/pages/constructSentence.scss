@@ -1,60 +1,380 @@
-.construct-sentence {
-  margin: -3.3rem -3.3rem 0 -3.3rem;
-  padding: 0 3.3rem 10px 3.3rem;
-  background-color: $black-50;
+// ConstructSentence (Language Set) — 2.0 layout
+// Three-column: Word Info | Baskets + Builder | Sentence Log
 
-  &__copy-btn {
-    background: $black-40;
-    border: none;
-    // border-radius: 0 1.2rem 1.2rem 0;
+// ── Action bar ───────────────────────────────────────────────────────────────
+
+.cs__action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.2rem;
+  border-bottom: 0.1rem solid $white-30;
+}
+
+.cs__action-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.cs__copy-btn {
+  background: $white-70;
+  border: 0.1rem solid $black-60;
+  border-radius: 50%;
+  cursor: pointer;
+  width: 3.6rem;
+  height: 3.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  transition: background-color 50ms ease-in-out;
+
+  &:hover {
+    background-color: $white-50;
+  }
+
+  &:focus {
+    box-shadow: 0 0 0 0.1rem $blue-50;
+    outline: none;
+  }
+
+  &--active {
+    background-color: $green-50;
     color: $white-70;
-    cursor: pointer;
-    margin-left: -1px;
-    width: 5rem;
-
-    &--active {
-      background: $green-50;
-      animation-name: copyBTN;
-      animation-duration: 700ms;
-    }
-  }
-
-  &__sentence {
-    background: $white-60;
-    // border-radius: 1.2rem 0 0 1.2rem !important;
-    min-height: 2.5rem;
-    padding: 1.5rem;
-    width: 100%;
-  }
-
-  &__sentence-container {
-    display: flex;
-    // margin-bottom: 9rem;
-    margin-top: 1rem;
-  }
-
-  &__sentence-label {
-    color: $white-70;
-    margin-bottom: 0;
-  }
-
-  &__sentence-overview-container {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
+    border-color: $green-50;
   }
 }
 
-@media (max-width: 1170px) {
-  .construct-sentence {
-    margin: -5rem -1rem 0 -1rem;
-    padding: 0 1rem 1rem 1rem;
+// ── Three-column grid ─────────────────────────────────────────────────────────
+
+.cs__layout {
+  display: grid;
+  grid-template-columns: 22rem 1fr 22rem;
+  gap: 1.5rem;
+  align-items: start;
+
+  @media (max-width: $tablet) {
+    grid-template-columns: 16rem 1fr 16rem;
+  }
+
+  @media (max-width: $mobile) {
+    grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: $mobile) {
-  .construct-sentence {
-    margin: -2.5rem -0.5rem 0 -0.5rem;
-    padding: 0 1rem 1rem 1rem;
+// ── Side panels (Info + Log) ──────────────────────────────────────────────────
+
+.cs__panel {
+  background: $white-60;
+  border-radius: 1.2rem;
+  padding: 1.5rem;
+  overflow-y: auto;
+  max-height: 80vh;
+
+  @media (max-width: $mobile) {
+    max-height: none;
   }
+}
+
+.cs__panel-title {
+  margin: 0 0 1rem;
+  font-size: 1.6rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 0.1rem solid $white-30;
+}
+
+// Word info panel
+.cs__info-empty {
+  color: $black-70;
+  font-size: 1.4rem;
+  font-style: italic;
+  margin: 0;
+}
+
+.cs__info-word {
+  font-size: 2.2rem;
+  margin: 0 0 0.4rem;
+}
+
+.cs__info-type {
+  color: $black-60;
+  text-transform: capitalize;
+  margin: 0 0 1rem;
+}
+
+.cs__info-stub {
+  font-size: 1.3rem;
+  color: $black-80;
+  font-style: italic;
+  margin: 0;
+}
+
+.cs__info-loading {
+  font-size: 1.3rem;
+  color: $black-80;
+  font-style: italic;
+  margin: 0.4rem 0 0;
+}
+
+.cs__info-token {
+  & + & {
+    margin-top: 1.4rem;
+    padding-top: 1.2rem;
+    border-top: 0.1rem solid $white-30;
+  }
+}
+
+.cs__info-feature {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.8rem;
+  margin-top: 0.5rem;
+}
+
+.cs__info-feature-key {
+  font-size: 1.2rem;
+  color: $black-70;
+  white-space: nowrap;
+}
+
+.cs__info-feature-val {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: $black-40;
+  text-align: right;
+}
+
+// Sentence log panel
+.cs__log-current {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 0.1rem solid $white-30;
+}
+
+.cs__log-label {
+  margin: 0 0 0.3rem;
+}
+
+.cs__log-sentence {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0;
+  word-break: break-word;
+}
+
+.cs__log-empty {
+  font-size: 1.3rem;
+  color: $black-80;
+  font-style: italic;
+  margin: 0;
+}
+
+.cs__log-entry {
+  margin-top: 1rem;
+}
+
+.cs__log-time {
+  font-size: 1.1rem;
+  color: $black-80;
+  display: block;
+  margin-bottom: 0.2rem;
+}
+
+// ── Center column ─────────────────────────────────────────────────────────────
+
+.cs__center {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0; // prevent grid blowout
+}
+
+// ── Word baskets ──────────────────────────────────────────────────────────────
+
+.cs__baskets {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 1rem;
+
+  &--single {
+    grid-template-columns: 1fr;
+  }
+
+  @media (max-width: $mobile) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cs__basket {
+  background: $white-70;
+  border: 0.1rem solid $white-30;
+  border-radius: 1.2rem;
+  padding: 1rem 1.2rem;
+}
+
+.cs__basket-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0 0 0.8rem;
+}
+
+.cs__basket-subtitle {
+  font-weight: 400;
+  color: $black-70;
+  font-size: 1.2rem;
+}
+
+.cs__basket-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  min-height: 3rem;
+}
+
+.cs__basket-empty {
+  color: $black-80;
+  font-size: 1.3rem;
+  align-self: center;
+}
+
+.cs__word-btn {
+  padding: 0.4rem 1.2rem;
+  font-size: 1.4rem;
+  // inherits .draggable-btn base styles
+
+  &--selected {
+    background-color: $orange-80;
+    border-color: $black-60;
+    transform: scale(1.05);
+  }
+}
+
+// ── Sentence Building Field ───────────────────────────────────────────────────
+
+.cs__builder {
+  background: $white-70;
+  border: 0.1rem solid $white-30;
+  border-radius: 1.2rem;
+  padding: 1.5rem;
+}
+
+.cs__builder-title {
+  margin: 0 0 0.4rem;
+  font-size: 1.6rem;
+}
+
+.cs__builder-hint {
+  font-size: 1.3rem;
+  color: $black-70;
+  font-style: italic;
+  margin: 0 0 1.2rem;
+}
+
+.cs__positions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.cs__position-slot {
+  background: $white-60;
+  border: 0.2rem dashed $black-80;
+  border-radius: 1.2rem;
+  cursor: default;
+  min-width: 10rem;
+  min-height: 7.5rem;
+  padding: 0.7rem 1rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  transition:
+    border-color 50ms ease-in-out,
+    background-color 50ms ease-in-out;
+
+  &--dragover {
+    border-style: solid;
+    border-color: $orange-80;
+    background: $white-70;
+    box-shadow: 0 0 0 0.1rem $orange-80;
+  }
+
+  &--filled {
+    border-style: solid;
+    border-color: $black-50;
+    background: $white-70;
+  }
+
+  &--dragover#{&}--filled {
+    border-color: $orange-70;
+  }
+}
+
+.cs__position-num {
+  font-size: 1rem;
+  font-weight: 700;
+  color: $black-80;
+  line-height: 1;
+}
+
+.cs__position-desc {
+  font-size: 1.15rem;
+  color: $black-70;
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.cs__position-words {
+  font-size: 1.6rem;
+  font-weight: 600;
+  color: $black-40;
+  word-break: break-word;
+  margin-top: 0.2rem;
+}
+
+.cs__position-placeholder {
+  color: $white-30;
+  font-weight: 400;
+}
+
+.cs__position-clear {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.5rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: $black-80;
+  font-size: 1.1rem;
+  padding: 0.2rem;
+  line-height: 1;
+
+  &:hover {
+    color: $red-50;
+  }
+}
+
+// ── Translation strip ─────────────────────────────────────────────────────────
+
+.cs__translation {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 0.1rem solid $white-50;
+}
+
+.cs__translation-label {
+  color: $black-60;
+  white-space: nowrap;
+}
+
+.cs__translation-value {
+  color: $black-80;
+  font-style: italic;
+  font-size: 1.4rem;
 }

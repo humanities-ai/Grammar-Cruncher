@@ -1,389 +1,414 @@
+// 2.0 rebuild — replaces the 1.0 sentence building screen.
+// Layout: Word Info panel (left) | Baskets + Builder (center) | Sentence Log (right)
 import React, { Component } from "react";
 import { connect } from "react-redux";
-import {
-  updateRenderTray,
-  resetTray,
-} from "../../actions/components/trayActions";
-import { updatePhraseBuilderMultiSelect } from "../../actions/components/genericToggle";
-import { updateSentence } from "../../actions/pages/assignmentActions";
-import PageTemplate from "../../components/PageTemplate";
-import AssignmentTabs from "../../components/AssignmentTabs";
-import Passage from "../../components/Passage";
-import VocabList from "../../components/VocabList";
-import FreeForm from "../../components/FreeForm";
-import Dictionary from "../../components/Dictionary"; 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPaperPlane } from "@fortawesome/free-solid-svg-icons";
-import { faPuzzlePiece } from "@fortawesome/free-solid-svg-icons";
-import Submission from "../../components/Submission";
-import { toSuperscript } from "../../utils/stringUtils";
+import PageTemplate from "../../components/PageTemplate";
+import { updateSentence } from "../../actions/pages/assignmentActions";
+import { getWordInfo } from "../../actions/HTTP-requests/getActions";
 
 class ConstructSentence extends Component {
   constructor(props) {
     super(props);
     this.state = {
-      assignmentType: "",
+      selectedWord: null,
+      wordInfoLoading: false,
+      dragOverPosition: null,
+      sentenceLog: [],
       copyBTNClicked: false,
-      submit: false,
     };
-    this.handler = this.handler.bind(this);
+    this.draggedWord = null;
   }
 
-  handler = () => {
-    this.setState({
-      submit: false,
-    });
-  };
+  // ── Helpers ────────────────────────────────────────────────────────────────
 
-  sentenceDisplay = React.createRef();
-  copyBTN = React.createRef();
-  componentDidMount() {
-    const { assignment, updateRenderTray } = this.props;
-
-    switch (assignment.type) {
-      default: this.setState({
-        assignmentType: "Passage"
-      });
-      break;
-      case "vocab list":
-        this.setState({
-          assignmentType: "Vocab"
-        });
-        break;
-
-      case "passage":
-        this.setState({
-          assignmentType: "Passage"
-        });
-        break;
-      case "free form":
-        this.setState({
-          assignmentType: "Start Language"
-        }); 
-        break;
-    }
-    updateRenderTray(true);
+  getPositionList() {
+    const { assignment } = this.props;
+    return (assignment && assignment.position) || [];
   }
 
-  handleCopyToClipboard = () => {
-    const positionDescriptions = [];
-    const userPositions = [];
-    const positions = this.props.positions;
-    const sentenceValues = Object.values(this.props.sentence);
-    let objLength = Object.keys(positions).length;
-    let sentenceObjectLength = Object.keys(this.props.sentence).length;
+  posHasWords(idx) {
+    const { sentence } = this.props;
+    const d = sentence[idx];
+    return d && d.text && d.text.length > 0 && d.text[0] !== "";
+  }
 
-    for (let i = 0; i < objLength; i++) {
-      positionDescriptions.push(positions[i].desc);
+  buildSentenceText() {
+    const { sentence } = this.props;
+    return this.getPositionList()
+      .map((_, idx) => (this.posHasWords(idx) ? sentence[idx].text.join(" ") : ""))
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  // Split vocab words into the three 5W1H baskets.
+  // Falls back to a flat word list for passage/free-form assignments.
+  buildBaskets() {
+    const { assignment } = this.props;
+    const vocab = assignment && assignment.vocab;
+
+    if (vocab) {
+      return {
+        wer: (vocab.nounlist || []).map(w => ({ ...w, category: "noun" })),
+        was: (vocab.verblist || []).map(w => ({ ...w, category: "verb" })),
+        grabBag: (vocab.modifierlist || []).map(w => ({ ...w, category: "modifier" })),
+        isVocab: true,
+      };
     }
 
-    for (let i = 0; i < sentenceObjectLength; i++) {
-      userPositions.push(sentenceValues[i].text.join(' '));
-    }
+    // Passage / free form: unique tokens from the passage string
+    const seen = new Set();
+    const grabBag = ((assignment && assignment.passage) || "")
+      .split(/\s+/)
+      .filter(w => w && !w.startsWith("{") && w !== "." && w !== ",")
+      .filter(w => {
+        if (seen.has(w)) return false;
+        seen.add(w);
+        return true;
+      })
+      .map((w, i) => ({ id: `pw-${i}`, spelling: w, category: "passage" }));
 
-    let textBody = '';
+    return { wer: [], was: [], grabBag, isVocab: false };
+  }
 
-    const positionsLength = positionDescriptions.length;
-    for(let i = 0; i < positionsLength; i++){
-        textBody += "Position";
-        textBody += i + 1;
-        textBody += " : ";
-        textBody += positionDescriptions[i];
-        textBody += '\n';
-        textBody += '-';
-        textBody += userPositions[i];
-        textBody += '\n';
-        textBody += '\n';
-    }
-    textBody += '\n';
+  // ── Handlers ───────────────────────────────────────────────────────────────
 
-    const textArea = document.createElement("textarea");
-    textArea.value = textBody;
-
-    document.body.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
-    document.execCommand("copy");
-    document.body.removeChild(textArea);
-    this.copyBTN.current.focus();
-    window.scrollTo(0, 0);
-
-    this.setState(
-      {
-        copyBTNClicked: true,
-      },
-      () => {
-        setTimeout(() => this.setState({ copyBTNClicked: false }), 700);
-      }
+  selectWord = (word) => {
+    this.setState({ selectedWord: word, wordInfoLoading: true });
+    this.props.getWordInfo(word.spelling).then(() =>
+      this.setState({ wordInfoLoading: false })
     );
   };
 
-  handleDeleteAll = () => {
-    const { bottomGrid } = this.props;
+  handleDragStart = (word, e) => {
+    this.draggedWord = word;
+    e.dataTransfer.effectAllowed = "copy";
+    this.selectWord(word);
+  };
 
-    for (let i = 0; i < bottomGrid.length; i++) {
-      // length is being defined with the -1 to account for the dummy item that
-      // exists in all positions
-      const length = bottomGrid[i]._items.length - 1;
-      // If grid does not contain added objects then exit iteration
-      // if (length <= 1) continue;
-
-      const { sentence, updateSentence } = this.props;
-      const lastItem = bottomGrid[i]._items[length]._element.innerText;
-      const gridID = bottomGrid[i]._id;
-      const arr = [];
-      let sentenceID;
-
-      for (let j = 0; j < length; j++) {
-        arr.push(bottomGrid[i]._items[j]);
-      }
-
-      // find sentence id for current bottomGrid item
-      for (let item in sentence) {
-        if (sentence[item].id === gridID) {
-          sentenceID = item;
-          break;
-        }
-      }
-      updateSentence(sentenceID, [lastItem], gridID);
-      bottomGrid[i].remove(arr, { removeElements: true });
+  handleDragOver = (idx, e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    if (this.state.dragOverPosition !== idx) {
+      this.setState({ dragOverPosition: idx });
     }
   };
 
-  handleRenderSentence = () => {
-    const { positions, sentence } = this.props;
-    let result = "";
-    let punctuationLength = 0;
-
-    positions.forEach((position) => {
-      if (position.num in sentence) {
-        return sentence[position.num].text.map((item, id) => {
-          if (item === "." || item === ",") {
-            punctuationLength = 1;
-            result += item;
-          } else {
-            result += " " + item;
-          }
-
-          if (
-            id === sentence[position.num].text.length - 1 &&
-            sentence[position.num].text.length > punctuationLength
-          ) {
-            result += " |" + toSuperscript(position.num.toString()) + " ";
-          }
-          return result;
-        });
-      }
-    });
-    return result;
+  handleDragLeave = () => {
+    this.setState({ dragOverPosition: null });
   };
 
-  handleSubmitAssignment = () => {
-    this.setState({ submit: true });
+  handleDrop = (idx, e) => {
+    e.preventDefault();
+    this.setState({ dragOverPosition: null });
+    if (!this.draggedWord) return;
+    const { updateSentence, sentence } = this.props;
+    const existing = sentence[idx];
+    const newText = this.posHasWords(idx)
+      ? [...existing.text, this.draggedWord.spelling]
+      : [this.draggedWord.spelling];
+    updateSentence(idx, newText, idx);
+    this.draggedWord = null;
   };
+
+  handleClearPosition = (idx, e) => {
+    e.stopPropagation();
+    this.props.updateSentence(idx, [""], idx);
+  };
+
+  handleClearAll = () => {
+    this.getPositionList().forEach((_, idx) =>
+      this.props.updateSentence(idx, [""], idx)
+    );
+    this.setState({ selectedWord: null });
+  };
+
+  handleCopy = () => {
+    const text = this.buildSentenceText();
+    if (!text.trim()) return;
+
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+
+    this.setState(
+      prev => ({
+        copyBTNClicked: true,
+        sentenceLog: [
+          { text, time: new Date().toLocaleTimeString() },
+          ...prev.sentenceLog,
+        ],
+      }),
+      () => setTimeout(() => this.setState({ copyBTNClicked: false }), 700)
+    );
+  };
+
+  // ── Render helpers ─────────────────────────────────────────────────────────
+
+  renderWordBtn(word) {
+    const { selectedWord } = this.state;
+    const isSelected = selectedWord && selectedWord.id === word.id;
+    return (
+      <button
+        key={word.id}
+        className={`draggable-btn bold--sm cs__word-btn${isSelected ? " cs__word-btn--selected" : ""}`}
+        draggable
+        onDragStart={(e) => this.handleDragStart(word, e)}
+        onClick={() => this.selectWord(word)}
+      >
+        {word.spelling}
+      </button>
+    );
+  }
+
+  // ── Render ─────────────────────────────────────────────────────────────────
 
   render() {
-    const { assignmentType } = this.state;
-    const { assignment, bottomGrid } = this.props;
-    const sentence = this.handleRenderSentence();
-    const phrase = "  Build Your Phrase";
-    const active = this.props.phraseBuilderMultiSelect
-      ? "phraseBuilderMultiSelectButton__active"
-      : "";
+    const { assignment, sentence, wordInfo } = this.props;
+    const { selectedWord, wordInfoLoading, dragOverPosition, sentenceLog, copyBTNClicked } = this.state;
 
-    if (this.props.isPractice === "practice") {
+    const isLoading = !assignment || Array.isArray(assignment);
+    if (isLoading) {
       return (
         <PageTemplate title="Language Set">
-          <div className="construct-sentence">
-            <div className="construct-sentence__sentence-overview-container">
-              <p className="construct-sentence__sentence-label">
-                Your Language by Position:
-              </p>
-              <button
-                className="filter-btn--applied-clear-all bold--sm"
-                onClick={this.handleDeleteAll}
-              >
-                <FontAwesomeIcon className="mr-10" icon="times-circle" />
-                Clear All
-              </button>
-            </div>
-            <div className="construct-sentence__sentence-container">
-              <div
-                ref={this.sentenceDisplay}
-                className="construct-sentence__sentence bold--md"
-              >
-                {sentence}
-              </div>
-              <button
-                ref={this.copyBTN}
-                className={`
-              construct-sentence__copy-btn
-                      ${
-                        this.state.copyBTNClicked
-                          ? "construct-sentence__copy-btn--active"
-                          : ""
-                      }
-                    `}
-                onClick={this.handleCopyToClipboard}
-              >
-                {this.state.copyBTNClicked ? (
-                  <FontAwesomeIcon icon="check" />
-                ) : (
-                  <FontAwesomeIcon icon="clipboard" />
-                )}
-              </button>
-            </div>
-            <button
-              onClick={this.props.updatePhraseBuilderMultiSelect}
-              className={`phraseBuilderMultiSelectButton ${active}`}
-            >
-              <FontAwesomeIcon icon={faPuzzlePiece} />
-              {phrase}
-            </button>
-          </div>
-
-          {bottomGrid ? (
-            <AssignmentTabs tabHeaders={[assignmentType, "Dictionary"]}>
-              <React.Fragment>
-                {assignmentType === "Vocab" ? (
-                  <VocabList bottomGrid={bottomGrid} />
-                ) : (
-                  null
-                )
-                }
-                {assignmentType === "Passage" ? (
-                  <Passage bottomGrid={bottomGrid} list={assignment.passage} />
-                ) : (
-                  null
-                )
-                }
-                {assignmentType === "Start Language" ? (
-                  <FreeForm bottomGrid={bottomGrid} list={assignment.passage} />
-                ) : (
-                  null
-                )
-                }
-              </React.Fragment>
-              <Dictionary bottomGrid={bottomGrid} /> 
-            </AssignmentTabs>
-          ) : (
-            <div>Error: unable to load assignment</div>
-          )}
+          <div className="loader" />
         </PageTemplate>
       );
-    } else {
-      return (
-        <>
-          <PageTemplate title="Language Set">
-            <div className="construct-sentence">
-              <div className="construct-sentence__sentence-overview-container">
-                <p className="construct-sentence__sentence-label">
-                  Your Answer:
-                </p>
-                <button
-                  className="yourAnswerClearBtn bold--sm"
-                  onClick={this.handleDeleteAll}
-                >
-                  <FontAwesomeIcon className="mr-10" icon="times-circle" />
-                  Clear
-                </button>
-              </div>
-              <div className="construct-sentence__sentence-container">
-                <div
-                  ref={this.sentenceDisplay}
-                  className="construct-sentence__sentence bold--md"
-                >
-                  <span>{sentence}</span>
-                </div>
-                <button
-                  ref={this.copyBTN}
-                  className={`
-              construct-sentence__copy-btn
-                      ${
-                        this.state.copyBTNClicked
-                          ? "construct-sentence__copy-btn--active"
-                          : ""
-                      }
-                    `}
-                  onClick={this.handleSubmitAssignment}
-                >
-                  {this.state.copyBTNClicked ? (
-                    <FontAwesomeIcon icon="check" />
-                  ) : (
-                    <FontAwesomeIcon icon={faPaperPlane} />
-                  )}
-                </button>
-              </div>
-
-              <button
-                onClick={this.props.updatePhraseBuilderMultiSelect}
-                className={`phraseBuilderMultiSelectButton ${active}`}
-              >
-                <FontAwesomeIcon icon={faPuzzlePiece} />
-                {phrase}
-              </button>
-            </div>
-
-            {bottomGrid ? (
-              <AssignmentTabs tabHeaders={[assignmentType, "Dictionary"]}> 
-                <>
-                  {assignmentType === "Vocab" ? (
-                    <VocabList bottomGrid={bottomGrid} />
-                  ) : (
-                    null
-                  )}
-                  {assignmentType === "Passage" ? (
-                    <Passage
-                    bottomGrid={bottomGrid}
-                    list={assignment.passage}
-                  />
-                  ) : (
-                    null
-                  )}
-                  {assignmentType === "Start Language" ? (
-                  <FreeForm bottomGrid={bottomGrid} list={assignment.passage} />
-                ) : (
-                  null
-                )
-                }
-                </>
-                <Dictionary bottomGrid={bottomGrid} />
-              </AssignmentTabs>
-            ) : (
-              <div>Error: unable to load assignment</div>
-            )}
-            <Submission
-              submit={this.state.submit}
-              updateSubmit={this.handler}
-            />
-          </PageTemplate>
-        </>
-      );
     }
+
+    const baskets = this.buildBaskets();
+    const positionList = this.getPositionList();
+    const sentenceText = this.buildSentenceText();
+    const { isVocab } = baskets;
+
+    return (
+      <PageTemplate title="Language Set">
+        {/* ── Action bar ──────────────────────────────────────────────── */}
+        <div className="cs__action-bar">
+          <button
+            className="disabled-btn bold--sm"
+            disabled
+            title="ECS Switch — coming in Phase 2.1"
+          >
+            <FontAwesomeIcon icon="cog" className="mr-10" />
+            ECS Switch
+          </button>
+          <div className="cs__action-right">
+            <button
+              className="filter-btn--applied-clear-all bold--sm"
+              onClick={this.handleClearAll}
+            >
+              <FontAwesomeIcon icon="times-circle" className="mr-10" />
+              Clear All
+            </button>
+            <button
+              className={`cs__copy-btn${copyBTNClicked ? " cs__copy-btn--active" : ""}`}
+              onClick={this.handleCopy}
+              title="Copy sentence to clipboard"
+            >
+              <FontAwesomeIcon icon={copyBTNClicked ? "check" : "clipboard"} />
+            </button>
+          </div>
+        </div>
+
+        {/* ── Three-column layout ──────────────────────────────────────── */}
+        <div className="cs__layout">
+          {/* Left: Word Info Panel */}
+          <aside className="cs__panel">
+            <h3 className="cs__panel-title">Word Info</h3>
+            {!selectedWord && (
+              <p className="cs__info-empty">
+                Click or drag any word to view its grammatical forms.
+              </p>
+            )}
+            {selectedWord && wordInfoLoading && (
+              <React.Fragment>
+                <p className="cs__info-word bold--lg">{selectedWord.spelling}</p>
+                <p className="cs__info-loading">Loading…</p>
+              </React.Fragment>
+            )}
+            {selectedWord && !wordInfoLoading && wordInfo && !wordInfo.error && (
+              <React.Fragment>
+                {wordInfo.tokens.map((tok, i) => (
+                  <div key={i} className="cs__info-token">
+                    <p className="cs__info-word bold--lg">{tok.text}</p>
+                    <p className="cs__info-type bold--sm">{tok.pos}</p>
+                    {tok.lemma && tok.lemma !== tok.text && (
+                      <div className="cs__info-feature">
+                        <span className="cs__info-feature-key">Lemma</span>
+                        <span className="cs__info-feature-val">{tok.lemma}</span>
+                      </div>
+                    )}
+                    {Object.entries(tok.features).map(([key, val]) => (
+                      <div key={key} className="cs__info-feature">
+                        <span className="cs__info-feature-key">{key}</span>
+                        <span className="cs__info-feature-val">{val}</span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </React.Fragment>
+            )}
+            {selectedWord && !wordInfoLoading && wordInfo && wordInfo.error && (
+              <React.Fragment>
+                <p className="cs__info-word bold--lg">{selectedWord.spelling}</p>
+                <p className="cs__info-stub">
+                  Word info unavailable — make sure the Rule Engine is running.
+                </p>
+              </React.Fragment>
+            )}
+          </aside>
+
+          {/* Center: Builder + Baskets */}
+          <main className="cs__center">
+            {/* Sentence Building Field */}
+            <section className="cs__builder">
+              <h3 className="cs__builder-title">Sentence Building Field</h3>
+              <p className="cs__builder-hint">Drag a word from the baskets into a position slot.</p>
+              <div className="cs__positions">
+                {positionList.map((pos, idx) => {
+                  const filled = this.posHasWords(idx);
+                  const isDragOver = dragOverPosition === idx;
+                  return (
+                    <div
+                      key={idx}
+                      className={`cs__position-slot${isDragOver ? " cs__position-slot--dragover" : ""}${filled ? " cs__position-slot--filled" : ""}`}
+                      onDragOver={(e) => this.handleDragOver(idx, e)}
+                      onDragLeave={this.handleDragLeave}
+                      onDrop={(e) => this.handleDrop(idx, e)}
+                      aria-label={`Position ${idx + 1}: ${pos.description}${filled ? ", " + sentence[idx].text.join(" ") : ", empty"}`}
+                    >
+                      <span className="cs__position-num">{idx + 1}</span>
+                      <span className="cs__position-desc">{pos.description}</span>
+                      <div className="cs__position-words">
+                        {filled ? (
+                          sentence[idx].text.join(" ")
+                        ) : (
+                          <span className="cs__position-placeholder">—</span>
+                        )}
+                      </div>
+                      {filled && (
+                        <button
+                          className="cs__position-clear"
+                          onClick={e => this.handleClearPosition(idx, e)}
+                          aria-label={`Clear position ${idx + 1}`}
+                          title="Clear"
+                        >
+                          <FontAwesomeIcon icon="times" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="cs__translation">
+                <span className="cs__translation-label bold--sm">
+                  Translation:{" "}
+                </span>
+                <span className="cs__translation-value">
+                  Live translation coming in Phase 2.1
+                </span>
+              </div>
+            </section>
+
+            {/* Word baskets */}
+            <div className={`cs__baskets${isVocab ? "" : " cs__baskets--single"}`}>
+              {isVocab && (
+                <React.Fragment>
+                  <div className="cs__basket">
+                    <h4 className="cs__basket-title">
+                      Wer?{" "}
+                      <span className="cs__basket-subtitle">(Who)</span>
+                    </h4>
+                    <div className="cs__basket-words">
+                      {baskets.wer.length === 0 && (
+                        <span className="cs__basket-empty">—</span>
+                      )}
+                      {baskets.wer.map(word => this.renderWordBtn(word))}
+                    </div>
+                  </div>
+
+                  <div className="cs__basket">
+                    <h4 className="cs__basket-title">
+                      Was?{" "}
+                      <span className="cs__basket-subtitle">(What)</span>
+                    </h4>
+                    <div className="cs__basket-words">
+                      {baskets.was.length === 0 && (
+                        <span className="cs__basket-empty">—</span>
+                      )}
+                      {baskets.was.map(word => this.renderWordBtn(word))}
+                    </div>
+                  </div>
+                </React.Fragment>
+              )}
+
+              <div className={`cs__basket${isVocab ? " cs__basket--wide" : " cs__basket--full"}`}>
+                <h4 className="cs__basket-title">
+                  {isVocab ? (
+                    <React.Fragment>
+                      Wann? Wo? Warum? Wie?{" "}
+                      <span className="cs__basket-subtitle">(Grab Bag)</span>
+                    </React.Fragment>
+                  ) : (
+                    "Words"
+                  )}
+                </h4>
+                <div className="cs__basket-words">
+                  {baskets.grabBag.length === 0 && (
+                    <span className="cs__basket-empty">—</span>
+                  )}
+                  {baskets.grabBag.map(word => this.renderWordBtn(word))}
+                </div>
+              </div>
+            </div>
+          </main>
+
+          {/* Right: Sentence Log */}
+          <aside className="cs__panel">
+            <h3 className="cs__panel-title">Sentence Log</h3>
+            <div className="cs__log-current">
+              <p className="bold--sm cs__log-label">Current:</p>
+              <p className="cs__log-sentence">{sentenceText || "—"}</p>
+            </div>
+            <div className="cs__log-history">
+              <p className="bold--sm cs__log-label">Copied:</p>
+              {sentenceLog.length === 0 ? (
+                <p className="cs__log-empty">No sentences copied yet.</p>
+              ) : (
+                sentenceLog.map((entry, i) => (
+                  <div key={i} className="cs__log-entry">
+                    <span className="cs__log-time">{entry.time}</span>
+                    <p className="cs__log-sentence">{entry.text}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          </aside>
+        </div>
+
+      </PageTemplate>
+    );
   }
 }
 
 const mapStateToProps = (state) => ({
   assignment: state.get.assignment,
-  bottomGrid: state.tray.bottomGrid,
-  assignmentStore: state.assignment,
-  positions: state.assignment.positionsArr,
   sentence: state.assignment.sentence,
-  whichCourse: state.route.courseID,
-  assignmentName: state.get.assignment.name,
-  genericToggle: state.genericToggle.genericToggle,
-  phraseBuilderMultiSelect: state.genericToggle.phraseBuilderMultiSelect,
-  isPractice: state.get.assignment.grade,
-  passage: state.get.assignment.passage,
+  wordInfo: state.get.wordInfo,
 });
 
 const mapDispatchToProps = (dispatch) => ({
-  updateRenderTray: (value) => dispatch(updateRenderTray(value)),
-  updateSentence: (sentenceID, arr, gridID) =>
-    dispatch(updateSentence(sentenceID, arr, gridID)),
-  resetTray: () => dispatch(resetTray()),
-  updatePhraseBuilderMultiSelect: () =>
-    dispatch(updatePhraseBuilderMultiSelect()),
+  updateSentence: (position, arr, id) => dispatch(updateSentence(position, arr, id)),
+  getWordInfo: (spelling) => dispatch(getWordInfo(spelling)),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(ConstructSentence);
