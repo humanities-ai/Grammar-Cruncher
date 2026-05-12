@@ -6,6 +6,9 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import PageTemplate from "../../components/PageTemplate";
 import { updateSentence } from "../../actions/pages/assignmentActions";
 import { getWordInfo, getTranslation, getExamples } from "../../actions/HTTP-requests/getActions";
+import axios from "axios";
+
+const RULE_ENGINE_URL = process.env.REACT_APP_RULE_ENGINE_URL || "http://localhost:8000";
 
 class ConstructSentence extends Component {
   constructor(props) {
@@ -13,6 +16,7 @@ class ConstructSentence extends Component {
     this.state = {
       selectedWord: null,
       wordInfoLoading: false,
+      wordTranslation: null,
       dragOverPosition: null,
       sentenceLog: [],
       copyBTNClicked: false,
@@ -82,10 +86,16 @@ class ConstructSentence extends Component {
   // ── Handlers ───────────────────────────────────────────────────────────────
 
   selectWord = (word) => {
-    this.setState({ selectedWord: word, wordInfoLoading: true });
+    this.setState({ selectedWord: word, wordInfoLoading: true, wordTranslation: null });
     this.props.getWordInfo(word.spelling).then(() =>
       this.setState({ wordInfoLoading: false })
     );
+    axios
+      .get(`${RULE_ENGINE_URL}/translate?text=${encodeURIComponent(word.spelling)}`)
+      .then(({ data }) => {
+        if (data.translation) this.setState({ wordTranslation: data.translation });
+      })
+      .catch(() => {});
   };
 
   handleDragStart = (word, e) => {
@@ -130,7 +140,7 @@ class ConstructSentence extends Component {
     );
     this.props.getExamples("");
     this.props.getTranslation("");
-    this.setState({ selectedWord: null });
+    this.setState({ selectedWord: null, wordTranslation: null });
   };
 
   handleCopy = () => {
@@ -182,7 +192,7 @@ class ConstructSentence extends Component {
 
   render() {
     const { assignment, sentence, wordInfo, translation, sentenceExamples } = this.props;
-    const { selectedWord, wordInfoLoading, dragOverPosition, sentenceLog, copyBTNClicked } = this.state;
+    const { selectedWord, wordInfoLoading, wordTranslation, dragOverPosition, sentenceLog, copyBTNClicked } = this.state;
 
     const isLoading = !assignment || Array.isArray(assignment);
     if (isLoading) {
@@ -246,6 +256,9 @@ class ConstructSentence extends Component {
             )}
             {selectedWord && !wordInfoLoading && wordInfo && !wordInfo.error && (
               <React.Fragment>
+                {wordTranslation && (
+                  <p className="cs__info-translation">{wordTranslation}</p>
+                )}
                 {wordInfo.tokens.map((tok, i) => (
                   <div key={i} className="cs__info-token">
                     <p className="cs__info-word bold--lg">{tok.text}</p>

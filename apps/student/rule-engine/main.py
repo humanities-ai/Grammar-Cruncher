@@ -133,12 +133,13 @@ async def examples(text: str = Query(..., min_length=1)):
 async def translate(text: str = Query(..., min_length=1)):
     if not DEEPL_API_KEY:
         return {"translation": None, "error": "no_key"}
+    base = "https://api-free.deepl.com" if DEEPL_API_KEY.endswith(":fx") else "https://api.deepl.com"
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
             r = await client.post(
-                "https://api-free.deepl.com/v2/translate",
+                f"{base}/v2/translate",
+                headers={"Authorization": f"DeepL-Auth-Key {DEEPL_API_KEY}"},
                 data={
-                    "auth_key": DEEPL_API_KEY,
                     "text": text,
                     "source_lang": "DE",
                     "target_lang": "EN",
