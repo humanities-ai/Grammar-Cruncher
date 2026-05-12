@@ -5,7 +5,7 @@ import { connect } from "react-redux";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import PageTemplate from "../../components/PageTemplate";
 import { updateSentence } from "../../actions/pages/assignmentActions";
-import { getWordInfo } from "../../actions/HTTP-requests/getActions";
+import { getWordInfo, getTranslation, getExamples } from "../../actions/HTTP-requests/getActions";
 
 class ConstructSentence extends Component {
   constructor(props) {
@@ -18,6 +18,14 @@ class ConstructSentence extends Component {
       copyBTNClicked: false,
     };
     this.draggedWord = null;
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.sentence !== this.props.sentence) {
+      const text = this.buildSentenceText();
+      this.props.getTranslation(text);
+      this.props.getExamples(text);
+    }
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
@@ -120,6 +128,8 @@ class ConstructSentence extends Component {
     this.getPositionList().forEach((_, idx) =>
       this.props.updateSentence(idx, [""], idx)
     );
+    this.props.getExamples("");
+    this.props.getTranslation("");
     this.setState({ selectedWord: null });
   };
 
@@ -171,7 +181,7 @@ class ConstructSentence extends Component {
   // ── Render ─────────────────────────────────────────────────────────────────
 
   render() {
-    const { assignment, sentence, wordInfo } = this.props;
+    const { assignment, sentence, wordInfo, translation, sentenceExamples } = this.props;
     const { selectedWord, wordInfoLoading, dragOverPosition, sentenceLog, copyBTNClicked } = this.state;
 
     const isLoading = !assignment || Array.isArray(assignment);
@@ -285,7 +295,12 @@ class ConstructSentence extends Component {
                       onDrop={(e) => this.handleDrop(idx, e)}
                       aria-label={`Position ${idx + 1}: ${pos.description}${filled ? ", " + sentence[idx].text.join(" ") : ", empty"}`}
                     >
-                      <span className="cs__position-num">{idx + 1}</span>
+                      <div className="cs__position-header">
+                        <span className="cs__position-num">{idx + 1}</span>
+                        {pos.mapping && (
+                          <span className="cs__position-mapping">{pos.mapping}</span>
+                        )}
+                      </div>
                       <span className="cs__position-desc">{pos.description}</span>
                       <div className="cs__position-words">
                         {filled ? (
@@ -314,9 +329,32 @@ class ConstructSentence extends Component {
                   Translation:{" "}
                 </span>
                 <span className="cs__translation-value">
-                  Live translation coming in Phase 2.1
+                  {translation && translation.translation
+                    ? translation.translation
+                    : translation && translation.error === "no_key"
+                    ? "Add a DeepL API key to enable translation."
+                    : sentenceText.trim()
+                    ? "Translating…"
+                    : "Build a sentence above to see its translation."}
                 </span>
               </div>
+
+              {sentenceExamples && sentenceExamples.examples && sentenceExamples.examples.length > 0 && (
+                <div className="cs__examples">
+                  <p className="cs__examples-title bold--sm">
+                    Examples
+                    {sentenceExamples.query && sentenceExamples.query !== sentenceText && (
+                      <span className="cs__examples-query"> — showing results for "{sentenceExamples.query}"</span>
+                    )}
+                  </p>
+                  {sentenceExamples.examples.map((ex, i) => (
+                    <div key={i} className="cs__example">
+                      <p className="cs__example-de">{ex.de}</p>
+                      {ex.en && <p className="cs__example-en">{ex.en}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
 
             {/* Word baskets */}
@@ -404,11 +442,15 @@ const mapStateToProps = (state) => ({
   assignment: state.get.assignment,
   sentence: state.assignment.sentence,
   wordInfo: state.get.wordInfo,
+  translation: state.get.translation,
+  sentenceExamples: state.get.sentenceExamples,
 });
 
 const mapDispatchToProps = (dispatch) => ({
   updateSentence: (position, arr, id) => dispatch(updateSentence(position, arr, id)),
   getWordInfo: (spelling) => dispatch(getWordInfo(spelling)),
+  getTranslation: (text) => dispatch(getTranslation(text)),
+  getExamples: (text) => dispatch(getExamples(text)),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(ConstructSentence);

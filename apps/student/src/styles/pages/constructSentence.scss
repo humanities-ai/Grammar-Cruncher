@@ -147,6 +147,56 @@
   text-align: right;
 }
 
+// ── Sentence examples (below translation strip) ───────────────────────────────
+
+.cs__examples {
+  margin-top: 1.5rem;
+  padding-top: 1.2rem;
+  border-top: 0.1rem solid $white-50;
+}
+
+.cs__examples-title {
+  margin: 0 0 1rem;
+  color: $black-60;
+  text-transform: uppercase;
+  font-size: 1.1rem;
+  letter-spacing: 0.05em;
+}
+
+.cs__examples-query {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  font-style: italic;
+  color: $black-80;
+}
+
+.cs__example {
+  margin-bottom: 1.2rem;
+  padding-bottom: 1.2rem;
+  border-bottom: 0.1rem solid $white-60;
+
+  &:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+}
+
+.cs__example-de {
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: $black-40;
+  margin: 0 0 0.3rem;
+}
+
+.cs__example-en {
+  font-size: 1.25rem;
+  color: $black-70;
+  font-style: italic;
+  margin: 0;
+}
+
 // Sentence log panel
 .cs__log-current {
   margin-bottom: 1.5rem;
@@ -313,11 +363,31 @@
   }
 }
 
+.cs__position-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
 .cs__position-num {
   font-size: 1rem;
   font-weight: 700;
   color: $black-80;
   line-height: 1;
+}
+
+.cs__position-mapping {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: $orange-80;
+  background: rgba($orange-80, 0.1);
+  border: 0.1rem solid rgba($orange-80, 0.3);
+  border-radius: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  line-height: 1.4;
 }
 
 .cs__position-desc {

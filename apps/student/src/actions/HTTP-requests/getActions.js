@@ -15,6 +15,8 @@ const {
   GET_SPECIFIC_ASSIGNMENT,
   GET_SPECIFIC_WORD,
   GET_WORD_INFO,
+  GET_TRANSLATION,
+  GET_EXAMPLES,
   // SESSION_EXPIRED
 } = GetActions;
 const { UPDATE_FILTERED_LIST } = SearchFilterActions;
@@ -128,6 +130,45 @@ export const getAllWords = () => {
 
 const RULE_ENGINE_URL =
   process.env.REACT_APP_RULE_ENGINE_URL || "http://localhost:8000";
+
+let examplesSeq = 0;
+
+export const getExamples = (text) => (dispatch) => {
+  if (!text || !text.trim()) {
+    dispatch({ type: GET_EXAMPLES, payload: null });
+    return Promise.resolve();
+  }
+  const seq = ++examplesSeq;
+  const url = `${RULE_ENGINE_URL}/examples?text=${encodeURIComponent(text)}`;
+  return axios
+    .get(url)
+    .then(({ data }) => {
+      if (seq === examplesSeq) {
+        dispatch({ type: GET_EXAMPLES, payload: data });
+      }
+    })
+    .catch(() => {
+      if (seq === examplesSeq) {
+        dispatch({ type: GET_EXAMPLES, payload: { examples: [], query: text } });
+      }
+    });
+};
+
+export const getTranslation = (text) => (dispatch) => {
+  if (!text || !text.trim()) {
+    dispatch({ type: GET_TRANSLATION, payload: null });
+    return Promise.resolve();
+  }
+  const url = `${RULE_ENGINE_URL}/translate?text=${encodeURIComponent(text)}`;
+  return axios
+    .get(url)
+    .then(({ data }) => {
+      dispatch({ type: GET_TRANSLATION, payload: data });
+    })
+    .catch(() => {
+      dispatch({ type: GET_TRANSLATION, payload: { translation: null, error: true } });
+    });
+};
 
 export const getWordInfo = (spelling) => (dispatch) => {
   const url = `${RULE_ENGINE_URL}/word-info?spelling=${encodeURIComponent(spelling)}`;
