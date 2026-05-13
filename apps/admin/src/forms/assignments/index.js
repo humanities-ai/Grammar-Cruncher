@@ -68,7 +68,8 @@ class AssignmentForm extends Component {
       position: this.props.positions.map(item => {
         return {
           description: item.helpText,
-          punctuation: item.selectedOption
+          punctuation: item.selectedOption,
+          mapping: item.mapping || ""
         };
       }),
       directions: this.props.directions

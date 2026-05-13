@@ -51,6 +51,25 @@ const PositionCard = props => {
       />
 
       <div className="mb-50">
+        <label>
+          <div className="bold--md mb-5">ECS Face Mapping:</div>
+          <select
+            style={{ width: "100%" }}
+            value={props.mapping}
+            onChange={e => props.controlMappingChange(e.target.value)}
+          >
+            <option value="">— none —</option>
+            <option value="WHO">WHO</option>
+            <option value="WHAT">WHAT</option>
+            <option value="WHERE">WHERE</option>
+            <option value="WHEN">WHEN</option>
+            <option value="HOW">HOW</option>
+            <option value="WHY">WHY</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="mb-50">
         <Textarea
           content={props.textareaContent}
           controlChange={event =>
@@ -81,12 +100,14 @@ const PositionCard = props => {
 PositionCard.propTypes = {
   controlSelectedOption: PropTypes.func.isRequired,
   controlTextareaChange: PropTypes.func.isRequired,
+  controlMappingChange: PropTypes.func.isRequired,
   controlUpBTN: PropTypes.func.isRequired,
   controlDownBTN: PropTypes.func.isRequired,
   controlDeleteBTN: PropTypes.func.isRequired,
   itemIndex: PropTypes.number.isRequired,
   label: PropTypes.string.isRequired,
   lastIndex: PropTypes.bool.isRequired,
+  mapping: PropTypes.string.isRequired,
   selectedOption: PropTypes.array.isRequired,
   textareaContent: PropTypes.string
 };

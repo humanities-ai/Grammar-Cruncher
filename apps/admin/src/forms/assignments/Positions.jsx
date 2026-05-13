@@ -4,6 +4,7 @@ import {
   addAssignmentPosition,
   updateAssignmentPositionHelpText,
   updateAssignmentPositionLabels,
+  updateAssignmentPositionMapping,
   updateAssignmentPositions,
   updateAssignmentPositionSelectedOption
 } from "../../actions/forms/assignmentsActions";
@@ -31,6 +32,10 @@ class Positions extends Component {
 
   handleHelpText = (value, index) => {
     return this.props.updateAssignmentPositionHelpText(value, index);
+  };
+
+  handleMapping = (value, index) => {
+    return this.props.updateAssignmentPositionMapping(value, index);
   };
 
   handleUpBTN = index => {
@@ -86,12 +91,16 @@ class Positions extends Component {
                 controlTextareaChange={value =>
                   this.handleHelpText(value, index)
                 }
+                controlMappingChange={value =>
+                  this.handleMapping(value, index)
+                }
                 controlUpBTN={() => this.handleUpBTN(index)}
                 controlDownBTN={() => this.handleDownBTN(index)}
                 controlDeleteBTN={() => this.handleDeleteBTN(index)}
                 itemIndex={index}
                 label={item.label}
                 lastIndex={numOfPositions - 1 === index}
+                mapping={item.mapping || ""}
                 selectedOption={item.selectedOption}
                 textareaContent={item.helpText}
               />
@@ -117,6 +126,8 @@ const mapDispatchToProps = dispatch => ({
   addAssignmentPosition: async value => dispatch(addAssignmentPosition(value)),
   updateAssignmentPositionHelpText: (value, index) =>
     dispatch(updateAssignmentPositionHelpText(value, index)),
+  updateAssignmentPositionMapping: (value, index) =>
+    dispatch(updateAssignmentPositionMapping(value, index)),
   updateAssignmentPositionLabels: () =>
     dispatch(updateAssignmentPositionLabels()),
   updateAssignmentPositions: async value =>

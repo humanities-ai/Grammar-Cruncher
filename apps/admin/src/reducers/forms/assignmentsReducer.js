@@ -16,6 +16,7 @@ const {
   UPDATE_ASSIGNMENT_POSITION_LABELS,
   UPDATE_ASSIGNMENT_POSITIONS,
   UPDATE_ASSIGNMENT_POSITION_SELECTED_OPTION,
+  UPDATE_ASSIGNMENT_POSITION_MAPPING,
   UPDATE_ASSIGNMENT_SECTION_OBJ,
   UPDATE_ASSIGNMENT_SECTION_VALUE,
   UPDATE_ASSIGNMENT_SELECTED_VOCAB_LIST,
@@ -44,6 +45,7 @@ const initialState = {
       label: "",
       selectedOption: "none",
       helpText: "",
+      mapping: "",
     },
   ],
   redirect: false,
@@ -198,6 +200,16 @@ export default function (state = initialState, action) {
         positions: state.positions.map((item, index) => {
           if (index === action.index) {
             item.selectedOption = action.value;
+          }
+          return item;
+        }),
+      };
+    case UPDATE_ASSIGNMENT_POSITION_MAPPING:
+      return {
+        ...state,
+        positions: state.positions.map((item, index) => {
+          if (index === action.index) {
+            item.mapping = action.value;
           }
           return item;
         }),

@@ -35,7 +35,8 @@ class EditAssignment extends Component {
       positions: assignment.position.map(item => ({
         label: "",
         selectedOption: item.punctuation,
-        helpText: item.description
+        helpText: item.description,
+        mapping: item.mapping || ""
       })),
       sectionObj: assignment.section,
       sectionValue: assignment.section.name,

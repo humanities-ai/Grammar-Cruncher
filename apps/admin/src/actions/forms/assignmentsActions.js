@@ -16,6 +16,7 @@ const {
   UPDATE_ASSIGNMENT_POSITION_LABELS,
   UPDATE_ASSIGNMENT_POSITIONS,
   UPDATE_ASSIGNMENT_POSITION_SELECTED_OPTION,
+  UPDATE_ASSIGNMENT_POSITION_MAPPING,
   UPDATE_ASSIGNMENT_SECTION_OBJ,
   UPDATE_ASSIGNMENT_SECTION_VALUE,
   UPDATE_ASSIGNMENT_SELECTED_VOCAB_LIST,
@@ -101,6 +102,12 @@ export const updateAssignmentPositions = payload => ({
 
 export const updateAssignmentPositionSelectedOption = (value, index) => ({
   type: UPDATE_ASSIGNMENT_POSITION_SELECTED_OPTION,
+  value,
+  index
+});
+
+export const updateAssignmentPositionMapping = (value, index) => ({
+  type: UPDATE_ASSIGNMENT_POSITION_MAPPING,
   value,
   index
 });
