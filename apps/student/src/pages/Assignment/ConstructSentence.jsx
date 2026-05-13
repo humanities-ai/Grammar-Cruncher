@@ -143,6 +143,41 @@ class ConstructSentence extends Component {
     this.setState({ selectedWord: null, wordTranslation: null });
   };
 
+  handleExport = () => {
+    const { assignment, sentence } = this.props;
+    const positionList = this.getPositionList();
+
+    const faces = { WHO: [], WHAT: [], WHERE: [], WHEN: [], HOW: [], WHY: [] };
+    positionList.forEach((pos, idx) => {
+      if (this.posHasWords(idx) && pos.mapping && Object.prototype.hasOwnProperty.call(faces, pos.mapping)) {
+        faces[pos.mapping].push(sentence[idx].text.join(" "));
+      }
+    });
+
+    const entry = {};
+    Object.entries(faces).forEach(([face, parts]) => {
+      entry[face] = parts.join(" ");
+    });
+
+    const payload = {
+      source: "grammar_cruncher",
+      assignment_id: assignment.id,
+      assignment_name: assignment.name,
+      position_schema: positionList.map(p => ({ description: p.description, mapping: p.mapping || null })),
+      entry,
+    };
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `gc-export-${assignment.id}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   handleCopy = () => {
     const text = this.buildSentenceText();
     if (!text.trim()) return;
@@ -227,6 +262,14 @@ class ConstructSentence extends Component {
             >
               <FontAwesomeIcon icon="times-circle" className="mr-10" />
               Clear All
+            </button>
+            <button
+              className="cs__copy-btn"
+              onClick={this.handleExport}
+              disabled={!sentenceText.trim()}
+              title="Export as ECS entry JSON"
+            >
+              <FontAwesomeIcon icon="file-export" />
             </button>
             <button
               className={`cs__copy-btn${copyBTNClicked ? " cs__copy-btn--active" : ""}`}

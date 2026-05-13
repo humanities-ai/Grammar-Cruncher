@@ -45,6 +45,11 @@
     color: $white-70;
     border-color: $green-50;
   }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
 }
 
 // ── Three-column grid ─────────────────────────────────────────────────────────
