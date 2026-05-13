@@ -1,6 +1,7 @@
 // REACT AND REDUX
 import React, { Component } from "react";
 import { connect } from "react-redux";
+import axios from "axios";
 import {
   sharedAddDefinitionLink,
   sharedDeleteLink,
@@ -8,17 +9,35 @@ import {
   sharedUpdateLinkText,
   sharedUpdateLinkURL,
   sharedUpdatePOS,
-  sharedUpdateSpelling
+  sharedUpdateSpelling,
+  updateWordLookup
 } from "../../actions/forms/dictionaryActions";
 // COMPONENTS
 import RadioInput from "../../components/RadioInput";
 import SingleInput from "../../components/SingleInput";
 import Textarea from "../../components/Textarea";
 
+const RULE_ENGINE_URL = process.env.REACT_APP_RULE_ENGINE_URL || "http://localhost:8000";
+
 class Shared extends Component {
   componentDidMount() {
     document.getElementById("wordEntry").focus();
   }
+
+  handleLookUp = async event => {
+    event.preventDefault();
+    const spelling = this.props.spelling.trim();
+    if (!spelling) return;
+    this.props.updateWordLookup({ loading: true, tokens: null, error: null });
+    try {
+      const { data } = await axios.get(
+        `${RULE_ENGINE_URL}/word-info?spelling=${encodeURIComponent(spelling)}`
+      );
+      this.props.updateWordLookup({ loading: false, tokens: data.tokens, error: null });
+    } catch (e) {
+      this.props.updateWordLookup({ loading: false, tokens: null, error: "Rule Engine unavailable — start the server and try again." });
+    }
+  };
 
   handleAddLink = event => {
     event.preventDefault();
@@ -74,6 +93,40 @@ class Shared extends Component {
             name="spelling"
             required={true}
           />
+
+          <button
+            className="secondary-btn bold--md mb-25"
+            onClick={this.handleLookUp}
+            disabled={!this.props.spelling.trim() || this.props.wordLookup.loading}
+          >
+            {this.props.wordLookup.loading ? "Analyzing…" : "Look Up"}
+          </button>
+
+          {this.props.wordLookup.error && (
+            <p className="bold--sm color-red-50 mb-25">{this.props.wordLookup.error}</p>
+          )}
+
+          {this.props.wordLookup.tokens && (
+            <div className="card shadow--small block mb-25">
+              <p className="bold--md mb-15">spaCy Analysis</p>
+              {this.props.wordLookup.tokens.map((tok, i) => (
+                <div key={i} style={{ marginBottom: "1rem" }}>
+                  <p className="bold--sm" style={{ marginBottom: "0.25rem" }}>
+                    {tok.text} — {tok.pos}
+                    {tok.lemma && tok.lemma !== tok.text ? ` (lemma: ${tok.lemma})` : ""}
+                  </p>
+                  {Object.entries(tok.features).map(([k, v]) => (
+                    <span key={k} style={{ fontSize: "1.2rem", marginRight: "1rem", color: "#666" }}>
+                      {k}: {v}
+                    </span>
+                  ))}
+                </div>
+              ))}
+              <p style={{ fontSize: "1.2rem", color: "#666", marginTop: "0.5rem" }}>
+                Part of speech pre-selected based on analysis. Override below if needed.
+              </p>
+            </div>
+          )}
 
           <Textarea
             content={this.props.definition}
@@ -170,7 +223,8 @@ const mapStateToProps = state => ({
   POSOptions: state.dictionaryForm.shared.POSOptions,
   POSSelection: state.dictionaryForm.shared.POSSelection,
   definition: state.dictionaryForm.shared.definition,
-  definitionLinks: state.dictionaryForm.shared.definitionLinks
+  definitionLinks: state.dictionaryForm.shared.definitionLinks,
+  wordLookup: state.dictionaryForm.shared.wordLookup
 });
 
 const mapDispatchToProps = dispatch => ({
@@ -180,7 +234,8 @@ const mapDispatchToProps = dispatch => ({
   sharedUpdateLinkText: value => dispatch(sharedUpdateLinkText(value)),
   sharedUpdateLinkURL: value => dispatch(sharedUpdateLinkURL(value)),
   sharedUpdatePOS: value => dispatch(sharedUpdatePOS(value)),
-  sharedUpdateSpelling: value => dispatch(sharedUpdateSpelling(value))
+  sharedUpdateSpelling: value => dispatch(sharedUpdateSpelling(value)),
+  updateWordLookup: value => dispatch(updateWordLookup(value))
 });
 
 export default connect(

@@ -46,6 +46,7 @@ const {
   SHARED_UPDATE_LINK_URL,
   SHARED_UPDATE_POS,
   SHARED_UPDATE_SPELLING,
+  UPDATE_WORD_LOOKUP,
   // verb action types
   VERB_UPDATE_ALL_PROPS,
   VERB_UPDATE_AUXILIARY_SELECTION,
@@ -267,6 +268,11 @@ export const sharedUpdatePOS = payload => ({
 
 export const sharedUpdateSpelling = payload => ({
   type: SHARED_UPDATE_SPELLING,
+  payload
+});
+
+export const updateWordLookup = payload => ({
+  type: UPDATE_WORD_LOOKUP,
   payload
 });
 

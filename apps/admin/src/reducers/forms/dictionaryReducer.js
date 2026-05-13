@@ -46,6 +46,7 @@ const {
   SHARED_UPDATE_LINK_URL,
   SHARED_UPDATE_POS,
   SHARED_UPDATE_SPELLING,
+  UPDATE_WORD_LOOKUP,
   // verb action types
   VERB_UPDATE_ALL_PROPS,
   VERB_UPDATE_AUXILIARY_SELECTION,
@@ -135,7 +136,8 @@ const initialState = {
     POSSelection: [],
     definition: "",
     definitionLinks: [],
-    id: undefined
+    id: undefined,
+    wordLookup: { loading: false, tokens: null, error: null }
   },
   submitted: false,
   verb: {
@@ -230,7 +232,8 @@ export default function(state = initialState, action) {
           POSSelection: [],
           definition: "",
           definitionLinks: [],
-          id: undefined
+          id: undefined,
+          wordLookup: { loading: false, tokens: null, error: null }
         },
         submitted: false,
         verb: {
@@ -653,6 +656,43 @@ export default function(state = initialState, action) {
           })
         }
       };
+    case UPDATE_WORD_LOOKUP: {
+      const lookup = action.payload;
+      if (!lookup.tokens) {
+        return { ...state, shared: { ...state.shared, wordLookup: lookup } };
+      }
+      const POS_TO_DB = {
+        "Noun": "Noun", "Proper Noun": "Noun",
+        "Verb": "Verb", "Auxiliary Verb": "Verb",
+        "Adjective": "Modifier", "Adverb": "Modifier",
+        "Article": "Article", "Preposition": "Preposition", "Pronoun": "Pronoun"
+      };
+      const mainToken =
+        lookup.tokens.find(t => t.pos === "Noun" || t.pos === "Proper Noun") ||
+        lookup.tokens.find(t => t.pos === "Verb" || t.pos === "Auxiliary Verb") ||
+        lookup.tokens.find(t => t.pos === "Pronoun") ||
+        lookup.tokens[0];
+      const detectedPOS = mainToken ? POS_TO_DB[mainToken.pos] : null;
+      const nounToken = lookup.tokens.find(t => t.pos === "Noun" || t.pos === "Proper Noun");
+      const detectedGender = nounToken && nounToken.features.Gender ? nounToken.features.Gender : null;
+      const isAux = lookup.tokens.some(t => t.pos === "Auxiliary Verb");
+      return {
+        ...state,
+        shared: {
+          ...state.shared,
+          wordLookup: lookup,
+          POSSelection: detectedPOS ? [detectedPOS] : state.shared.POSSelection
+        },
+        noun: {
+          ...state.noun,
+          genderSelection: detectedGender ? [detectedGender] : state.noun.genderSelection
+        },
+        verb: {
+          ...state.verb,
+          auxiliarySelection: isAux ? state.verb.auxiliary : []
+        }
+      };
+    }
     case SHARED_UPDATE_POS:
       return {
         ...state,

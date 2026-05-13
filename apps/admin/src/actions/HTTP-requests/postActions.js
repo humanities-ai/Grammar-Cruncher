@@ -59,48 +59,7 @@ export const submitWord = (word) => {
         ...payload,
         weak: !word.posInfo.weakSelection.length ? 0 : 1,
         gender: word.posInfo.genderSelection[0],
-        form: [
-          {
-            number: "singular",
-            grammaticalcase: "nominative",
-            spelling: word.posInfo.singular.nominative,
-          },
-          {
-            number: "singular",
-            grammaticalcase: "dative",
-            spelling: word.posInfo.singular.dative,
-          },
-          {
-            number: "singular",
-            grammaticalcase: "genitive",
-            spelling: word.posInfo.singular.genitive,
-          },
-          {
-            number: "singular",
-            grammaticalcase: "accusative",
-            spelling: word.posInfo.singular.accusative,
-          },
-          {
-            number: "plural",
-            grammaticalcase: "nominative",
-            spelling: word.posInfo.plural.nominative,
-          },
-          {
-            number: "plural",
-            grammaticalcase: "dative",
-            spelling: word.posInfo.plural.dative,
-          },
-          {
-            number: "plural",
-            grammaticalcase: "genitive",
-            spelling: word.posInfo.plural.genitive,
-          },
-          {
-            number: "plural",
-            grammaticalcase: "accusative",
-            spelling: word.posInfo.plural.accusative,
-          },
-        ],
+        form: [],
       };
       break;
     case "Preposition":
@@ -123,87 +82,7 @@ export const submitWord = (word) => {
       payload = {
         ...payload,
         auxiliary: !word.posInfo.auxiliarySelection.length ? 0 : 1,
-        helper: word.posInfo.perfect.helperSelection[0],
-        form: [
-          {
-            tense: "present",
-            number: "singular",
-            person: "1st",
-            spelling: word.posInfo.present.singular.first,
-          },
-          {
-            tense: "present",
-            number: "singular",
-            person: "2nd",
-            spelling: word.posInfo.present.singular.second,
-          },
-          {
-            tense: "present",
-            number: "singular",
-            person: "3rd",
-            spelling: word.posInfo.present.singular.third,
-          },
-          {
-            tense: "present",
-            number: "plural",
-            person: "1st",
-            spelling: word.posInfo.present.plural.first,
-          },
-          {
-            tense: "present",
-            number: "plural",
-            person: "2nd",
-            spelling: word.posInfo.present.plural.second,
-          },
-          {
-            tense: "present",
-            number: "plural",
-            person: "3rd",
-            spelling: word.posInfo.present.plural.third,
-          },
-          {
-            tense: "simple past",
-            number: "singular",
-            person: "1st",
-            spelling: word.posInfo.simplePast.singular.first,
-          },
-          {
-            tense: "simple past",
-            number: "singular",
-            person: "2nd",
-            spelling: word.posInfo.simplePast.singular.second,
-          },
-          {
-            tense: "simple past",
-            number: "singular",
-            person: "3rd",
-            spelling: word.posInfo.simplePast.singular.third,
-          },
-          {
-            tense: "simple past",
-            number: "plural",
-            person: "1st",
-            spelling: word.posInfo.simplePast.plural.first,
-          },
-          {
-            tense: "simple past",
-            number: "plural",
-            person: "2nd",
-            spelling: word.posInfo.simplePast.plural.second,
-          },
-          {
-            tense: "simple past",
-            number: "plural",
-            person: "3rd",
-            spelling: word.posInfo.simplePast.plural.third,
-          },
-          {
-            tense: "perfect",
-            number: "",
-            person: "",
-            spelling: word.posInfo.perfect.spelling,
-          },
-        ],
+        form: [],
       };
       break;
     default:
