@@ -471,11 +471,69 @@
 }
 
 .cs__position-words {
-  font-size: 1.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  min-height: 2.8rem;
+}
+
+.cs__chip {
+  display: inline-flex;
+  align-items: center;
+  background: $white-60;
+  border: 0.1rem solid $white-30;
+  border-radius: 0.4rem;
+  padding: 0.2rem 0.4rem 0.2rem 0.8rem;
+  gap: 0.4rem;
+}
+
+.cs__chip-text {
+  font-size: 1.5rem;
   font-weight: 600;
   color: $black-40;
-  word-break: break-word;
-  margin-top: 0.2rem;
+  cursor: pointer;
+  line-height: 1.4;
+
+  &:hover {
+    color: $black-20;
+    text-decoration: underline;
+    text-decoration-style: dashed;
+  }
+}
+
+.cs__chip-remove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: $black-80;
+  font-size: 0.9rem;
+  padding: 0.1rem 0.2rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+
+  &:hover {
+    color: $red-50;
+  }
+}
+
+.cs__chip-input {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: $black-40;
+  border: 0.1rem solid $white-30;
+  border-radius: 0.4rem;
+  background: $white-60;
+  padding: 0.2rem 0.6rem;
+  outline: none;
+  min-width: 6rem;
+  width: auto;
+
+  &:focus {
+    border-color: $black-60;
+  }
 }
 
 .cs__position-placeholder {

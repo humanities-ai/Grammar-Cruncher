@@ -20,6 +20,7 @@ class ConstructSentence extends Component {
       dragOverPosition: null,
       sentenceLog: [],
       copyBTNClicked: false,
+      editingChip: null, // { posIdx, wordIdx, value }
     };
     this.draggedWord = null;
   }
@@ -205,6 +206,85 @@ class ConstructSentence extends Component {
       () => setTimeout(() => this.setState({ copyBTNClicked: false }), 700)
     );
   };
+
+  // ── Chip handlers ──────────────────────────────────────────────────────────
+
+  handleChipClick = (posIdx, wordIdx) => {
+    const word = this.props.sentence[posIdx].text[wordIdx];
+    this.setState({ editingChip: { posIdx, wordIdx, value: word } });
+  };
+
+  handleChipChange = (value) => {
+    this.setState(prev => ({ editingChip: { ...prev.editingChip, value } }));
+  };
+
+  handleChipCommit = () => {
+    const { editingChip } = this.state;
+    if (!editingChip) return;
+    const { posIdx, wordIdx, value } = editingChip;
+    const currentText = this.props.sentence[posIdx].text;
+    const trimmed = value.trim();
+    const newText = trimmed
+      ? currentText.map((w, i) => i === wordIdx ? trimmed : w)
+      : currentText.filter((_, i) => i !== wordIdx);
+    this.props.updateSentence(posIdx, newText.length ? newText : [""], posIdx);
+    this.setState({ editingChip: null });
+  };
+
+  handleChipCancel = () => {
+    this.setState({ editingChip: null });
+  };
+
+  handleRemoveChip = (posIdx, wordIdx, e) => {
+    e.stopPropagation();
+    const currentText = this.props.sentence[posIdx].text;
+    const newText = currentText.filter((_, i) => i !== wordIdx);
+    this.props.updateSentence(posIdx, newText.length ? newText : [""], posIdx);
+  };
+
+  renderChips(posIdx) {
+    const { sentence } = this.props;
+    const { editingChip } = this.state;
+    const words = sentence[posIdx] ? sentence[posIdx].text : [];
+
+    return words.map((word, wIdx) => {
+      const isEditing = editingChip && editingChip.posIdx === posIdx && editingChip.wordIdx === wIdx;
+      if (isEditing) {
+        return (
+          <input
+            key={wIdx}
+            className="cs__chip-input"
+            value={editingChip.value}
+            autoFocus
+            onChange={e => this.handleChipChange(e.target.value)}
+            onBlur={this.handleChipCommit}
+            onKeyDown={e => {
+              if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); this.handleChipCommit(); }
+              if (e.key === "Escape") this.handleChipCancel();
+            }}
+          />
+        );
+      }
+      return (
+        <span key={wIdx} className="cs__chip">
+          <span
+            className="cs__chip-text"
+            onClick={e => { e.stopPropagation(); this.handleChipClick(posIdx, wIdx); }}
+            title="Click to edit"
+          >
+            {word}
+          </span>
+          <button
+            className="cs__chip-remove"
+            onClick={e => this.handleRemoveChip(posIdx, wIdx, e)}
+            aria-label={`Remove ${word}`}
+          >
+            <FontAwesomeIcon icon="times" />
+          </button>
+        </span>
+      );
+    });
+  }
 
   // ── Render helpers ─────────────────────────────────────────────────────────
 
@@ -418,7 +498,7 @@ class ConstructSentence extends Component {
                       <span className="cs__position-desc">{pos.description}</span>
                       <div className="cs__position-words">
                         {filled ? (
-                          sentence[idx].text.join(" ")
+                          this.renderChips(idx)
                         ) : (
                           <span className="cs__position-placeholder">—</span>
                         )}
