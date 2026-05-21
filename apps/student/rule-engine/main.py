@@ -1,10 +1,16 @@
 import os
+import re
 import json
+import urllib.parse
 import anthropic
+from dotenv import load_dotenv
 from fastapi import FastAPI, Query, HTTPException
+
+load_dotenv()
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
 import spacy
+from german_nouns.lookup import Nouns
 
 app = FastAPI(title="GC Rule Engine")
 
@@ -16,9 +22,136 @@ app.add_middleware(
 )
 
 nlp = spacy.load("de_core_news_md")
+_nouns = Nouns()
 
 DEEPL_API_KEY = os.getenv("DEEPL_API_KEY")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
+
+# ── Paradigm helpers ──────────────────────────────────────────────────────────
+
+DEFINITE_ARTICLES = {
+    "m": {"Nominative": "der", "Accusative": "den", "Dative": "dem", "Genitive": "des"},
+    "f": {"Nominative": "die", "Accusative": "die", "Dative": "der", "Genitive": "der"},
+    "n": {"Nominative": "das", "Accusative": "das", "Dative": "dem", "Genitive": "des"},
+}
+PLURAL_ARTICLES = {
+    "Nominative": "die", "Accusative": "die", "Dative": "den", "Genitive": "der",
+}
+_CASE_MAP = {
+    "nominativ": "Nominative",
+    "akkusativ": "Accusative",
+    "dativ":     "Dative",
+    "genitiv":   "Genitive",
+}
+_GENUS_LABELS = {"m": "Masculine", "f": "Feminine", "n": "Neuter", "pl": "Plural only"}
+
+_IRREGULAR_PRES_PLURAL = {
+    "sein": {"wir": "sind", "ihr": "seid", "sie/Sie": "sind"},
+}
+
+
+def _present_plural(infinitive: str) -> dict:
+    if infinitive in _IRREGULAR_PRES_PLURAL:
+        return _IRREGULAR_PRES_PLURAL[infinitive]
+    if infinitive.endswith("en"):
+        stem = infinitive[:-2]
+    elif infinitive.endswith("n"):
+        stem = infinitive[:-1]
+    else:
+        stem = infinitive
+    ihr = stem + ("et" if stem.endswith(("t", "d")) else "t")
+    return {"wir": infinitive, "ihr": ihr, "sie/Sie": infinitive}
+
+
+def _past_forms(ich: str) -> dict:
+    wir = ich + ("n" if ich.endswith("e") else "en")
+    du  = ich + ("t" if ich[-1] in "sßzx" else "st")
+    return {
+        "du":        du,
+        "er/sie/es": ich,
+        "wir":       wir,
+        "ihr":       ich + "t",
+        "sie/Sie":   wir,
+    }
+
+
+async def fetch_verb_wiktionary(lemma: str) -> dict:
+    url = (
+        "https://de.wiktionary.org/w/api.php"
+        f"?action=query&prop=revisions&rvprop=content&rvslots=main"
+        f"&titles={urllib.parse.quote(lemma)}&format=json"
+    )
+    try:
+        async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": "GrammarCruncher/1.0"}) as client:
+            r = await client.get(url)
+            data = r.json()
+        page = next(iter(data["query"]["pages"].values()))
+        wikitext = page["revisions"][0]["slots"]["main"]["*"]
+    except Exception:
+        return {"error": "wiktionary_unavailable"}
+
+    match = re.search(r"{{Deutsch Verb Übersicht(.*?)^}}", wikitext, re.DOTALL | re.MULTILINE)
+    if not match:
+        return {"error": "no_conjugation_template"}
+
+    tmpl = match.group(1)
+
+    def param(key):
+        m = re.search(rf"\|\s*{re.escape(key)}\s*=\s*([^\|\n}}]+)", tmpl)
+        return m.group(1).strip() if m else None
+
+    ich_pres  = param("Präsens_ich")
+    du_pres   = param("Präsens_du")
+    er_pres   = param("Präsens_er, sie, es")
+    ich_past  = param("Präteritum_ich")
+    partizip  = param("Partizip II")
+    hilfsverb = param("Hilfsverb")
+
+    if not all([ich_pres, du_pres, er_pres, ich_past]):
+        return {"error": "incomplete_template"}
+
+    return {
+        "type":        "verb",
+        "lemma":       lemma,
+        "partizip_ii": partizip,
+        "hilfsverb":   hilfsverb,
+        "present": {
+            "ich":       ich_pres,
+            "du":        du_pres,
+            "er/sie/es": er_pres,
+            **_present_plural(lemma),
+        },
+        "simple_past": {
+            "ich": ich_past,
+            **_past_forms(ich_past),
+        },
+    }
+
+
+def fetch_noun_paradigm(lemma: str) -> dict:
+    results = _nouns[lemma]
+    if not results:
+        return {"error": "not_found"}
+
+    entry    = results[0]
+    genus    = entry.get("genus", "f")
+    flexion  = entry.get("flexion", {})
+    articles = DEFINITE_ARTICLES.get(genus, DEFINITE_ARTICLES["f"])
+
+    singular, plural = {}, {}
+    for de_case, en_case in _CASE_MAP.items():
+        sg = flexion.get(f"{de_case} singular", "")
+        pl = flexion.get(f"{de_case} plural", "")
+        singular[en_case] = f"{articles[en_case]} {sg}".strip() if sg else "—"
+        plural[en_case]   = f"{PLURAL_ARTICLES[en_case]} {pl}".strip() if pl else "—"
+
+    return {
+        "type":     "noun",
+        "lemma":    lemma,
+        "gender":   _GENUS_LABELS.get(genus, genus),
+        "singular": singular,
+        "plural":   plural,
+    }
 
 POS_LABELS = {
     "NOUN":  "Noun",
@@ -113,6 +246,25 @@ async def fetch_examples_haiku(query: str) -> dict:
         pass
 
     return {"examples": [], "query": query}
+
+
+@app.get("/paradigm")
+async def paradigm(spelling: str = Query(..., min_length=1)):
+    doc = nlp(spelling.strip())
+    tokens = [t for t in doc if t.pos_ != "PUNCT" and t.text.strip()]
+    if not tokens:
+        raise HTTPException(status_code=422, detail="No analysable tokens found.")
+
+    tok   = tokens[0]
+    pos   = tok.pos_
+    lemma = tok.lemma_
+
+    if pos in ("VERB", "AUX"):
+        return await fetch_verb_wiktionary(lemma)
+    elif pos == "NOUN":
+        return fetch_noun_paradigm(lemma)
+    else:
+        return {"type": "unsupported", "lemma": lemma, "pos": POS_LABELS.get(pos, pos)}
 
 
 @app.get("/word-info")

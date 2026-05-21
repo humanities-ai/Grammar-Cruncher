@@ -15,6 +15,7 @@ const {
   GET_SPECIFIC_ASSIGNMENT,
   GET_SPECIFIC_WORD,
   GET_WORD_INFO,
+  GET_PARADIGM,
   GET_TRANSLATION,
   GET_EXAMPLES,
   // SESSION_EXPIRED
@@ -179,6 +180,19 @@ export const getWordInfo = (spelling) => (dispatch) => {
     })
     .catch(() => {
       dispatch({ type: GET_WORD_INFO, payload: { spelling, tokens: [], error: true } });
+    });
+};
+
+export const getParadigm = (spelling) => (dispatch) => {
+  dispatch({ type: GET_PARADIGM, payload: null });
+  const url = `${RULE_ENGINE_URL}/paradigm?spelling=${encodeURIComponent(spelling)}`;
+  return axios
+    .get(url)
+    .then(({ data }) => {
+      dispatch({ type: GET_PARADIGM, payload: data });
+    })
+    .catch(() => {
+      dispatch({ type: GET_PARADIGM, payload: { error: true } });
     });
 };
 

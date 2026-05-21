@@ -7,6 +7,7 @@ const {
   GET_SPECIFIC_ASSIGNMENT,
   GET_SPECIFIC_WORD,
   GET_WORD_INFO,
+  GET_PARADIGM,
   GET_TRANSLATION,
   GET_EXAMPLES,
   SESSION_EXPIRED
@@ -21,6 +22,7 @@ const initialState = {
   sessionExpired: false,
   specificWord: {},
   wordInfo: null,
+  paradigm: null,
   translation: null,
   sentenceExamples: null,
 };
@@ -67,6 +69,11 @@ export default function (state = initialState, action) {
       return {
         ...state,
         wordInfo: action.payload,
+      };
+    case GET_PARADIGM:
+      return {
+        ...state,
+        paradigm: action.payload,
       };
     case GET_TRANSLATION:
       return {

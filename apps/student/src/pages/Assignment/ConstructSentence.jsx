@@ -5,7 +5,7 @@ import { connect } from "react-redux";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import PageTemplate from "../../components/PageTemplate";
 import { updateSentence } from "../../actions/pages/assignmentActions";
-import { getWordInfo, getTranslation, getExamples } from "../../actions/HTTP-requests/getActions";
+import { getWordInfo, getParadigm, getTranslation, getExamples } from "../../actions/HTTP-requests/getActions";
 import axios from "axios";
 
 const RULE_ENGINE_URL = process.env.REACT_APP_RULE_ENGINE_URL || "http://localhost:8000";
@@ -90,6 +90,7 @@ class ConstructSentence extends Component {
     this.props.getWordInfo(word.spelling).then(() =>
       this.setState({ wordInfoLoading: false })
     );
+    this.props.getParadigm(word.spelling);
     axios
       .get(`${RULE_ENGINE_URL}/translate?text=${encodeURIComponent(word.spelling)}`)
       .then(({ data }) => {
@@ -226,7 +227,7 @@ class ConstructSentence extends Component {
   // ── Render ─────────────────────────────────────────────────────────────────
 
   render() {
-    const { assignment, sentence, wordInfo, translation, sentenceExamples } = this.props;
+    const { assignment, sentence, wordInfo, paradigm, translation, sentenceExamples } = this.props;
     const { selectedWord, wordInfoLoading, wordTranslation, dragOverPosition, sentenceLog, copyBTNClicked } = this.state;
 
     const isLoading = !assignment || Array.isArray(assignment);
@@ -299,12 +300,12 @@ class ConstructSentence extends Component {
             )}
             {selectedWord && !wordInfoLoading && wordInfo && !wordInfo.error && (
               <React.Fragment>
-                {wordTranslation && (
-                  <p className="cs__info-translation">{wordTranslation}</p>
-                )}
                 {wordInfo.tokens.map((tok, i) => (
                   <div key={i} className="cs__info-token">
                     <p className="cs__info-word bold--lg">{tok.text}</p>
+                    {wordTranslation && i === 0 && (
+                      <p className="cs__info-translation">{wordTranslation}</p>
+                    )}
                     <p className="cs__info-type bold--sm">{tok.pos}</p>
                     {tok.lemma && tok.lemma !== tok.text && (
                       <div className="cs__info-feature">
@@ -312,14 +313,71 @@ class ConstructSentence extends Component {
                         <span className="cs__info-feature-val">{tok.lemma}</span>
                       </div>
                     )}
-                    {Object.entries(tok.features).map(([key, val]) => (
-                      <div key={key} className="cs__info-feature">
-                        <span className="cs__info-feature-key">{key}</span>
-                        <span className="cs__info-feature-val">{val}</span>
-                      </div>
-                    ))}
+                    {Object.entries(tok.features)
+                      .filter(([key]) => key !== "VerbForm")
+                      .map(([key, val]) => (
+                        <div key={key} className="cs__info-feature">
+                          <span className="cs__info-feature-key">{key}</span>
+                          <span className="cs__info-feature-val">{val}</span>
+                        </div>
+                      ))}
                   </div>
                 ))}
+                {paradigm && paradigm.type === "verb" && !paradigm.error && (
+                  <div className="cs__paradigm">
+                    <p className="cs__paradigm-title bold--sm">Conjugation — {paradigm.lemma}</p>
+                    <table className="cs__paradigm-table">
+                      <thead>
+                        <tr>
+                          <th></th>
+                          <th>Present</th>
+                          <th>Simple Past</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {["ich","du","er/sie/es","wir","ihr","sie/Sie"].map(pronoun => (
+                          <tr key={pronoun}>
+                            <td className="cs__paradigm-label">{pronoun}</td>
+                            <td>{paradigm.present && paradigm.present[pronoun]}</td>
+                            <td>{paradigm.simple_past && paradigm.simple_past[pronoun]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {paradigm.hilfsverb && paradigm.partizip_ii && (
+                      <div className="cs__paradigm-perfekt">
+                        <span className="cs__paradigm-label">Perfekt</span>
+                        <span>{paradigm.hilfsverb === "haben" ? "hat" : "ist"} {paradigm.partizip_ii}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {paradigm && paradigm.type === "noun" && !paradigm.error && (
+                  <div className="cs__paradigm">
+                    <p className="cs__paradigm-title bold--sm">Declension — {paradigm.lemma}</p>
+                    <table className="cs__paradigm-table">
+                      <thead>
+                        <tr>
+                          <th></th>
+                          <th>Singular</th>
+                          <th>Plural</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {["Nominative","Accusative","Dative","Genitive"].map(c => (
+                          <tr key={c}>
+                            <td className="cs__paradigm-label">{c}</td>
+                            <td>{paradigm.singular && paradigm.singular[c]}</td>
+                            <td>{paradigm.plural && paradigm.plural[c]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                {!paradigm && (
+                  <p className="cs__info-loading">Loading table…</p>
+                )}
               </React.Fragment>
             )}
             {selectedWord && !wordInfoLoading && wordInfo && wordInfo.error && (
@@ -498,6 +556,7 @@ const mapStateToProps = (state) => ({
   assignment: state.get.assignment,
   sentence: state.assignment.sentence,
   wordInfo: state.get.wordInfo,
+  paradigm: state.get.paradigm,
   translation: state.get.translation,
   sentenceExamples: state.get.sentenceExamples,
 });
@@ -505,6 +564,7 @@ const mapStateToProps = (state) => ({
 const mapDispatchToProps = (dispatch) => ({
   updateSentence: (position, arr, id) => dispatch(updateSentence(position, arr, id)),
   getWordInfo: (spelling) => dispatch(getWordInfo(spelling)),
+  getParadigm: (spelling) => dispatch(getParadigm(spelling)),
   getTranslation: (text) => dispatch(getTranslation(text)),
   getExamples: (text) => dispatch(getExamples(text)),
 });

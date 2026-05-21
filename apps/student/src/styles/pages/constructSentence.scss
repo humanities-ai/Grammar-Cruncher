@@ -159,6 +159,67 @@
   text-align: right;
 }
 
+// ── Paradigm tables (conjugation / declension) ───────────────────────────────
+
+.cs__paradigm {
+  margin-top: 1.6rem;
+  padding-top: 1.2rem;
+  border-top: 0.1rem solid $white-30;
+}
+
+.cs__paradigm-title {
+  font-size: 1.2rem;
+  color: $black-70;
+  margin: 0 0 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cs__paradigm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.2rem;
+
+  th {
+    text-align: left;
+    font-size: 1.1rem;
+    color: $black-70;
+    padding: 0.2rem 0.6rem 0.4rem 0;
+    border-bottom: 0.1rem solid $white-30;
+  }
+
+  td {
+    padding: 0.3rem 0.6rem 0.3rem 0;
+    color: $black-40;
+    vertical-align: baseline;
+  }
+
+  tr + tr td {
+    border-top: 0.1rem solid $white-50;
+  }
+}
+
+.cs__paradigm-label {
+  color: $black-70;
+  white-space: nowrap;
+  padding-right: 1rem;
+}
+
+.cs__paradigm-perfekt {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+  border-top: 0.1rem solid $white-30;
+  font-size: 1.2rem;
+
+  span:last-child {
+    color: $black-40;
+    font-weight: 600;
+  }
+}
+
 // ── Sentence examples (below translation strip) ───────────────────────────────
 
 .cs__examples {
