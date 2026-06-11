@@ -233,7 +233,7 @@ export default function(state = initialState, action) {
           definition: "",
           definitionLinks: [],
           id: undefined,
-          wordLookup: { loading: false, tokens: null, error: null }
+          wordLookup: { loading: false, tokens: null, paradigm: null, error: null }
         },
         submitted: false,
         verb: {
@@ -674,7 +674,9 @@ export default function(state = initialState, action) {
         lookup.tokens[0];
       const detectedPOS = mainToken ? POS_TO_DB[mainToken.pos] : null;
       const nounToken = lookup.tokens.find(t => t.pos === "Noun" || t.pos === "Proper Noun");
-      const detectedGender = nounToken && nounToken.features.Gender ? nounToken.features.Gender : null;
+      const spaCyGender = nounToken && nounToken.features.Gender ? nounToken.features.Gender : null;
+      const paradigmGender = lookup.paradigm && lookup.paradigm.type === "noun" ? lookup.paradigm.gender : null;
+      const detectedGender = paradigmGender || spaCyGender;
       const isAux = lookup.tokens.some(t => t.pos === "Auxiliary Verb");
       return {
         ...state,

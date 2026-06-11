@@ -1,5 +1,6 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
+import axios from "axios";
 import {
   closeDictionaryModal,
   toggleDictionaryModal,
@@ -11,13 +12,17 @@ import {
   replaceVerbList,
   removeVerbListItem,
   replaceModifierList,
-  removeModifierListItem
+  removeModifierListItem,
+  updateNounList,
+  updateVerbList,
+  updateModifierList,
 } from "../../actions/forms/vocabListActions";
 import {
   resetSearchFilter,
   updateFilteredList
 } from "../../actions/components/searchFilterActions";
 import { sortDataTable } from "../../utils/dataTableUtils";
+import { apiParser } from "../../utils/httpUtils";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import TabList from "../../components/TabList";
 import DataTable from "../../components/DataTable";
@@ -30,7 +35,11 @@ class VocabList extends Component {
     verbSortDirection: "none",
     verbSortedCol: "",
     modifierSortDirection: "none",
-    modifierSortedCol: ""
+    modifierSortedCol: "",
+    bulkOpen: false,
+    bulkText: "",
+    bulkResults: [],
+    bulkLoading: false,
   };
 
   componentDidMount() {
@@ -135,6 +144,93 @@ class VocabList extends Component {
     this.props.closeDictionaryModal();
   };
 
+  handleBulkToggle = () => {
+    this.setState(prev => ({
+      bulkOpen: !prev.bulkOpen,
+      bulkText: "",
+      bulkResults: [],
+    }));
+  };
+
+  handleBulkAdd = async () => {
+    const { vocabList, updateNounList, updateVerbList, updateModifierList } = this.props;
+    const words = this.state.bulkText
+      .split("\n")
+      .map(w => w.trim())
+      .filter(w => w.length > 0);
+
+    if (!words.length) return;
+
+    this.setState({ bulkLoading: true, bulkResults: [] });
+
+    // Track locally to handle Redux batching during sequential processing
+    const nounIds = new Set(vocabList.nounlist.map(i => i.posid));
+    const verbIds = new Set(vocabList.verblist.map(i => i.posid));
+    const modKeys = new Set(vocabList.modifierlist.map(i => `${i.posid}|${i.pos}`));
+
+    const results = [];
+
+    for (const spelling of words) {
+      try {
+        const url = apiParser("word", {
+          param2: `spelling?spelling=${encodeURIComponent(spelling)}`,
+          devParam: "&",
+        });
+        const { data } = await axios.get(url);
+
+        const added = [];
+        const skipped = [];
+
+        if (data.noun && data.noun.length) {
+          const entry = data.noun[0];
+          if (!nounIds.has(entry.id)) {
+            updateNounList({ posid: entry.id, spelling: entry.spelling });
+            nounIds.add(entry.id);
+            added.push("noun");
+          } else {
+            skipped.push("noun");
+          }
+        }
+
+        if (data.verb && data.verb.length) {
+          const entry = data.verb[0];
+          if (!verbIds.has(entry.id)) {
+            updateVerbList({ posid: entry.id, spelling: entry.spelling });
+            verbIds.add(entry.id);
+            added.push("verb");
+          } else {
+            skipped.push("verb");
+          }
+        }
+
+        if (data.modifier && data.modifier.length) {
+          const entry = data.modifier[0];
+          const key = `${entry.id}|modifier`;
+          if (!modKeys.has(key)) {
+            updateModifierList({ posid: entry.id, pos: "modifier", spelling: entry.spelling });
+            modKeys.add(key);
+            added.push("modifier");
+          } else {
+            skipped.push("modifier");
+          }
+        }
+
+        const hasAny = data.noun || data.verb || data.modifier || data.article || data.preposition || data.pronoun;
+        if (!hasAny) {
+          results.push({ spelling, status: "not-found" });
+        } else if (added.length > 0) {
+          results.push({ spelling, status: "added", added });
+        } else {
+          results.push({ spelling, status: "skipped", skipped });
+        }
+      } catch (e) {
+        results.push({ spelling, status: "error" });
+      }
+    }
+
+    this.setState({ bulkLoading: false, bulkResults: results });
+  };
+
   render() {
     const { toggleDictionary, toggleDictionaryModal, vocabList } = this.props;
 
@@ -144,7 +240,11 @@ class VocabList extends Component {
       verbSortDirection,
       verbSortedCol,
       modifierSortDirection,
-      modifierSortedCol
+      modifierSortedCol,
+      bulkOpen,
+      bulkText,
+      bulkResults,
+      bulkLoading,
     } = this.state;
 
     const nounRows = vocabList
@@ -177,15 +277,62 @@ class VocabList extends Component {
         <div className="flex space-between wrap">
           <h2 className="bold--lg">{`Vocab List: ${vocabList &&
             vocabList.name}`}</h2>
-          <button
-            type="button"
-            className="primary-btn bold--md mb-25"
-            onClick={toggleDictionaryModal}
-          >
-            <FontAwesomeIcon className="mr-15" icon="plus" />
-            Add Word
-          </button>
+          <div>
+            <button
+              type="button"
+              className="primary-btn bold--md mb-25"
+              onClick={toggleDictionaryModal}
+            >
+              <FontAwesomeIcon className="mr-15" icon="plus" />
+              Add Word
+            </button>
+            <button
+              type="button"
+              className="secondary-btn bold--md mb-25 ml-15"
+              onClick={this.handleBulkToggle}
+            >
+              Bulk Add
+            </button>
+          </div>
         </div>
+
+        {bulkOpen && (
+          <div className="bulk-vocab__panel">
+            <p className="bold--md mb-15">
+              Bulk Add — paste word spellings (one per line). Each word will be auto-sorted into the noun, verb, or modifier list based on its dictionary entry.
+            </p>
+            <textarea
+              className="bulk-import__textarea"
+              rows={6}
+              value={bulkText}
+              onChange={e => this.setState({ bulkText: e.target.value })}
+              placeholder={"Professorin\nerklären\nheute"}
+              lang="de"
+              disabled={bulkLoading}
+            />
+            <button
+              type="button"
+              className="primary-btn bold--md mt-25"
+              onClick={this.handleBulkAdd}
+              disabled={!bulkText.trim() || bulkLoading}
+            >
+              {bulkLoading ? "Adding…" : "Add Words"}
+            </button>
+            {bulkResults.length > 0 && (
+              <ul className="bulk-vocab__results">
+                {bulkResults.map((r, i) => (
+                  <li key={i} className={`bulk-vocab__result bulk-vocab__result--${r.status}`}>
+                    <span lang="de" className="bold--sm">{r.spelling}</span>
+                    {r.status === "added"   && ` — added to: ${r.added.join(", ")}`}
+                    {r.status === "skipped" && ` — already in list: ${r.skipped.join(", ")}`}
+                    {r.status === "not-found" && " — not found in dictionary"}
+                    {r.status === "error"   && " — lookup failed"}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         <DictionaryModal
           dictionaryModalIsOpen={toggleDictionary}
@@ -284,6 +431,9 @@ const mapDispatchToProps = dispatch => ({
   removeVerbListItem: value => dispatch(removeVerbListItem(value)),
   replaceModifierList: value => dispatch(replaceModifierList(value)),
   removeModifierListItem: value => dispatch(removeModifierListItem(value)),
+  updateNounList: value => dispatch(updateNounList(value)),
+  updateVerbList: value => dispatch(updateVerbList(value)),
+  updateModifierList: value => dispatch(updateModifierList(value)),
   resetSearchFilter: () => dispatch(resetSearchFilter()),
   updateFilteredList: value => dispatch(updateFilteredList(value))
 });

@@ -28,14 +28,22 @@ class Shared extends Component {
     event.preventDefault();
     const spelling = this.props.spelling.trim();
     if (!spelling) return;
-    this.props.updateWordLookup({ loading: true, tokens: null, error: null });
+    this.props.updateWordLookup({ loading: true, tokens: null, paradigm: null, error: null });
     try {
-      const { data } = await axios.get(
-        `${RULE_ENGINE_URL}/word-info?spelling=${encodeURIComponent(spelling)}`
-      );
-      this.props.updateWordLookup({ loading: false, tokens: data.tokens, error: null });
+      const [infoResult, paradigmResult] = await Promise.allSettled([
+        axios.get(`${RULE_ENGINE_URL}/word-info?spelling=${encodeURIComponent(spelling)}`),
+        axios.get(`${RULE_ENGINE_URL}/paradigm?spelling=${encodeURIComponent(spelling)}`),
+      ]);
+      if (infoResult.status === "rejected") throw new Error();
+      const paradigm = paradigmResult.status === "fulfilled" ? paradigmResult.value.data : null;
+      this.props.updateWordLookup({
+        loading: false,
+        tokens: infoResult.value.data.tokens,
+        paradigm,
+        error: null,
+      });
     } catch (e) {
-      this.props.updateWordLookup({ loading: false, tokens: null, error: "Rule Engine unavailable — start the server and try again." });
+      this.props.updateWordLookup({ loading: false, tokens: null, paradigm: null, error: "Rule Engine unavailable — start the server and try again." });
     }
   };
 

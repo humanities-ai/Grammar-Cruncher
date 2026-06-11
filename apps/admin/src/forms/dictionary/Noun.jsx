@@ -53,9 +53,33 @@ class Noun extends Component {
           selectedOptions={this.props.genderSelection}
         />
 
-        <p style={{ fontSize: "1.3rem", color: "#666", marginTop: "0.5rem" }}>
-          Grammatical forms are generated on demand by the Rule Engine.
-        </p>
+        {this.props.paradigm && this.props.paradigm.type === "noun" ? (
+          <div className="admin-paradigm mt-25">
+            <p className="bold--md mb-15">Declension — {this.props.paradigm.lemma}</p>
+            <table className="admin-paradigm__table">
+              <thead>
+                <tr>
+                  <th>Case</th>
+                  <th>Singular</th>
+                  <th>Plural</th>
+                </tr>
+              </thead>
+              <tbody>
+                {["Nominative", "Accusative", "Dative", "Genitive"].map(c => (
+                  <tr key={c}>
+                    <td className="admin-paradigm__label">{c}</td>
+                    <td>{this.props.paradigm.singular && this.props.paradigm.singular[c]}</td>
+                    <td>{this.props.paradigm.plural && this.props.paradigm.plural[c]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p style={{ fontSize: "1.3rem", color: "#666", marginTop: "0.5rem" }}>
+            Grammatical forms are generated on demand by the Rule Engine. Click Look Up in step 1 to preview them here.
+          </p>
+        )}
       </React.Fragment>
     );
   }
@@ -65,7 +89,8 @@ const mapStateToProps = state => ({
   genderOptions: state.dictionaryForm.noun.genderOptions,
   genderSelection: state.dictionaryForm.noun.genderSelection,
   weakOptions: state.dictionaryForm.noun.weakOptions,
-  weakSelection: state.dictionaryForm.noun.weakSelection
+  weakSelection: state.dictionaryForm.noun.weakSelection,
+  paradigm: state.dictionaryForm.shared.wordLookup.paradigm,
 });
 
 const mapDispatchToProps = dispatch => ({

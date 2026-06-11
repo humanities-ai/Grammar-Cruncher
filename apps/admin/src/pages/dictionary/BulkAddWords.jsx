@@ -1,0 +1,317 @@
+import React, { Component } from "react";
+import { connect } from "react-redux";
+import axios from "axios";
+import { Link } from "react-router-dom";
+import PageTemplate from "../../components/PageTemplate";
+import { apiParser } from "../../utils/httpUtils";
+import { getAllWords } from "../../actions/HTTP-requests/getActions";
+
+const RULE_ENGINE_URL = process.env.REACT_APP_RULE_ENGINE_URL || "http://localhost:8000";
+
+const SPACY_TO_POS = {
+  "Noun": "Noun",
+  "Proper Noun": "Noun",
+  "Verb": "Verb",
+  "Auxiliary Verb": "Verb",
+  "Adjective": "Modifier",
+  "Adverb": "Modifier",
+  "Preposition": "Modifier",
+};
+
+const IMPORTABLE = ["Noun", "Verb", "Modifier"];
+const POS_OPTIONS = ["Noun", "Verb", "Modifier", "Skip"];
+
+function statusLabel(status, errorMsg) {
+  switch (status) {
+    case "analyzing":    return "Analyzing…";
+    case "ready":        return "Ready";
+    case "analyze-error": return "Analysis failed";
+    case "importing":    return "Importing…";
+    case "done":         return "✓ Added";
+    case "failed":       return errorMsg ? `✗ ${errorMsg}` : "✗ Failed";
+    case "skipped":      return "—";
+    default:             return status;
+  }
+}
+
+function statusClass(status) {
+  switch (status) {
+    case "done":          return "bulk-import__status--done";
+    case "failed":        return "bulk-import__status--failed";
+    case "analyze-error": return "bulk-import__status--failed";
+    case "ready":         return "bulk-import__status--ready";
+    default:              return "";
+  }
+}
+
+class BulkAddWords extends Component {
+  state = {
+    rawInput: "",
+    rows: [],
+    analyzing: false,
+    importing: false,
+  };
+
+  analyzeWord = async (spelling) => {
+    try {
+      const [infoResult, paradigmResult] = await Promise.allSettled([
+        axios.get(`${RULE_ENGINE_URL}/word-info?spelling=${encodeURIComponent(spelling)}`),
+        axios.get(`${RULE_ENGINE_URL}/paradigm?spelling=${encodeURIComponent(spelling)}`),
+      ]);
+
+      if (infoResult.status === "rejected") {
+        return { spelling, posDetected: null, gender: null, modifierType: "Manner", status: "analyze-error" };
+      }
+
+      const tokens = infoResult.value.data.tokens || [];
+      // Prepositional phrases (in der Bibliothek, zu Hause, etc.) should be
+      // treated as modifiers — the head noun would otherwise win the selection.
+      const firstToken = tokens[0];
+      const mainToken = (firstToken && firstToken.pos === "Preposition")
+        ? firstToken
+        : (tokens.find(t => t.pos === "Noun" || t.pos === "Proper Noun") ||
+           tokens.find(t => t.pos === "Verb" || t.pos === "Auxiliary Verb") ||
+           firstToken);
+
+      const spacyPOS = mainToken ? mainToken.pos : null;
+      const posDetected = spacyPOS ? (SPACY_TO_POS[spacyPOS] || null) : null;
+
+      let gender = null;
+      if (paradigmResult.status === "fulfilled") {
+        const p = paradigmResult.value.data;
+        if (p.type === "noun" && p.gender) gender = p.gender;
+      }
+      if (!gender && mainToken && mainToken.features && mainToken.features.Gender) {
+        gender = mainToken.features.Gender;
+      }
+
+      return { spelling, posDetected, gender, status: "ready" };
+    } catch (e) {
+      return { spelling, posDetected: null, gender: null, status: "analyze-error" };
+    }
+  };
+
+  handleAnalyze = async () => {
+    const words = this.state.rawInput
+      .split("\n")
+      .map(w => w.trim())
+      .filter(w => w.length > 0);
+
+    if (!words.length) return;
+
+    this.setState({
+      analyzing: true,
+      rows: words.map(spelling => ({
+        spelling,
+        posDetected: null,
+        posOverride: null,
+        gender: null,
+        status: "analyzing",
+        errorMsg: null,
+      })),
+    });
+
+    const results = await Promise.all(words.map(this.analyzeWord));
+
+    this.setState({
+      analyzing: false,
+      rows: results.map(r => ({ ...r, posOverride: null, errorMsg: null })),
+    });
+  };
+
+  handlePOSOverride = (index, value) => {
+    this.setState(prev => {
+      const rows = [...prev.rows];
+      rows[index] = { ...rows[index], posOverride: value };
+      return { rows };
+    });
+  };
+
+  effectivePOS = (row) => row.posOverride !== null ? row.posOverride : row.posDetected;
+
+  importableEntries = () =>
+    this.state.rows.reduce((acc, row, index) => {
+      const pos = this.effectivePOS(row);
+      if (pos && IMPORTABLE.includes(pos) && row.status === "ready") {
+        acc.push({ row, index });
+      }
+      return acc;
+    }, []);
+
+  submitOne = async (row, index) => {
+    this.setState(prev => {
+      const rows = [...prev.rows];
+      rows[index] = { ...rows[index], status: "importing" };
+      return { rows };
+    });
+
+    const pos = this.effectivePOS(row);
+    const base = {
+      spelling: row.spelling,
+      definition: "",
+      link: [{ text: "", url: "" }],
+    };
+
+    let payload;
+    switch (pos) {
+      case "Noun":
+        payload = { ...base, weak: 0, gender: row.gender || "Neuter", form: [] };
+        break;
+      case "Verb":
+        payload = { ...base, auxiliary: 0, form: [] };
+        break;
+      case "Modifier":
+        payload = { ...base, tmp: "Manner" };
+        break;
+      default:
+        this.setState(prev => {
+          const rows = [...prev.rows];
+          rows[index] = { ...rows[index], status: "skipped" };
+          return { rows };
+        });
+        return;
+    }
+
+    try {
+      const url = apiParser("word", { param2: pos.toLowerCase() });
+      await axios.post(url, payload);
+      this.setState(prev => {
+        const rows = [...prev.rows];
+        rows[index] = { ...rows[index], status: "done" };
+        return { rows };
+      });
+    } catch (e) {
+      const errorMsg = e.response && e.response.data && e.response.data.MSG
+        ? e.response.data.MSG
+        : "Server error";
+      this.setState(prev => {
+        const rows = [...prev.rows];
+        rows[index] = { ...rows[index], status: "failed", errorMsg };
+        return { rows };
+      });
+    }
+  };
+
+  handleImport = async () => {
+    const entries = this.importableEntries();
+    if (!entries.length) return;
+
+    this.setState({ importing: true });
+
+    for (const { row, index } of entries) {
+      await this.submitOne(row, index);
+    }
+
+    this.setState({ importing: false });
+    this.props.getAllWords();
+  };
+
+  render() {
+    const { rawInput, rows, analyzing, importing } = this.state;
+    const importable = this.importableEntries();
+
+    return (
+      <PageTemplate
+        title="Bulk Import Words"
+        pageDesc="Paste German words or phrases (one per line). The rule engine will detect each entry's part of speech and gender automatically. Prepositional phrases (in der Bibliothek, zu Hause) are detected as Modifier. Determiner + noun phrases used as adverbials (jeden Tag, diesen Morgen) will be misdetected as Noun — use the Override column to correct them before importing."
+      >
+        <Link to="/admin/dictionary" className="secondary-btn bold--md mb-25" style={{ display: "inline-block" }}>
+          ← Back to Dictionary
+        </Link>
+
+        <div className="inset mb-50 mt-25">
+          <label className="bold--md mb-15" htmlFor="bulk-input">
+            Words (one per line):
+          </label>
+          <textarea
+            id="bulk-input"
+            className="bulk-import__textarea"
+            rows={8}
+            value={rawInput}
+            onChange={e => this.setState({ rawInput: e.target.value })}
+            placeholder={"Professorin\nerklären\nheute\nStudent"}
+            lang="de"
+            disabled={analyzing || importing}
+          />
+          <button
+            className="primary-btn bold--md mt-25"
+            onClick={this.handleAnalyze}
+            disabled={!rawInput.trim() || analyzing || importing}
+          >
+            {analyzing ? "Analyzing…" : "Analyze"}
+          </button>
+        </div>
+
+        {rows.length > 0 && (
+          <div>
+            <table className="bulk-import__table">
+              <thead>
+                <tr>
+                  <th>Word</th>
+                  <th>Detected POS</th>
+                  <th>Gender</th>
+                  <th>Override POS</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, i) => {
+                  const isNoun = this.effectivePOS(row) === "Noun";
+                  return (
+                    <tr key={i}>
+                      <td lang="de" className="bold--sm">{row.spelling}</td>
+                      <td>{row.posDetected || (row.status === "analyzing" ? "…" : "Unknown")}</td>
+                      <td>{isNoun ? (row.gender || "—") : "—"}</td>
+                      <td>
+                        {row.status === "ready" ? (
+                          <select
+                            className="bulk-import__select"
+                            value={row.posOverride !== null ? row.posOverride : (row.posDetected || "Skip")}
+                            onChange={e => this.handlePOSOverride(i, e.target.value)}
+                            disabled={importing}
+                          >
+                            {POS_OPTIONS.map(opt => (
+                              <option key={opt} value={opt}>{opt}</option>
+                            ))}
+                          </select>
+                        ) : "—"}
+                      </td>
+                      <td className={`bulk-import__status ${statusClass(row.status)}`}>
+                        {statusLabel(row.status, row.errorMsg)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            {importable.length > 0 && (
+              <button
+                className="primary-btn bold--md mt-25"
+                onClick={this.handleImport}
+                disabled={importing}
+              >
+                {importing
+                  ? "Importing…"
+                  : `Import ${importable.length} Word${importable.length !== 1 ? "s" : ""}`}
+              </button>
+            )}
+
+            {!importing && rows.length > 0 && !rows.some(r => r.status === "ready") && rows.some(r => r.status === "done") && (
+              <p className="bold--sm mt-25" style={{ color: "#186850" }}>
+                Import complete.{" "}
+                <Link to="/admin/dictionary">View dictionary →</Link>
+              </p>
+            )}
+          </div>
+        )}
+      </PageTemplate>
+    );
+  }
+}
+
+const mapDispatchToProps = dispatch => ({
+  getAllWords: () => dispatch(getAllWords()),
+});
+
+export default connect(null, mapDispatchToProps)(BulkAddWords);

@@ -93,6 +93,9 @@ class Dictionary extends Component {
           text: "Add Word"
         }}
       >
+        <Link className="secondary-btn bold--md mb-25" to={`${match.path}/bulk`} style={{ display: "inline-block" }}>
+          Bulk Import
+        </Link>
         <SearchFilter
           alphabeticalKey="spelling"
           keyName="spelling"

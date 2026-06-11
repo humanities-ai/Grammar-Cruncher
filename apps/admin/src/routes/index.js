@@ -21,6 +21,7 @@ import Dashboard from "../pages/dashboard/Dashboard";
 
 // ############### PAGES > DICTIONARY ###############
 import AddWord from "../pages/dictionary/AddWord";
+import BulkAddWords from "../pages/dictionary/BulkAddWords";
 import EditWord from "../pages/dictionary/EditWord";
 import Dictionary from "../pages/dictionary/Dictionary";
 import ViewWord from "../pages/dictionary/ViewWord";
@@ -69,6 +70,12 @@ const Index = () => (
               path={`${path}/add`}
               layout={MainLayout}
               component={AddWord}
+            />
+            <RouteContainer
+              exact
+              path={`${path}/bulk`}
+              layout={MainLayout}
+              component={BulkAddWords}
             />
             <RouteContainer
               exact
