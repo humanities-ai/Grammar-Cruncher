@@ -112,7 +112,7 @@ class ViewWord extends Component {
         <Link className="bold--md link-btn--light mb-25" to="/admin/dictionary">
           <FontAwesomeIcon icon="arrow-left" /> Back to Dictionary
         </Link>
-        {specificWord.noun && (
+        {specificWord.noun && specificWord.noun.length > 0 && (
           <POS
             component={Noun}
             list={specificWord.noun}
@@ -120,7 +120,7 @@ class ViewWord extends Component {
             controlDeletion={this.handleDeleteEntry}
           />
         )}
-        {specificWord.pronoun && (
+        {specificWord.pronoun && specificWord.pronoun.length > 0 && (
           <POS
             component={Pronoun}
             list={specificWord.pronoun}
@@ -128,7 +128,7 @@ class ViewWord extends Component {
             controlDeletion={this.handleDeleteEntry}
           />
         )}
-        {specificWord.verb && (
+        {specificWord.verb && specificWord.verb.length > 0 && (
           <POS
             component={Verb}
             list={specificWord.verb}
@@ -136,7 +136,7 @@ class ViewWord extends Component {
             controlDeletion={this.handleDeleteEntry}
           />
         )}
-        {specificWord.article && (
+        {specificWord.article && specificWord.article.length > 0 && (
           <POS
             component={Article}
             list={specificWord.article}
@@ -144,7 +144,7 @@ class ViewWord extends Component {
             controlDeletion={this.handleDeleteEntry}
           />
         )}
-        {specificWord.modifier && (
+        {specificWord.modifier && specificWord.modifier.length > 0 && (
           <POS
             component={Modifier}
             list={specificWord.modifier}
@@ -152,7 +152,7 @@ class ViewWord extends Component {
             controlDeletion={this.handleDeleteEntry}
           />
         )}
-        {specificWord.preposition && (
+        {specificWord.preposition && specificWord.preposition.length > 0 && (
           <POS
             component={Preposition}
             list={specificWord.preposition}

@@ -146,6 +146,24 @@ class BulkAddWords extends Component {
     });
 
     const pos = this.effectivePOS(row);
+
+    try {
+      const checkUrl = apiParser("word", {
+        param2: `spelling?spelling=${encodeURIComponent(row.spelling)}`,
+        devParam: "&",
+      });
+      const { data: existing } = await axios.get(checkUrl);
+      const bucket = existing[pos.toLowerCase()];
+      if (bucket && bucket.length > 0) {
+        this.setState(prev => {
+          const rows = [...prev.rows];
+          rows[index] = { ...rows[index], status: "skipped", errorMsg: "Already in dictionary" };
+          return { rows };
+        });
+        return;
+      }
+    } catch (_) {}
+
     const base = {
       spelling: row.spelling,
       definition: "",
