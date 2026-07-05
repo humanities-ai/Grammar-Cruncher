@@ -148,7 +148,7 @@ const Verb = props => {
                 auxiliary: Number(props.auxiliary),
                 present: props.present,
                 simplePast: props["simple past"],
-                perfectSpelling: props.perfect.spelling,
+                perfectSpelling: props.perfect ? props.perfect.spelling : "",
                 helper: props.helper
               }
             }}

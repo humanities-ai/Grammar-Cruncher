@@ -65,7 +65,9 @@ class AddVocabList extends Component {
     if (step === 0) {
       const result = { name };
       const module = assignedTo.map(item => ({
-        moduleid: item.module.id
+        id: item.module.id,
+        name: item.module.name,
+        courseid: item.course.id
       }));
 
       if (module.length) result.module = module;
