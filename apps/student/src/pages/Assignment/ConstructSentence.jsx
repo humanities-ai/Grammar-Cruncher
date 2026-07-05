@@ -49,7 +49,12 @@ class ConstructSentence extends Component {
   buildSentenceText() {
     const { sentence } = this.props;
     return this.getPositionList()
-      .map((_, idx) => (this.posHasWords(idx) ? sentence[idx].text.join(" ") : ""))
+      .map((pos, idx) => {
+        if (!this.posHasWords(idx)) return "";
+        const words = sentence[idx].text.join(" ");
+        const punc = pos.punctuation === "period" ? "." : pos.punctuation === "comma" ? "," : "";
+        return words + punc;
+      })
       .filter(Boolean)
       .join(" ");
   }
@@ -344,14 +349,26 @@ class ConstructSentence extends Component {
               <FontAwesomeIcon icon="times-circle" className="mr-10" />
               Clear All
             </button>
-            <button
-              className="cs__copy-btn"
-              onClick={this.handleExport}
-              disabled={!sentenceText.trim()}
-              title="Export as ECS entry JSON"
-            >
-              <FontAwesomeIcon icon="file-export" />
-            </button>
+            {assignment.grade === "assessment" ? (
+              <button
+                className="secondary-btn bold--sm"
+                onClick={this.handleExport}
+                disabled={!sentenceText.trim()}
+                title="Export your work"
+              >
+                <FontAwesomeIcon icon="file-export" className="mr-10" />
+                Export
+              </button>
+            ) : (
+              <button
+                className="cs__copy-btn"
+                onClick={this.handleExport}
+                disabled={!sentenceText.trim()}
+                title="Export as ECS entry JSON"
+              >
+                <FontAwesomeIcon icon="file-export" />
+              </button>
+            )}
             <button
               className={`cs__copy-btn${copyBTNClicked ? " cs__copy-btn--active" : ""}`}
               onClick={this.handleCopy}

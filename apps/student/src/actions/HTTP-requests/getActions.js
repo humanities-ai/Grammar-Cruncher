@@ -1,11 +1,6 @@
 import { GetActions, SearchFilterActions } from "../types";
 import { apiParser } from "../../utils/httpUtils";
 import axios from "axios";
-import {
-  mockCourses,
-  mockSectionAssignments,
-  mockAssignmentDetails,
-} from "../../mockData";
 
 const {
   GET_ALL_ASSIGNMENTS,
@@ -22,8 +17,6 @@ const {
 } = GetActions;
 const { UPDATE_FILTERED_LIST } = SearchFilterActions;
 
-const DEV = process.env.NODE_ENV === "development";
-
 export const getAllAssignments = () => {
   const API_HOST_URL = apiParser("assignment-student");
   const request = axios.get(API_HOST_URL);
@@ -38,13 +31,6 @@ export const getAllAssignments = () => {
 };
 
 export const getSectionAssignments = (payload) => {
-  if (DEV) {
-    return (dispatch) => {
-      dispatch({ type: GET_SECTION_ASSIGNMENTS, payload: mockSectionAssignments });
-      return Promise.resolve();
-    };
-  }
-
   const API_HOST_URL = apiParser("assignment-section", {
     param2: payload
   });
@@ -60,13 +46,6 @@ export const getSectionAssignments = (payload) => {
 };
 
 export const getAssignment = (payload) => (dispatch) => {
-  if (DEV) {
-    const detail = mockAssignmentDetails[payload];
-    return Promise.resolve(
-      dispatch({ type: GET_SPECIFIC_ASSIGNMENT, payload: detail })
-    );
-  }
-
   const API_HOST_URL = apiParser("assignment-student", {
     param2: payload
   });
@@ -92,13 +71,6 @@ export const getAssignment = (payload) => (dispatch) => {
 };
 
 export const getAllCourses = () => {
-  if (DEV) {
-    return (dispatch) => {
-      dispatch({ type: GET_COURSES, payload: mockCourses });
-      return Promise.resolve();
-    };
-  }
-
   const API_HOST_URL = apiParser("course");
   const request = axios.get(API_HOST_URL);
 
