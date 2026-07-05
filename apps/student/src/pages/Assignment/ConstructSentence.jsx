@@ -603,10 +603,7 @@ class ConstructSentence extends Component {
               <div className={`cs__basket${isVocab ? " cs__basket--wide" : " cs__basket--full"}`}>
                 <h4 className="cs__basket-title">
                   {isVocab ? (
-                    <React.Fragment>
-                      Wann? Wo? Warum? Wie?{" "}
-                      <span className="cs__basket-subtitle">(Grab Bag)</span>
-                    </React.Fragment>
+                    "Modifiers/&"
                   ) : (
                     "Words"
                   )}
