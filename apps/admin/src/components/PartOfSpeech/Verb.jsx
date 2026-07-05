@@ -74,37 +74,43 @@ const Verb = props => {
           </tbody>
         </table>
 
-        <div className="mb-50">
-          <h4 className="bold--lg mb-5">Present Tense:</h4>
-          <h5>Singular</h5>
-          <DataList lang="de" list={props.present.singular} type="drag" />
-          <h5 className="mt-25">Plural</h5>
-          <DataList lang="de" list={props.present.plural} type="drag" />
-        </div>
+        {props.present && (
+          <div className="mb-50">
+            <h4 className="bold--lg mb-5">Present Tense:</h4>
+            <h5>Singular</h5>
+            <DataList lang="de" list={props.present.singular} type="drag" />
+            <h5 className="mt-25">Plural</h5>
+            <DataList lang="de" list={props.present.plural} type="drag" />
+          </div>
+        )}
 
-        <div className="mb-50">
-          <h4 className="bold--lg mb-5">Past Tense:</h4>
-          <h5>Singular</h5>
-          <DataList
-            lang="de"
-            list={props["simple past"].singular}
-            type="drag"
-          />
-          <h5 className="mt-25">Plural</h5>
-          <DataList lang="de" list={props["simple past"].plural} type="drag" />
-        </div>
+        {props["simple past"] && (
+          <div className="mb-50">
+            <h4 className="bold--lg mb-5">Past Tense:</h4>
+            <h5>Singular</h5>
+            <DataList
+              lang="de"
+              list={props["simple past"].singular}
+              type="drag"
+            />
+            <h5 className="mt-25">Plural</h5>
+            <DataList lang="de" list={props["simple past"].plural} type="drag" />
+          </div>
+        )}
 
-        <div className="mb-50">
-          <h4 className="bold--lg mb-5">Perfect Tense:</h4>
-          <DataList
-            lang="de"
-            list={{
-              participle: props.perfect.spelling,
-              helper: props.helper
-            }}
-            type="drag"
-          />
-        </div>
+        {props.perfect && (
+          <div className="mb-50">
+            <h4 className="bold--lg mb-5">Perfect Tense:</h4>
+            <DataList
+              lang="de"
+              list={{
+                participle: props.perfect.spelling,
+                helper: props.helper
+              }}
+              type="drag"
+            />
+          </div>
+        )}
       </div>
       {props.controlAddWord && (
         <div className="mt-50 pos__container--right">
