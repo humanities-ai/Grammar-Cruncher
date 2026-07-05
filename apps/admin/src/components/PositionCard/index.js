@@ -47,7 +47,7 @@ const PositionCard = props => {
         name={uuid()}
         options={["comma", "period", "none"]}
         required={true}
-        selectedOptions={props.selectedOption}
+        selectedOptions={[].concat(props.selectedOption)}
       />
 
       <div className="mb-50">
@@ -108,7 +108,7 @@ PositionCard.propTypes = {
   label: PropTypes.string.isRequired,
   lastIndex: PropTypes.bool.isRequired,
   mapping: PropTypes.string.isRequired,
-  selectedOption: PropTypes.array.isRequired,
+  selectedOption: PropTypes.oneOfType([PropTypes.string, PropTypes.array]).isRequired,
   textareaContent: PropTypes.string
 };
 

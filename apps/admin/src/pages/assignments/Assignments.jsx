@@ -75,6 +75,16 @@ class Assignments extends Component {
 
   handleEditRow = (row, index) => this.props.getAssignment(row.item.id);
 
+  handlePreviewRow = (row) => {
+    const { item } = row;
+    const studentURL = process.env.REACT_APP_STUDENT_URL || "http://localhost:3001";
+    window.open(
+      `${studentURL}/assignment?c=${item.course.id}&s=${item.section.id}&a=${item.id}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  };
+
   handleDeleteRow = (row, index) => {
     return this.setState({
       toggleMessageModal: true,
@@ -165,6 +175,7 @@ class Assignments extends Component {
           ) : (
             <DataTable
               controlDeleteRow={this.handleDeleteRow}
+              controlPreviewRow={this.handlePreviewRow}
               controlRowSort={this.handleSort}
               controlEditRow={this.handleEditRow}
               headers={["name", "type", "grade", "start", "due", "published"]}
@@ -184,8 +195,9 @@ class Assignments extends Component {
               }))}
               sortDirection={this.state.sortDirection}
               sortedCol={this.state.sortedCol}
-              addOns={["edit", "delete"]}
+              addOns={["preview", "edit", "delete"]}
               editLabel="Edit"
+              previewLabel="Preview"
             />
           )}
         </div>

@@ -3,6 +3,7 @@ import { SearchFilterActions } from "../types";
 import { AssignmentsFormActions } from "../types";
 import { apiParser } from "../../utils/httpUtils";
 import axios from "axios";
+
 const {
   GET_ALL_ASSIGNMENTS,
   GET_ALL_WORDS,
@@ -21,35 +22,19 @@ export const getAllAssignments = () => {
 
   return dispatch =>
     request.then(({ data }) => {
-      dispatch({
-        type: GET_ALL_ASSIGNMENTS,
-        payload: data
-      });
-
-      dispatch({
-        type: UPDATE_FILTERED_LIST,
-        payload: data
-      });
+      dispatch({ type: GET_ALL_ASSIGNMENTS, payload: data });
+      dispatch({ type: UPDATE_FILTERED_LIST, payload: data });
     });
 };
 
 export const getAssignment = payload => {
-  const API_HOST_URL = apiParser("assignment-admin", {
-    param2: payload
-  });
+  const API_HOST_URL = apiParser("assignment-admin", { param2: payload });
   const request = axios.get(API_HOST_URL);
 
   return dispatch => {
     request.then(({ data }) => {
-      dispatch({
-        type: GET_SPECIFIC_ASSIGNMENT,
-        payload: data
-      });
-
-      dispatch({
-        type: ASSIGNMENT_FORM_REDIRECT,
-        payload: true
-      });
+      dispatch({ type: GET_SPECIFIC_ASSIGNMENT, payload: data });
+      dispatch({ type: ASSIGNMENT_FORM_REDIRECT, payload: true });
     });
   };
 };
@@ -60,15 +45,8 @@ export const getAllWords = () => {
 
   return dispatch =>
     request.then(({ data }) => {
-      dispatch({
-        type: GET_ALL_WORDS,
-        payload: data.words
-      });
-
-      dispatch({
-        type: UPDATE_FILTERED_LIST,
-        payload: data.words
-      });
+      dispatch({ type: GET_ALL_WORDS, payload: data.words });
+      dispatch({ type: UPDATE_FILTERED_LIST, payload: data.words });
     });
 };
 
@@ -78,10 +56,7 @@ export const getAllCourses = () => {
 
   return dispatch =>
     request.then(({ data }) => {
-      dispatch({
-        type: GET_COURSES,
-        payload: data
-      });
+      dispatch({ type: GET_COURSES, payload: data });
     });
 };
 
@@ -95,12 +70,7 @@ export const getSpecificWord = payload => {
 
   return dispatch => {
     request.then(data => {
-      console.log(data);
-      console.log(JSON.parse(data.request.response));
-      dispatch({
-        type: GET_SPECIFIC_WORD,
-        payload: data.data
-      });
+      dispatch({ type: GET_SPECIFIC_WORD, payload: data.data });
     });
   };
 };
@@ -111,15 +81,8 @@ export const getVocabLists = () => {
 
   return dispatch =>
     request.then(({ data }) => {
-      dispatch({
-        type: GET_ALL_VOCAB_LISTS,
-        payload: data
-      });
-
-      dispatch({
-        type: UPDATE_FILTERED_LIST,
-        payload: data
-      });
+      dispatch({ type: GET_ALL_VOCAB_LISTS, payload: data });
+      dispatch({ type: UPDATE_FILTERED_LIST, payload: data });
     });
 };
 
@@ -129,9 +92,6 @@ export const getStats = () => {
 
   return dispatch =>
     request.then(({ data }) => {
-      dispatch({
-        type: GET_STATS,
-        payload: data
-      });
+      dispatch({ type: GET_STATS, payload: data });
     });
 };

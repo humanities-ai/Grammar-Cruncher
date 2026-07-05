@@ -103,7 +103,7 @@ class AssignmentForm extends Component {
         return <Type />;
       case 3:
         if (
-          !this.props.assignmentTypeSelection.includes("Vocab List") ||
+          !this.props.assignmentTypeSelection.includes("vocab list") ||
           this.props.selectedRow.length
         ) {
           this.props.closeAlert();

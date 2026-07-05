@@ -216,8 +216,6 @@ export const updateAssignment = (id, body) => {
         Error code: ${data.status}, ${data.statusText}.`;
         const type = valid ? "success" : "error";
 
-        console.log(data);
-
         dispatch({
           type: UPDATE_ALERT,
           payload: {
