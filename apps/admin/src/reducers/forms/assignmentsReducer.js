@@ -177,7 +177,7 @@ export default function (state = initialState, action) {
       return {
         ...state,
         positions: state.positions.map((item) => {
-          item.label = counter;
+          item.label = String(counter);
           counter++;
 
           return item;
