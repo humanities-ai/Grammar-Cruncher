@@ -27,6 +27,15 @@ const {
   UPDATE_ASSIGNMENT_PUBLISH,
 } = AssignmentsFormActions;
 
+const DEFAULT_POSITIONS = [
+  { label: "", selectedOption: "none", helpText: "Wer? (Who?)", mapping: "WHO" },
+  { label: "", selectedOption: "none", helpText: "Was? (What?)", mapping: "WHAT" },
+  { label: "", selectedOption: "none", helpText: "Wann? (When?)", mapping: "WHEN" },
+  { label: "", selectedOption: "none", helpText: "Wo? (Where?)", mapping: "WHERE" },
+  { label: "", selectedOption: "none", helpText: "Wie? (How?)", mapping: "HOW" },
+  { label: "", selectedOption: "none", helpText: "Warum? (Why?)", mapping: "WHY" },
+];
+
 const initialState = {
   assignmentTypes: ["passage", "vocab list", "free form"],
   assignmentTypeSelection: [],
@@ -40,14 +49,7 @@ const initialState = {
   moduleObj: "",
   moduleValue: "",
   passage: "",
-  positions: [
-    {
-      label: "",
-      selectedOption: "none",
-      helpText: "",
-      mapping: "",
-    },
-  ],
+  positions: DEFAULT_POSITIONS.map(p => ({ ...p })),
   redirect: false,
   sectionObj: "",
   sectionValue: "",
@@ -60,18 +62,16 @@ const initialState = {
 
 export default function (state = initialState, action) {
   switch (action.type) {
-    case ADD_ASSIGNMENT_POSITION:
+    case ADD_ASSIGNMENT_POSITION: {
+      const nextIdx = state.positions.length;
+      const next = nextIdx < DEFAULT_POSITIONS.length
+        ? { ...DEFAULT_POSITIONS[nextIdx] }
+        : { label: "", selectedOption: "none", helpText: "", mapping: "" };
       return {
         ...state,
-        positions: [
-          ...state.positions,
-          {
-            label: "",
-            selectedOption: "none",
-            helpText: "",
-          },
-        ],
+        positions: [...state.positions, next],
       };
+    }
     case ASSIGNMENT_FORM_REDIRECT:
       return {
         ...state,
@@ -90,13 +90,7 @@ export default function (state = initialState, action) {
         moduleObj: "",
         moduleValue: "",
         passage: "",
-        positions: [
-          {
-            label: "",
-            selectedOption: "none",
-            helpText: "",
-          },
-        ],
+        positions: DEFAULT_POSITIONS.map(p => ({ ...p })),
         redirect: false,
         sectionObj: "",
         sectionValue: "",

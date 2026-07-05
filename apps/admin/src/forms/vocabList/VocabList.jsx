@@ -203,15 +203,17 @@ class VocabList extends Component {
           }
         }
 
-        if (data.modifier && data.modifier.length) {
-          const entry = data.modifier[0];
-          const key = `${entry.id}|modifier`;
-          if (!modKeys.has(key)) {
-            updateModifierList({ posid: entry.id, pos: "modifier", spelling: entry.spelling });
-            modKeys.add(key);
-            added.push("modifier");
-          } else {
-            skipped.push("modifier");
+        for (const pos of ["modifier", "article", "preposition", "pronoun"]) {
+          if (data[pos] && data[pos].length) {
+            const entry = data[pos][0];
+            const key = `${entry.id}|${pos}`;
+            if (!modKeys.has(key)) {
+              updateModifierList({ posid: entry.id, pos, spelling: entry.spelling });
+              modKeys.add(key);
+              added.push(pos);
+            } else {
+              skipped.push(pos);
+            }
           }
         }
 
@@ -398,14 +400,14 @@ class VocabList extends Component {
                 rows={modifierRows}
                 sortDirection={modifierSortDirection}
                 sortedCol={modifierSortedCol}
-                title="List of modifiers"
+                title="List of modifiers/&"
                 addOns={["edit", "delete"]}
                 editLabel="View"
                 deleteLabel="Remove"
               />
             ) : (
               <div className="bold--sm mt-25 mb-25">
-                No modifiers have been added!
+                No modifiers/& have been added!
               </div>
             )}
           </div>
