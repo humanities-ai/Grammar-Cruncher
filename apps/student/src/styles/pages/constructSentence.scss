@@ -1,5 +1,7 @@
 // ConstructSentence (Language Set) — 2.0 layout
-// Three-column: Word Info | Baskets + Builder | Sentence Log
+// Three-column: Word Info | center column | Sentence Log
+// Center column, top to bottom (PM sketch): Translation, editable Sentence
+// field, Positions, Baskets. Example Sentences sit in the right rail.
 
 // ── Action bar ───────────────────────────────────────────────────────────────
 
@@ -220,26 +222,19 @@
   }
 }
 
-// ── Sentence examples (below translation strip) ───────────────────────────────
+// ── Sentence examples (right rail, under the log) ────────────────────────────
 
 .cs__examples {
-  margin-top: 1.5rem;
-  padding-top: 1.2rem;
-  border-top: 0.1rem solid $white-50;
+  margin-top: 2rem;
 }
 
 .cs__examples-title {
-  margin: 0 0 1rem;
-  color: $black-60;
-  text-transform: uppercase;
-  font-size: 1.1rem;
-  letter-spacing: 0.05em;
+  font-size: 1.5rem;
 }
 
 .cs__examples-query {
   font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
+  font-size: 1.2rem;
   font-style: italic;
   color: $black-80;
 }
@@ -311,8 +306,87 @@
 .cs__center {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.2rem;
   min-width: 0; // prevent grid blowout
+}
+
+// Shared chrome for the stacked center panels (translation, sentence field)
+.cs__strip {
+  background: $white-70;
+  border: 0.1rem solid $white-30;
+  border-radius: 1.2rem;
+  padding: 1.2rem 1.5rem;
+}
+
+.cs__strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+
+.cs__strip-title {
+  margin: 0 0 0.6rem;
+  color: $black-60;
+  text-transform: uppercase;
+  font-size: 1.1rem;
+  letter-spacing: 0.05em;
+
+  .cs__strip-head & {
+    margin: 0;
+  }
+}
+
+.cs__strip-empty {
+  font-size: 1.3rem;
+  color: $black-80;
+  font-style: italic;
+  margin: 0;
+}
+
+// ── Editable sentence field (scaffold — free typing not wired up yet) ─────────
+
+.cs__sentence-input {
+  width: 100%;
+  resize: vertical;
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: $black-40;
+  background: $white-60;
+  border: 0.1rem solid $white-30;
+  border-radius: 0.8rem;
+  padding: 0.8rem 1.2rem;
+  margin-bottom: 0.6rem;
+  font-family: inherit;
+
+  &::placeholder {
+    font-weight: 400;
+    font-style: italic;
+    color: $black-80;
+  }
+
+  &:read-only {
+    cursor: default;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: $black-60;
+  }
+}
+
+.cs__clause-btns {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.cs__clause-btn {
+  font-size: 1.2rem;
+  padding: 0.4rem 1rem;
 }
 
 // ── Word baskets ──────────────────────────────────────────────────────────────
@@ -375,18 +449,15 @@
   }
 }
 
-// ── Sentence Building Field ───────────────────────────────────────────────────
+// ── Positions ─────────────────────────────────────────────────────────────────
+
+$position-bevel: 1.1rem;
 
 .cs__builder {
   background: $white-70;
   border: 0.1rem solid $white-30;
   border-radius: 1.2rem;
   padding: 1.5rem;
-}
-
-.cs__builder-title {
-  margin: 0 0 0.4rem;
-  font-size: 1.6rem;
 }
 
 .cs__builder-hint {
@@ -397,20 +468,28 @@
 }
 
 .cs__positions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 1rem;
+  align-items: start;
 }
 
+.cs__position {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+
+// The sketch draws each position as a cube: an outer face, a bevel band of
+// corner diagonals, and the inner panel that actually holds the words.
 .cs__position-slot {
-  background: $white-60;
-  border: 0.2rem dashed $black-80;
-  border-radius: 1.2rem;
-  cursor: default;
-  min-width: 10rem;
-  min-height: 7.5rem;
-  padding: 0.7rem 1rem;
   position: relative;
+  background: $white-60;
+  border: 0.1rem solid $black-70;
+  cursor: default;
+  min-height: 9rem;
+  padding: $position-bevel + 0.6rem;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -418,15 +497,44 @@
     border-color 50ms ease-in-out,
     background-color 50ms ease-in-out;
 
+  // Inner panel outline
+  &::before {
+    content: "";
+    position: absolute;
+    top: $position-bevel;
+    right: $position-bevel;
+    bottom: $position-bevel;
+    left: $position-bevel;
+    border: 0.1rem solid $black-70;
+    pointer-events: none;
+  }
+
+  // Corner diagonals running from the outer face to the inner panel
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-size: $position-bevel $position-bevel;
+    background-position: top left, top right, bottom left, bottom right;
+    background-image:
+      linear-gradient(135deg, transparent 49.5%, $black-70 49.5%, $black-70 50.5%, transparent 50.5%),
+      linear-gradient(45deg,  transparent 49.5%, $black-70 49.5%, $black-70 50.5%, transparent 50.5%),
+      linear-gradient(45deg,  transparent 49.5%, $black-70 49.5%, $black-70 50.5%, transparent 50.5%),
+      linear-gradient(135deg, transparent 49.5%, $black-70 49.5%, $black-70 50.5%, transparent 50.5%);
+  }
+
   &--dragover {
-    border-style: solid;
-    border-color: $orange-80;
+    border-color: $orange-70;
     background: $white-70;
-    box-shadow: 0 0 0 0.1rem $orange-80;
+    box-shadow: 0 0 0 0.1rem $orange-70;
   }
 
   &--filled {
-    border-style: solid;
     border-color: $black-50;
     background: $white-70;
   }
@@ -436,18 +544,14 @@
   }
 }
 
-.cs__position-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-}
-
+// "Position 1" caption, below the cube as in the sketch
 .cs__position-num {
-  font-size: 1rem;
-  font-weight: 700;
-  color: $black-80;
-  line-height: 1;
+  display: block;
+  margin-top: 0.5rem;
+  text-align: center;
+  font-size: 1.1rem;
+  color: $black-70;
+  line-height: 1.2;
 }
 
 .cs__position-mapping {
@@ -455,12 +559,13 @@
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: $orange-80;
-  background: rgba($orange-80, 0.1);
-  border: 0.1rem solid rgba($orange-80, 0.3);
+  color: $orange-40;
+  background: rgba($orange-80, 0.18);
+  border: 0.1rem solid rgba($orange-80, 0.4);
   border-radius: 0.4rem;
   padding: 0.1rem 0.5rem;
   line-height: 1.4;
+  align-self: flex-start;
 }
 
 .cs__position-desc {
@@ -543,8 +648,8 @@
 
 .cs__position-clear {
   position: absolute;
-  top: 0.4rem;
-  right: 0.5rem;
+  top: $position-bevel + 0.2rem;
+  right: $position-bevel + 0.3rem;
   background: none;
   border: none;
   cursor: pointer;
@@ -558,24 +663,12 @@
   }
 }
 
-// ── Translation strip ─────────────────────────────────────────────────────────
-
-.cs__translation {
-  display: flex;
-  align-items: baseline;
-  gap: 0.8rem;
-  margin-top: 1.5rem;
-  padding-top: 1rem;
-  border-top: 0.1rem solid $white-50;
-}
-
-.cs__translation-label {
-  color: $black-60;
-  white-space: nowrap;
-}
+// ── Translation panel ─────────────────────────────────────────────────────────
 
 .cs__translation-value {
-  color: $black-80;
-  font-style: italic;
-  font-size: 1.4rem;
+  margin: 0;
+  color: $black-40;
+  font-size: 1.6rem;
+  line-height: 1.5;
+  word-break: break-word;
 }

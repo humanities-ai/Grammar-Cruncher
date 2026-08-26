@@ -1,5 +1,7 @@
 // 2.0 rebuild — replaces the 1.0 sentence building screen.
-// Layout: Word Info panel (left) | Baskets + Builder (center) | Sentence Log (right)
+// Layout: Word Info panel (left) | center column | Sentence Log (right)
+// Center column order (PM sketch): Translation, editable Sentence field,
+// Positions, Baskets. Example Sentences live in the right rail under the log.
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -487,85 +489,105 @@ class ConstructSentence extends Component {
             )}
           </aside>
 
-          {/* Center: Builder + Baskets */}
+          {/* Center: Translation -> Examples -> Sentence field -> Positions -> Baskets */}
           <main className="cs__center">
-            {/* Sentence Building Field */}
+            {/* Translation */}
+            <section className="cs__strip cs__translation">
+              <p className="cs__strip-title bold--sm">Translation</p>
+              <p className="cs__translation-value">
+                {translation && translation.translation
+                  ? translation.translation
+                  : translation && translation.error === "no_key"
+                  ? "Add a DeepL API key to enable translation."
+                  : sentenceText.trim()
+                  ? "Translating…"
+                  : "Build a sentence below to see its translation."}
+              </p>
+            </section>
+
+            {/* Editable sentence field — scaffold; free typing and clause
+                insertion are not wired up yet. */}
+            <section className="cs__strip cs__sentence-field">
+              <div className="cs__strip-head">
+                <p className="cs__strip-title bold--sm">Sentence</p>
+                <div className="cs__clause-btns">
+                  <button
+                    className="disabled-btn bold--sm cs__clause-btn"
+                    disabled
+                    title="Add a coordinated clause — not implemented yet"
+                  >
+                    <FontAwesomeIcon icon="plus" className="mr-10" />
+                    Coordinated clause
+                  </button>
+                  <button
+                    className="disabled-btn bold--sm cs__clause-btn"
+                    disabled
+                    title="Add a subordinated clause — not implemented yet"
+                  >
+                    <FontAwesomeIcon icon="plus" className="mr-10" />
+                    Subordinated clause
+                  </button>
+                </div>
+              </div>
+              <textarea
+                className="cs__sentence-input"
+                value={sentenceText}
+                readOnly
+                rows="2"
+                aria-label="Sentence"
+                placeholder="Your sentence appears here as you fill the positions below."
+              />
+              <p className="cs__strip-empty">
+                Mirrors the positions below. Free typing and clause insertion arrive with the
+                full build-out.
+              </p>
+            </section>
+
+            {/* Positions */}
             <section className="cs__builder">
-              <h3 className="cs__builder-title">Sentence Building Field</h3>
-              <p className="cs__builder-hint">Drag a word from the baskets into a position slot.</p>
+              <p className="cs__builder-hint">
+                Drag a word from a basket below into a position.
+              </p>
               <div className="cs__positions">
                 {positionList.map((pos, idx) => {
                   const filled = this.posHasWords(idx);
                   const isDragOver = dragOverPosition === idx;
                   return (
-                    <div
-                      key={idx}
-                      className={`cs__position-slot${isDragOver ? " cs__position-slot--dragover" : ""}${filled ? " cs__position-slot--filled" : ""}`}
-                      onDragOver={(e) => this.handleDragOver(idx, e)}
-                      onDragLeave={this.handleDragLeave}
-                      onDrop={(e) => this.handleDrop(idx, e)}
-                      aria-label={`Position ${idx + 1}: ${pos.description}${filled ? ", " + sentence[idx].text.join(" ") : ", empty"}`}
-                    >
-                      <div className="cs__position-header">
-                        <span className="cs__position-num">{idx + 1}</span>
+                    <div key={idx} className="cs__position">
+                      <div
+                        className={`cs__position-slot${isDragOver ? " cs__position-slot--dragover" : ""}${filled ? " cs__position-slot--filled" : ""}`}
+                        onDragOver={(e) => this.handleDragOver(idx, e)}
+                        onDragLeave={this.handleDragLeave}
+                        onDrop={(e) => this.handleDrop(idx, e)}
+                        aria-label={`Position ${idx + 1}: ${pos.description}${filled ? ", " + sentence[idx].text.join(" ") : ", empty"}`}
+                      >
                         {pos.mapping && (
                           <span className="cs__position-mapping">{pos.mapping}</span>
                         )}
-                      </div>
-                      <span className="cs__position-desc">{pos.description}</span>
-                      <div className="cs__position-words">
-                        {filled ? (
-                          this.renderChips(idx)
-                        ) : (
-                          <span className="cs__position-placeholder">—</span>
+                        <span className="cs__position-desc">{pos.description}</span>
+                        <div className="cs__position-words">
+                          {filled ? (
+                            this.renderChips(idx)
+                          ) : (
+                            <span className="cs__position-placeholder">&mdash;</span>
+                          )}
+                        </div>
+                        {filled && (
+                          <button
+                            className="cs__position-clear"
+                            onClick={e => this.handleClearPosition(idx, e)}
+                            aria-label={`Clear position ${idx + 1}`}
+                            title="Clear"
+                          >
+                            <FontAwesomeIcon icon="times" />
+                          </button>
                         )}
                       </div>
-                      {filled && (
-                        <button
-                          className="cs__position-clear"
-                          onClick={e => this.handleClearPosition(idx, e)}
-                          aria-label={`Clear position ${idx + 1}`}
-                          title="Clear"
-                        >
-                          <FontAwesomeIcon icon="times" />
-                        </button>
-                      )}
+                      <span className="cs__position-num">Position {idx + 1}</span>
                     </div>
                   );
                 })}
               </div>
-
-              <div className="cs__translation">
-                <span className="cs__translation-label bold--sm">
-                  Translation:{" "}
-                </span>
-                <span className="cs__translation-value">
-                  {translation && translation.translation
-                    ? translation.translation
-                    : translation && translation.error === "no_key"
-                    ? "Add a DeepL API key to enable translation."
-                    : sentenceText.trim()
-                    ? "Translating…"
-                    : "Build a sentence above to see its translation."}
-                </span>
-              </div>
-
-              {sentenceExamples && sentenceExamples.examples && sentenceExamples.examples.length > 0 && (
-                <div className="cs__examples">
-                  <p className="cs__examples-title bold--sm">
-                    Examples
-                    {sentenceExamples.query && sentenceExamples.query !== sentenceText && (
-                      <span className="cs__examples-query"> — showing results for "{sentenceExamples.query}"</span>
-                    )}
-                  </p>
-                  {sentenceExamples.examples.map((ex, i) => (
-                    <div key={i} className="cs__example">
-                      <p className="cs__example-de">{ex.de}</p>
-                      {ex.en && <p className="cs__example-en">{ex.en}</p>}
-                    </div>
-                  ))}
-                </div>
-              )}
             </section>
 
             {/* Word baskets */}
@@ -575,11 +597,11 @@ class ConstructSentence extends Component {
                   <div className="cs__basket">
                     <h4 className="cs__basket-title">
                       Wer?{" "}
-                      <span className="cs__basket-subtitle">(Who)</span>
+                      <span className="cs__basket-subtitle">(Actors)</span>
                     </h4>
                     <div className="cs__basket-words">
                       {baskets.wer.length === 0 && (
-                        <span className="cs__basket-empty">—</span>
+                        <span className="cs__basket-empty">&mdash;</span>
                       )}
                       {baskets.wer.map(word => this.renderWordBtn(word))}
                     </div>
@@ -588,11 +610,11 @@ class ConstructSentence extends Component {
                   <div className="cs__basket">
                     <h4 className="cs__basket-title">
                       Was?{" "}
-                      <span className="cs__basket-subtitle">(What)</span>
+                      <span className="cs__basket-subtitle">(Actions)</span>
                     </h4>
                     <div className="cs__basket-words">
                       {baskets.was.length === 0 && (
-                        <span className="cs__basket-empty">—</span>
+                        <span className="cs__basket-empty">&mdash;</span>
                       )}
                       {baskets.was.map(word => this.renderWordBtn(word))}
                     </div>
@@ -602,15 +624,11 @@ class ConstructSentence extends Component {
 
               <div className={`cs__basket${isVocab ? " cs__basket--wide" : " cs__basket--full"}`}>
                 <h4 className="cs__basket-title">
-                  {isVocab ? (
-                    "Modifiers/&"
-                  ) : (
-                    "Words"
-                  )}
+                  {isVocab ? "Modifiers" : "Words"}
                 </h4>
                 <div className="cs__basket-words">
                   {baskets.grabBag.length === 0 && (
-                    <span className="cs__basket-empty">—</span>
+                    <span className="cs__basket-empty">&mdash;</span>
                   )}
                   {baskets.grabBag.map(word => this.renderWordBtn(word))}
                 </div>
@@ -636,6 +654,36 @@ class ConstructSentence extends Component {
                     <p className="cs__log-sentence">{entry.text}</p>
                   </div>
                 ))
+              )}
+            </div>
+
+            {/* Example sentences — moved out of the centre column to give the
+                builder more height. */}
+            <div className="cs__examples">
+              <h3 className="cs__panel-title cs__examples-title">
+                Example Sentences
+                {sentenceExamples &&
+                  sentenceExamples.query &&
+                  sentenceExamples.query !== sentenceText && (
+                    <span className="cs__examples-query">
+                      {" "}
+                      &mdash; for "{sentenceExamples.query}"
+                    </span>
+                  )}
+              </h3>
+              {sentenceExamples && sentenceExamples.examples && sentenceExamples.examples.length > 0 ? (
+                sentenceExamples.examples.map((ex, i) => (
+                  <div key={i} className="cs__example">
+                    <p className="cs__example-de">{ex.de}</p>
+                    {ex.en && <p className="cs__example-en">{ex.en}</p>}
+                  </div>
+                ))
+              ) : (
+                <p className="cs__log-empty">
+                  {sentenceText.trim()
+                    ? "Looking for examples…"
+                    : "Examples appear once you start filling positions."}
+                </p>
               )}
             </div>
           </aside>
