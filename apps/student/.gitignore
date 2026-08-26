@@ -25,3 +25,6 @@ yarn-error.log*
 # rule engine
 rule-engine/__pycache__
 rule-engine/.env
+
+# rule engine python environment
+rule-engine/venv/

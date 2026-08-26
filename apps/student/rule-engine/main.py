@@ -75,6 +75,14 @@ def _past_forms(ich: str) -> dict:
     }
 
 
+# Wikimedia's robot policy (https://w.wiki/4wJS) rejects generic user agents with
+# a 403, so this must identify the app and carry a contact address.
+WIKIMEDIA_USER_AGENT = (
+    "GrammarCruncher/1.0 "
+    "(https://grammarcruncher.languages.ufl.edu; webmaster@ufl.edu) httpx"
+)
+
+
 async def fetch_verb_wiktionary(lemma: str) -> dict:
     url = (
         "https://de.wiktionary.org/w/api.php"
@@ -82,7 +90,7 @@ async def fetch_verb_wiktionary(lemma: str) -> dict:
         f"&titles={urllib.parse.quote(lemma)}&format=json"
     )
     try:
-        async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": "GrammarCruncher/1.0"}) as client:
+        async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": WIKIMEDIA_USER_AGENT}) as client:
             r = await client.get(url)
             data = r.json()
         page = next(iter(data["query"]["pages"].values()))
