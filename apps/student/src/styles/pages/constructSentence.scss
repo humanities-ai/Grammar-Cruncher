@@ -346,47 +346,370 @@
   margin: 0;
 }
 
-// ── Editable sentence field (scaffold — free typing not wired up yet) ─────────
+// ── Sentence field ────────────────────────────────────────────────────────────
+//
+// A row of tiles rather than a text box: one read-only segment per filled
+// position, with student-inserted clause tiles between them. Positions stay
+// the source of truth — a segment is edited in its position slot, not here.
+// Clauses use the blue accent throughout so they read as a different kind of
+// thing from the orange 5W1H positions.
 
-.cs__sentence-input {
-  width: 100%;
-  resize: vertical;
-  font-size: 1.6rem;
-  font-weight: 600;
-  line-height: 1.5;
-  color: $black-40;
+.cs__field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 5.4rem;
   background: $white-60;
   border: 0.1rem solid $white-30;
   border-radius: 0.8rem;
-  padding: 0.8rem 1.2rem;
+  padding: 0.7rem 0.6rem;
   margin-bottom: 0.6rem;
-  font-family: inherit;
+  transition: border-color 80ms ease-in-out;
 
-  &::placeholder {
-    font-weight: 400;
-    font-style: italic;
-    color: $black-80;
+  &--arming {
+    border-color: $blue-50;
+  }
+}
+
+// Read-only mirror of one position's words
+.cs__seg {
+  font-size: 1.6rem;
+  font-weight: 600;
+  color: $black-40;
+  line-height: 1.5;
+  padding: 0.2rem 0.3rem;
+  cursor: default;
+}
+
+// ── Clause insertion point ───────────────────────────────────────────────────
+// Always present so nothing shifts when a drag starts; only visible once the
+// clause tile is actually over it.
+
+.cs__zone {
+  display: inline-block;
+  width: 0.6rem;
+  align-self: stretch;
+  min-height: 3rem;
+  border-radius: 0.2rem;
+  transition:
+    width 80ms ease-in-out,
+    background-color 80ms ease-in-out;
+
+  // Widened into a real target only while a clause is actually being dragged,
+  // so the field is not full of gaps the rest of the time.
+  &--armed {
+    width: 1.8rem;
+    background: rgba($blue-50, 0.14);
+    box-shadow: inset 0 0 0 0.1rem rgba($blue-50, 0.3);
   }
 
-  &:read-only {
-    cursor: default;
+  &--active {
+    background: $blue-50;
+    box-shadow: 0 0 0 0.2rem rgba($blue-50, 0.25);
+  }
+}
+
+// ── The draggable source tile ────────────────────────────────────────────────
+
+.cs__clause-source {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.2rem;
+  font-weight: 700;
+  padding: 0.4rem 1.1rem;
+  cursor: pointer;
+  color: $blue-50;
+  background: $white-70;
+  border: 0.15rem dashed $blue-50;
+  border-radius: 1.2rem;
+  transition:
+    background-color 60ms ease-in-out,
+    transform 60ms ease-in-out;
+
+  &:hover:not(:disabled) {
+    background: $blue-60;
   }
 
   &:focus {
     outline: none;
-    border-color: $black-60;
+    box-shadow: 0 0 0 0.2rem rgba($blue-50, 0.35);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  // Armed as the "drop a placed clause here to edit it" target
+  &--target {
+    border-style: solid;
+    background: $blue-60;
+    opacity: 1;
+  }
+
+  &--over {
+    background: $blue-50;
+    color: $white-70;
+    transform: scale(1.04);
   }
 }
 
-.cs__clause-btns {
-  display: flex;
-  gap: 0.8rem;
-  flex-wrap: wrap;
+// ── Composing, in place ──────────────────────────────────────────────────────
+// The + Clause button is replaced by the clause being built, in the same spot
+// in the header. Only one exists at a time, and it does not count toward the
+// sentence until it is locked and dragged into the field.
+
+.cs__compose {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 100%;
 }
 
-.cs__clause-btn {
-  font-size: 1.2rem;
-  padding: 0.4rem 1rem;
+// The checkmark that locks a clause — deliberately outside the tile
+.cs__clause-lock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1.4rem;
+  color: $white-70;
+  background: $green-50;
+  border: 0.1rem solid $green-40;
+  transition:
+    background-color 60ms ease-in-out,
+    transform 60ms ease-in-out;
+
+  &:hover:not(:disabled) {
+    background: $green-40;
+    transform: scale(1.06);
+  }
+
+  &:focus {
+    outline: none;
+    box-shadow: 0 0 0 0.2rem rgba($green-50, 0.4);
+  }
+
+  &:disabled {
+    background: $white-50;
+    border-color: $white-30;
+    color: $black-80;
+    cursor: not-allowed;
+  }
+}
+
+// ── A placed clause ──────────────────────────────────────────────────────────
+
+.cs__clause {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  background: rgba($blue-60, 0.55);
+  border: 0.1rem solid $blue-50;
+  border-radius: 1.2rem;
+  padding: 0.25rem 0.4rem 0.25rem 0.5rem;
+  margin: 0.1rem 0.2rem;
+
+  // Being composed: dashed, roomier, and not draggable
+  &--editing {
+    cursor: text;
+    background: $white-70;
+    border-style: dashed;
+    padding: 0.25rem 0.4rem 0.25rem 0.5rem;
+    // Stays a tile rather than stretching across the column; a long clause
+    // wraps inside it. max-width caps, so a narrow column still fits.
+    max-width: 32rem;
+  }
+
+  // Locked: inert text that travels as one piece
+  &--locked {
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &--moving {
+    opacity: 0.45;
+  }
+}
+
+// A locked clause reads as a single run of text, not as separate tokens
+.cs__clause-text {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: $black-40;
+  line-height: 1.4;
+  padding: 0.1rem 0.3rem;
+}
+
+.cs__clause-grip {
+  display: flex;
+  align-items: center;
+  color: $blue-50;
+  font-size: 1.1rem;
+  padding: 0 0.3rem 0 0.1rem;
+  opacity: 0.65;
+  cursor: grab;
+
+  .cs__clause:hover & {
+    opacity: 1;
+  }
+}
+
+// ── Insertion points inside a clause ─────────────────────────────────────────
+// One before every token and one after the last, so a word can be dropped or
+// text typed anywhere in the clause rather than only at the end.
+
+.cs__slot {
+  display: inline-block;
+  width: 0.5rem;
+  align-self: stretch;
+  min-height: 2.2rem;
+  border-radius: 0.2rem;
+  cursor: text;
+  transition:
+    width 80ms ease-in-out,
+    background-color 80ms ease-in-out;
+
+  &:hover {
+    background: rgba($blue-50, 0.25);
+  }
+
+  &--armed {
+    width: 1.1rem;
+    background: rgba($blue-50, 0.12);
+  }
+
+  &--over {
+    width: 1.4rem;
+    background: $blue-50;
+  }
+}
+
+.cs__clause-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 1.45rem;
+  line-height: 1.4;
+  color: $black-40;
+  border-radius: 0.4rem;
+  padding: 0.1rem 0.2rem 0.1rem 0.5rem;
+
+  // Words dragged from a basket keep a chip outline; typed text stays plain,
+  // so the student can see which parts came from the vocab list.
+  &--word {
+    background: $white-70;
+    border: 0.1rem solid $white-30;
+    font-weight: 600;
+  }
+
+  &--text {
+    background: transparent;
+    padding-left: 0.2rem;
+  }
+}
+
+// Words land in their base form, so the text is click-to-edit while the clause
+// is being composed — same affordance as a position chip.
+.cs__clause-token-text {
+  cursor: pointer;
+
+  &:hover {
+    color: $black-20;
+    text-decoration: underline;
+    text-decoration-style: dashed;
+  }
+}
+
+.cs__clause-token-input {
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: $black-40;
+  background: $white-70;
+  border: 0.1rem solid $blue-50;
+  border-radius: 0.4rem;
+  padding: 0.1rem 0.4rem;
+  margin: 0 0.1rem;
+  outline: none;
+  min-width: 4rem;
+  font-family: inherit;
+}
+
+.cs__clause-token-remove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: $black-75;
+  font-size: 0.85rem;
+  padding: 0.1rem 0.2rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+
+  &:hover {
+    color: $red-50;
+  }
+}
+
+.cs__clause-input {
+  font-size: 1.45rem;
+  line-height: 1.4;
+  color: $black-40;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 0.1rem 0.3rem;
+  min-width: 6rem;
+  flex: 0 1 6rem;
+  font-family: inherit;
+  border-bottom: 0.1rem solid rgba($blue-50, 0.5);
+  border-radius: 0;
+  transition: flex-basis 100ms ease-in-out;
+
+  // On open the placeholder is the only thing in the tile, so give it room to
+  // be read; it narrows again as soon as there is a token to show.
+  &--initial {
+    min-width: 17rem;
+    flex-basis: 17rem;
+  }
+
+  &::placeholder {
+    font-style: italic;
+    color: $black-70;
+  }
+}
+
+// Deletes the clause and everything in it
+.cs__clause-remove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: $blue-50;
+  font-size: 1.1rem;
+  padding: 0.2rem 0.4rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  align-self: center;
+
+  &:hover {
+    color: $red-50;
+  }
+
+  &:focus {
+    outline: none;
+    color: $red-50;
+  }
 }
 
 // ── Word baskets ──────────────────────────────────────────────────────────────

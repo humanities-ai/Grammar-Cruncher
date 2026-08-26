@@ -376,20 +376,96 @@ Renders `assignment.directions` from the instructor, the numbered position list 
 
 ### ConstructSentence (`pages/Assignment/ConstructSentence.jsx`) — the core screen
 
-666 lines, the heart of the app. Title "Language Set". Three-column CSS grid
-(`22rem | 1fr | 22rem`, see `styles/pages/constructSentence.scss`):
+The heart of the app. Title "Language Set". Three-column CSS grid
+(`22rem | 1fr | 22rem`, see `styles/pages/constructSentence.scss`). Centre column order
+follows the PM sketch — translation, sentence field, positions, baskets — with the example
+sentences moved into the right rail to give the middle more height:
 
 ```
 ┌──────────────┬───────────────────────────────────┬──────────────┐
-│  Word Info   │  Sentence Building Field          │ Sentence Log │
-│              │   [1 WHO][2 WHAT][3 WHO][4 WHEN]  │              │
-│  Professorin │   Translation: …                  │  Current: …  │
-│  Noun        │   Examples: …                     │  Copied: …   │
-│  Case  Nom.  ├───────────────────────────────────┤              │
-│  Gender Fem. │  Wer? │ Was? │ Modifiers/&        │              │
-│  [declension]│  word buttons (draggable)         │              │
+│  Word Info   │  Translation: …                   │ Sentence Log │
+│              ├───────────────────────────────────┤  Current: …  │
+│  Professorin │  Sentence          ⟦+ Clause⟧     │  Copied: …   │
+│  Noun        │   ⟦die Professorin⟧ ⟦erklärt⟧ …   ├──────────────┤
+│  Case  Nom.  ├───────────────────────────────────┤ Examples     │
+│  Gender Fem. │  [1 WHO][2 WHAT][3 WHO][4 WHEN]   │  …           │
+│  [declension]├───────────────────────────────────┤              │
+│              │  Wer? │ Was? │ Modifiers          │              │
+│              │  word buttons (draggable)         │              │
 └──────────────┴───────────────────────────────────┴──────────────┘
 ```
+
+**The sentence field** is a row of tiles, not a text box. It renders one read-only segment
+per *filled* position — positions remain the single source of truth, and a segment is edited
+in its position slot, not in the field. Between segments sit **clause tiles**, built in the
+field header, in place of the + Clause button,
+and then dragged in.
+
+Clauses are **two-phase**, and the two phases live in different pieces of state:
+
+| Phase | State | Editable | In the sentence |
+|---|---|---|---|
+| Composing | `staged` (at most one, shown in place of the button) | yes | no |
+| Locked, not yet placed | `staged.locked === true` | no | no |
+| Placed | an entry in `clauses[]` | no | yes |
+
+`staged` is `{ id, tokens, draft, caret, locked, editing }`; a placed clause is
+`{ id, after, tokens }`,
+where `after` is the index of the position it follows (`-1` = before the first). A token is
+`{ id, kind: "word" | "text", value }`.
+
+**The flow.** Clicking **+ Clause** replaces the button itself with the clause being built —
+same spot in the header, still tile-sized (`.cs__compose`, capped at 32rem so it never spans
+the column). There the student types and drags basket words in; the layout is
+`slot 0, token 0, slot 1, token 1, …` with a trailing slot, and the single text input renders
+at whichever slot `caret` points to, so typing and word drops both land wherever the caret is
+rather than only at the end. The input opens at a 17rem basis (`--initial`) so the placeholder
+is legible in an empty tile, and narrows to 6rem once there is a token to show. The green
+**Every token is click-to-edit while composing**, the same as a position chip: vocab words
+arrive in their base form (`lesen`, not `liest`), so inflecting them in place is the exercise,
+not an extra. Clearing a token's text deletes it. The green
+checkmark — deliberately *outside* the tile, on the left — locks it. A locked clause collapses
+to a single run of text and becomes draggable; dropping it on an insertion zone in the field
+moves it out of `staged` and into `clauses`. Placed clauses can be dragged between zones, or
+dragged back onto the button (which relabels to **Edit Clause** while a placed clause is in
+hand) to reopen them for editing. The X deletes at any phase.
+
+Consequences worth knowing:
+
+- **Composing costs nothing.** `componentDidUpdate` refires translation and examples on
+  `clauses` changes only, and nothing on that path is debounced. Because `staged` is separate,
+  typing a clause fires no API calls at all — the sentence changes once, when it is placed.
+- **Only one clause is editable at a time**, which is why `draft` and `caret` sit on `staged`
+  rather than in maps keyed by clause id. The button is not disabled while composing — it is
+  not rendered at all, because the clause has taken its place.
+- **Slots activate on `mousedown` with `preventDefault()`, not on click.** That stops the
+  input from blurring, so a pending draft commits exactly once, at the old caret — and
+  `handleSlotActivate` then shifts the target index by one if the clicked slot sat after the
+  commit point. Switching to `onClick` reintroduces a double-commit and an off-by-one.
+- **Drop targets are always rendered** — `renderDropZone` between segments at 0.6rem,
+  `renderStagedSlot` inside the staged clause at 0.5rem — and widen only while the matching
+  drag is in flight (`draggingClause` / `draggingWord`). Rendering them on demand would reflow
+  the field the instant a drag begins and move the targets out from under the cursor.
+- **Locking an empty clause is refused** (the checkmark is `disabled`), so no empty clause can
+  reach the sentence or the export.
+- **`handleLockClause` is a single atomic `setState`** that folds an in-flight token edit *and*
+  a pending draft into the token list before locking. It has to: the checkmark suppresses blur
+  via `onMouseDown` `preventDefault`, so neither would have committed on its own, and locking
+  in two steps would drop whichever the student was mid-way through.
+- **`handleTokenEdit` corrects the token index by one** when a pending draft commits ahead of
+  it (`index >= caret`), for the same reason `handleSlotActivate` does — the commit inserts a
+  token and shifts everything after it.
+
+Drags carry a kind (`this.dragKind`, an instance field rather than state so it does not
+re-render), and every handler guards on it:
+
+| Target | Accepts | Effect |
+|---|---|---|
+| Position slot | `"word"` | appends to that position |
+| Slot in the staged clause | `"word"` | inserts at that index |
+| Staged clause body | `"word"` | appends at the end |
+| Insertion zone in the field | `"place-clause"`, `"move-clause"` | places or re-anchors |
+| The + Clause / Edit Clause button | `"move-clause"` | reopens a placed clause for editing |
 
 **Loading gate.** `getReducer` initializes `assignment: []`, so the screen treats
 `!assignment || Array.isArray(assignment)` as "still loading" and renders a spinner. This
@@ -397,7 +473,8 @@ array-vs-object sniff is the app's loading signal — do not "fix" the initial s
 without updating the check.
 
 **Baskets** (`buildBaskets()`): for `vocab list` assignments, `nounlist` → **Wer?**,
-`verblist` → **Was?**, `modifierlist` → **Modifiers/&** (each word tagged with a `category`).
+`verblist` → **Was?**, `modifierlist` → **Modifiers** (each word tagged with a `category`).
+The headers carry English glosses from the PM sketch — *Wer? (Actors)*, *Was? (Actions)*.
 Otherwise the passage string is split on whitespace, `{braced}` tokens and bare punctuation
 are dropped, duplicates removed, and everything lands in a single full-width **Words**
 basket.
@@ -445,7 +522,8 @@ Claude Haiku call. That is fine for a classroom but worth knowing before scaling
     "assignment_name": "Komplexe Sätze…",
     "position_schema": [{ "description": "Subjekt (Wer?)", "mapping": "WHO" }],
     "entry": { "WHO": "die Professorin den Studenten", "WHAT": "erklärt",
-               "WHERE": "", "WHEN": "jeden Tag", "HOW": "", "WHY": "" }
+               "WHERE": "", "WHEN": "jeden Tag", "HOW": "", "WHY": "" },
+    "clauses": [{ "after": 1, "text": "weil die Grammatik schwer ist" }]
   }
   ```
 
@@ -453,6 +531,12 @@ Claude Haiku call. That is fine for a classroom but worth knowing before scaling
   a space. **A slot whose `mapping` is missing or not one of the six 5W1H faces is silently
   dropped from the export** — instructors authoring positions in `gc-admin` must set a
   mapping for the work to survive export.
+
+  `clauses` carries the student-inserted clause tiles (see §7). A clause has no 5W1H mapping,
+  so it sits beside `entry` rather than inside it: the faces stay clean, and a reader that
+  does not know about clauses can ignore the key. `after` is the index of the position the
+  clause follows, with `-1` meaning it precedes the first. Clauses appear in reading order,
+  and empty ones are omitted.
 
 **On ECS.** The export shape is the handoff format for the *Event Cruncher Stylus*, the
 companion half of TDP (see the header). Reducing a sentence to six 5W1H faces is what makes
@@ -526,7 +610,7 @@ between `List.jsx` and `DragList.jsx`, and `DragList` pulls in the legacy `DragC
 Directions uses `DataList` with a plain object, which takes the `List` path, so the legacy
 container is imported but not exercised.
 
-Deleting the legacy tree is a real cleanup opportunity — roughly 2,500 of the app's ~9,600
+Deleting the legacy tree is a real cleanup opportunity — roughly 1,800 of the app's ~10,300
 source lines — but it also removes the only keyboard-accessible dragging implementation
 (`accessibilityPlugin.js`), which the 2.0 builder has not replaced.
 
@@ -546,8 +630,9 @@ source lines — but it also removes the only keyboard-accessible dragging imple
    guards.
 5. **Unguarded translation races.** `getExamples` has a sequence guard; `getTranslation`
    does not.
-6. **No debounce on live feedback** — one DeepL + one Claude call per keystroke-committed
-   edit or drop.
+6. **No debounce on live feedback** — one DeepL + one Claude call per committed edit or drop.
+   This is why a clause under composition is held in `staged` rather than `clauses` (§7):
+   composing fires nothing, and the sentence changes once, when the clause is placed.
 7. **`window.matchMedia` is read at render, not subscribed** in `Assignments.jsx` and
    `AssignmentCards`, so responsive switching lags a resize.
 8. **Positions without a `mapping` vanish from exports** (§7).
@@ -555,11 +640,19 @@ source lines — but it also removes the only keyboard-accessible dragging imple
    whole previous `getAllAssignments` implementation, and `Assignment/index.js` keeps the
    old stepper. Read before deleting.
 10. **`mockData.js` is unused despite its header comment** claiming `getActions.js` injects
-    it in development. No import exists; wire it up yourself if you want offline dev.
+    it in development. No import exists. Its shapes were transcribed into `TDP/mock-backend`,
+    which serves them over HTTP on `:3002` — that is the supported way to run offline.
 11. **Right-click is suppressed outside development** (`MainContainer.componentDidMount`
     adds a `contextmenu` preventDefault when `NODE_ENV !== "development"`).
 12. **`react-bootstrap`, `muuri`, `body-scroll-lock`, `web-animations-js`,
     `smoothscroll-polyfill`, `fuse.js`** are dependencies of the legacy tree only.
+13. **`uuid` has no default export.** Since v7 it is named-only; every import here is
+    `import { v4 as uuid } from "uuid"`, which keeps the bare `uuid()` call sites working.
+14. **SCSS `url()` paths are resolved against the partial that declares them**, not against
+    `main.scss`. Under react-scripts 5 the paths in `styles/components/` must be
+    `../../assets/…`; the older loader resolved from the entry file and masked the error.
+15. **Sass intercepts `min()` and `max()`** as its own functions, and they cannot mix units —
+    `max-width: min(34rem, 100%)` fails to compile. Restructure, or interpolate the CSS.
 
 ---
 
@@ -576,6 +669,11 @@ What the live 2.0 screens carry: a "Skip to main content" link in the Navbar, fo
 keyboard-operable — chip editing is currently the only non-mouse path into a slot, and it
 requires a word to already be there. This is the biggest open accessibility gap.
 
+Clause composition is the one part of the 2.0 screen that is fully keyboard-operable: the
+**+ Clause** button is a real button, the composing tile is a text input, arrow keys walk the
+caret between tokens, backspace removes the token to the left, and Enter commits (then locks,
+on an empty input). Only *placing* the locked clause needs a mouse.
+
 Unsupported browsers are blocked at `src/index.js` with an override link.
 
 ---
@@ -590,3 +688,13 @@ unlike `gc-admin`'s `/admin`).
 
 `npm test` starts the CRA/Jest watcher. **There are no test files in the repository** — no
 `*.test.js`, no `setupTests.js`. Any testing work starts from zero.
+
+The app is on **react-scripts 5** (webpack 5). Two consequences beyond the gotchas above: the
+build no longer splits a vendor chunk, emitting a single `main.*.js`; and the dev overlay
+surfaces unhandled promise rejections, which is what exposed the missing `.catch()` handlers
+on the backend thunks in `actions/HTTP-requests/getActions.js`.
+
+For local development the backend is `TDP/mock-backend` on `:3002` (see its README) and the
+Rule Engine runs from a gitignored venv at `rule-engine/venv` — Debian's `python3` is PEP 668
+managed and ships without `ensurepip`, so the venv is built from Anaconda's Python. Details
+in the root `CLAUDE.md`.

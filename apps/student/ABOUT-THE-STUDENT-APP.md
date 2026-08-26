@@ -56,17 +56,21 @@ The screen has three columns.
 
 ```
 ┌────────────────┬─────────────────────────────────────┬────────────────┐
-│                │   SENTENCE BUILDING FIELD           │                │
-│   WORD INFO    │   ① Subject  ② Verb  ③ Object  ④…   │  SENTENCE LOG  │
-│                │                                     │                │
-│  Professorin   │   Translation of what you built     │  Current:      │
-│  Noun          │   Example sentences                 │  die Profess…  │
-│  Feminine      ├─────────────────────────────────────┤                │
-│  Nominative    │   WORD BASKETS                      │  Copied:       │
-│                │   Wer? │ Was? │ Modifiers           │  10:42  …      │
-│  [full table]  │   Professorin  erklären  jeden Tag  │  10:38  …      │
+│                │   TRANSLATION of what you built     │  SENTENCE LOG  │
+│   WORD INFO    ├─────────────────────────────────────┤  Current:      │
+│                │   SENTENCE          [+ Clause]      │  die Profess…  │
+│  Professorin   │   ⟦die Professorin⟧ ⟦erklärt⟧ …     │  Copied:       │
+│  Noun          ├─────────────────────────────────────┤  10:42  …      │
+│  Feminine      │   POSITIONS                         ├────────────────┤
+│  Nominative    │   ① Subject ② Verb ③ Object ④…      │  EXAMPLES      │
+│                ├─────────────────────────────────────┤  Die Prof…     │
+│  [full table]  │   WORD BASKETS                      │  Die Prof…     │
+│                │   Wer? │ Was? │ Modifiers           │  Die Prof…     │
 └────────────────┴─────────────────────────────────────┴────────────────┘
 ```
+
+Reading down the middle: what the sentence *means*, the sentence *itself*, the slots that
+build it, and the words to build it from.
 
 ### The word baskets (bottom middle)
 
@@ -81,16 +85,37 @@ German sentence answers:
 Words appear in their **dictionary form** — nouns with no article, verbs unconjugated. Making
 them fit the sentence is the exercise.
 
-### The building field (top middle)
+### The positions (middle)
 
-Numbered slots, each labeled by the instructor: *Subjekt (Wer?)*, *Verb (Was?)*, *Objekt*,
-and so on. The student drags a word from a basket into a slot. More than one word can go in
-the same slot.
+Numbered slots drawn as cubes, each labeled by the instructor: *Subjekt (Wer?)*, *Verb
+(Was?)*, *Objekt*, and so on. The student drags a word from a basket into a slot. More than
+one word can go in the same slot.
 
 Once a word is in a slot, **clicking it lets the student type over it**. This is the heart of
 the exercise: drag *Professorin*, then edit it to *die Professorin*; drag *erklären*, then
 edit it to *erklärt*. The app never does the grammar for the student — it gives them the
 information to do it themselves.
+
+### The sentence field and clauses (middle)
+
+Above the positions, the sentence reads back as a row of tiles — one per filled slot. This is
+also where a student adds a **clause**: a phrase that isn't one of the instructor's numbered
+slots, like *weil sie müde ist* or *obwohl es regnet*.
+
+It works in two steps, on purpose:
+
+1. **Build it.** Clicking **+ Clause** turns the button itself into a small workspace. The
+   student types into it and drags words in from the baskets, at any point in the phrase —
+   and just like in a slot, a dragged word can be clicked and edited, so *lesen* becomes
+   *liest*.
+2. **Lock it, then place it.** A green checkmark locks the clause into a single tile. Now it
+   can be dragged into the sentence and dropped wherever it belongs — between any two parts.
+
+Locking before placing is what keeps this simple: a clause under construction can't be
+half-dropped into a sentence, and a finished clause moves as one piece rather than as a
+handful of loose words. To change a locked clause, the student drags it back onto the button —
+which reads **Edit Clause** while a clause is in hand — and it reopens for editing. The ✕
+deletes it outright.
 
 ### The Word Info panel (left)
 
@@ -106,15 +131,16 @@ known about it:
 
 This is a built-in reference book that removes the need to leave the app to look something up.
 
-### Translation and examples (middle)
+### Translation (top middle) and examples (right)
 
-Underneath the slots, and updating as the student works:
+Both update as the student works:
 
-- **A live English translation** of the sentence so far, so a student can immediately see
-  whether they've built what they meant to build.
+- **A live English translation** sits at the top of the column, so a student can immediately
+  see whether they've built what they meant to build.
 - **Three example sentences** that start with the same words the student has built, written
   at a beginner-to-intermediate level, each with its English translation. These come from an
-  AI language model and are there to show what a natural continuation looks like.
+  AI language model and are there to show what a natural continuation looks like. They live
+  in the right column, under the Sentence Log, to leave the middle free for building.
 
 ### The Sentence Log (right)
 
@@ -132,7 +158,9 @@ What the student does at the end depends on how the instructor labeled the assig
   wherever it's wanted, and adds it to the Sentence Log.
 - **Graded work** — an **Export** button downloads the student's work as a data file,
   organized by what each part of the sentence answers (Who / What / Where / When / How /
-  Why). That file is what gets handed in.
+  Why). Any clauses the student added travel alongside that, recorded separately with the
+  point in the sentence they sit at — a clause isn't one of the six questions, so it isn't
+  filed under one. That file is what gets handed in.
 
 ---
 
@@ -177,10 +205,12 @@ graded assignment produces a downloaded file that the student must hand in some 
 course, section, and assignment identifiers. The app checks that those three agree with each
 other, but anyone holding a valid address can open the assignment.
 
-**Building requires a mouse.** Words are moved by dragging. A student who navigates by
-keyboard — including students using assistive technology — cannot currently place a word in
-a slot. An earlier version of the app had keyboard dragging; the rebuilt screen has not
-restored it yet. This is the most significant accessibility gap.
+**Building requires a mouse.** Words are moved by dragging, and a finished clause is placed
+by dragging. A student who navigates by keyboard — including students using assistive
+technology — cannot currently place a word in a slot or a clause in a sentence. An earlier
+version of the app had keyboard dragging; the rebuilt screen has not restored it yet. This is
+the most significant accessibility gap. (Composing a clause *is* fully typeable once it is
+open — it is only the placing that needs a mouse.)
 
 **The live link to ECS is not built yet.** The greyed-out "ECS Switch" button on the main
 screen is a placeholder for handing a sentence straight to the Event Cruncher Stylus. Until
