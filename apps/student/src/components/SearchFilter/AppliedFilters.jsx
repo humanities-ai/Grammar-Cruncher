@@ -5,7 +5,7 @@ import {
   removePOSFilter,
   resetSearchFilter
 } from "../../actions/components/searchFilterActions";
-import uuid from "uuid";
+import { v4 as uuid } from "uuid";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import PropTypes from "prop-types";
 

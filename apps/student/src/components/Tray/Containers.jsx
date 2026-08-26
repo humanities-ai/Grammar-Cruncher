@@ -1,6 +1,6 @@
 import React, { PureComponent } from "react";
 import DropContainer from "../DragAndDrop/DropContainer";
-import uuid from "uuid";
+import { v4 as uuid } from "uuid";
 import PropTypes from "prop-types";
 
 class Containers extends PureComponent {

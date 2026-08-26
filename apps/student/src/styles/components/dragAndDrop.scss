@@ -33,14 +33,14 @@
   background: rgba(0, 0, 0, 0);
   color: white;
   position: relative;
-  background-image: url("../assets/images/trash-empty.png");
+  background-image: url("../../assets/images/trash-empty.png");
   background-size: cover;
   box-sizing: border-box;
   margin: 0 auto 10px auto;
 }
 
 .dnd__delete-hover {
-  background-image: url("../assets/images/trash-hover.png") !important;
+  background-image: url("../../assets/images/trash-hover.png") !important;
 }
 
 .dnd__delete-bg {

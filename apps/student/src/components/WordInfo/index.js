@@ -1,7 +1,7 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { getSpecificWord } from "../../actions/HTTP-requests/getActions";
-import uuid from "uuid";
+import { v4 as uuid } from "uuid";
 import { capitalizeFirstLetter } from "../../utils/stringUtils";
 import Noun from "../PartOfSpeech/Noun";
 import Pronoun from "../PartOfSpeech/Pronoun";

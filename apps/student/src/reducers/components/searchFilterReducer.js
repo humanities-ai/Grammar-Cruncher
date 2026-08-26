@@ -1,5 +1,5 @@
 import { SearchFilterActions } from "../../actions/types";
-import uuid from "uuid";
+import { v4 as uuid } from "uuid";
 const {
   ALPHABETICAL_ADD_FILTER,
   ALPHABETICAL_REMOVE_FILTER,

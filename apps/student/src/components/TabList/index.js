@@ -1,7 +1,7 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { updateIndex } from "../../actions/components/tabListActions";
-import uuid from "uuid";
+import { v4 as uuid } from "uuid";
 import PropTypes from "prop-types";
 
 class TabList extends Component {

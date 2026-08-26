@@ -21,7 +21,7 @@ import {
 } from "body-scroll-lock";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { createPlaceholder } from "../utils/dndUtils";
-import uuid from "uuid";
+import { v4 as uuid } from "uuid";
 import { faUndo } from "@fortawesome/free-solid-svg-icons";
 
 class PhraseBuilder extends Component {

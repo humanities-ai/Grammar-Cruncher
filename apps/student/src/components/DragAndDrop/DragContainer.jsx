@@ -19,7 +19,7 @@ import {
 } from "body-scroll-lock";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { createPlaceholder } from "../../utils/dndUtils";
-import uuid from "uuid";
+import { v4 as uuid } from "uuid";
 import PropTypes from "prop-types";
 
 class DragContainer extends Component {

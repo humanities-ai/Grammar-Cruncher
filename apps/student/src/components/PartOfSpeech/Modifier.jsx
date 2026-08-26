@@ -1,5 +1,5 @@
 import React from "react";
-import uuid from "uuid";
+import { v4 as uuid } from "uuid";
 import { urlValidator } from "../../utils/httpUtils";
 import PropTypes from "prop-types";
 

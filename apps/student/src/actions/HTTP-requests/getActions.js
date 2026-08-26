@@ -22,12 +22,16 @@ export const getAllAssignments = () => {
   const request = axios.get(API_HOST_URL);
 
   return (dispatch) =>
-    request.then(({ data }) => {
-      dispatch({
-        type: GET_ALL_ASSIGNMENTS,
-        payload: data
+    request
+      .then(({ data }) => {
+        dispatch({
+          type: GET_ALL_ASSIGNMENTS,
+          payload: data
+        });
+      })
+      .catch((error) => {
+        console.error("getAllAssignments failed:", error.message);
       });
-    });
 };
 
 export const getSectionAssignments = (payload) => {
@@ -37,12 +41,16 @@ export const getSectionAssignments = (payload) => {
   const request = axios.get(API_HOST_URL);
 
   return (dispatch) =>
-    request.then(({ data }) => {
-      dispatch({
-        type: GET_SECTION_ASSIGNMENTS,
-        payload: data
+    request
+      .then(({ data }) => {
+        dispatch({
+          type: GET_SECTION_ASSIGNMENTS,
+          payload: data
+        });
+      })
+      .catch((error) => {
+        console.error("getSectionAssignments failed:", error.message);
       });
-    });
 };
 
 export const getAssignment = (payload) => (dispatch) => {
@@ -75,12 +83,16 @@ export const getAllCourses = () => {
   const request = axios.get(API_HOST_URL);
 
   return (dispatch) =>
-    request.then(({ data }) => {
-      dispatch({
-        type: GET_COURSES,
-        payload: data
+    request
+      .then(({ data }) => {
+        dispatch({
+          type: GET_COURSES,
+          payload: data
+        });
+      })
+      .catch((error) => {
+        console.error("getAllCourses failed:", error.message);
       });
-    });
 };
 
 export const getAllWords = () => {
@@ -88,17 +100,21 @@ export const getAllWords = () => {
   const request = axios.get(API_HOST_URL);
 
   return (dispatch) =>
-    request.then(({ data }) => {
-      dispatch({
-        type: GET_ALL_WORDS,
-        payload: data.words
-      });
+    request
+      .then(({ data }) => {
+        dispatch({
+          type: GET_ALL_WORDS,
+          payload: data.words
+        });
 
-      dispatch({
-        type: UPDATE_FILTERED_LIST,
-        payload: data.words
+        dispatch({
+          type: UPDATE_FILTERED_LIST,
+          payload: data.words
+        });
+      })
+      .catch((error) => {
+        console.error("getAllWords failed:", error.message);
       });
-    });
 };
 
 const RULE_ENGINE_URL =
@@ -177,10 +193,14 @@ export const getSpecificWord = (payload) => {
   const request = axios.get(`${API_HOST_URL}`);
 
   return (dispatch) =>
-    request.then(({ data }) => {
-      dispatch({
-        type: GET_SPECIFIC_WORD,
-        payload: data
+    request
+      .then(({ data }) => {
+        dispatch({
+          type: GET_SPECIFIC_WORD,
+          payload: data
+        });
+      })
+      .catch((error) => {
+        console.error("getSpecificWord failed:", error.message);
       });
-    });
 };

@@ -1,7 +1,7 @@
 import React, { Component } from "react";
 import DragContainer from "../DragAndDrop/DragContainer";
 import { arrHalfSplit } from "../../utils/arrUtils";
-import uuid from "uuid";
+import { v4 as uuid } from "uuid";
 import PropTypes from "prop-types";
 
 class TwoColumnList extends Component {
