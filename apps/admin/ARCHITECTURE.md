@@ -23,12 +23,15 @@ added in commit `99df45e` *"implement mapping for ECS"*.
 npm install
 npm start                        # http://localhost:3000/admin
 
+# The backend. Without it every list in the app is empty:
+cd ../../mock-backend && node server.js          # :3002
+
 # Optional — the component styleguide:
 npx react-styleguidist server    # docs from src/components/*/*.md
 
 # Optional but needed for dictionary autofill and bulk import:
 cd ../gc-student/rule-engine
-uvicorn main:app --port 8000
+./venv/bin/uvicorn main:app --port 8000
 ```
 
 `NODE_OPTIONS=--openssl-legacy-provider` is baked into every npm script (webpack 4 under CRA 3
@@ -40,7 +43,10 @@ subpath in production, and `routes/index.js` hard-codes `/admin` prefixes to mat
 `http://localhost:3000/` shows the NotFound page — go to `/admin`.
 
 The app needs the **Grammar Cruncher backend API** (external, not in this repo) for all of
-its data. There is no local fallback: without the API, every list is empty.
+its data. Without it, every list is empty. For local work, `TDP/mock-backend` is a
+zero-dependency stand-in that serves the whole API surface on `:3002` — the port
+`REACT_APP_BASE_API_DEV` already points at — and persists writes, so content authored here
+shows up in the student app. See its README for the route table.
 
 ### Environment variables (`.env`, committed)
 

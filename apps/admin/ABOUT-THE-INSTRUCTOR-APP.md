@@ -135,6 +135,12 @@ Those tags are how a student's finished work gets organized when they export it.
 left without a tag disappears from the export** — the student's work in that slot is not
 included in the file they hand in. Worth checking before publishing a graded assignment.
 
+Positions are not the only thing a student can put in a sentence: they can also add their own
+**clauses** — phrases like *weil sie müde ist* that sit between your slots. Those are the
+student's own construction, not something you author, and they are recorded separately in the
+export rather than under one of the six tags. Designing positions is still what shapes the
+exercise; clauses are the room the student has to go beyond it.
+
 ### Preview
 
 The assignment list has a preview action that opens the assignment in the student site
