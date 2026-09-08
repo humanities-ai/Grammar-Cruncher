@@ -127,7 +127,31 @@ overlay surfaces unhandled promise rejections.
 `bitbucket-pipelines.yml` builds nothing itself — it triggers a pipeline in the companion
 `gc-student-built-files` repo, which performs the real build and publishes to the site root.
 
-`npm test` starts the CRA/Jest watcher, but **there are no test files in this repository**.
+### Tests
+
+```bash
+npm run lint       # eslint; fails on errors only (16 warnings currently pass)
+npm run test:ci    # Jest, single pass
+npm test           # Jest watch mode, for development
+```
+
+| Suite | Covers |
+|---|---|
+| `src/utils/httpUtils.test.js` | `apiParser`, including `getSpecificWord`'s `devParam: "&"` trap |
+| `src/reducers/pages/assignmentReducer.test.js` | the index-keyed `sentence` object and the `[""]` clear sentinel |
+| `src/reducers/HTTP-requests/getReducer.test.js` | the array-vs-object loading gate `ConstructSentence` relies on |
+
+`.github/workflows/ci.yml` runs lint, tests and the build on pushes to the
+long-lived branches, on pull requests, and on demand. It needs no secrets.
+
+A second job runs the cross-repo contract check against `gc-admin`'s mock
+backend. It is skipped unless a `GC_ADMIN_TOKEN` repository secret with read
+access to `humanities-ai/gc-admin` exists, so CI stays green without it. To run
+that check locally instead, use `../gc-admin/scripts/ci.sh`, which covers both
+repos when they are checked out side by side.
+
+Component tests are not set up. This app is on React 16.8, so
+`@testing-library/react` would need to be v11/v12 — v13+ requires React 18.
 
 ---
 
