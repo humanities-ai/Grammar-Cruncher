@@ -5,6 +5,7 @@
 //   node mock-backend/server.js            start on :3002
 //   node mock-backend/server.js --reset    discard data.json and reseed
 //   node mock-backend/server.js --port N   listen elsewhere
+//   node mock-backend/server.js --host H   bind elsewhere (default 127.0.0.1)
 //
 // Both apps already point REACT_APP_BASE_API_DEV at http://localhost:3002, so
 // nothing needs configuring: start this, then start either app.
@@ -25,6 +26,9 @@ const makeSeed = require("./seed");
 const DATA_FILE = path.join(__dirname, "data.json");
 const argv = process.argv.slice(2);
 const PORT = Number(argv[argv.indexOf("--port") + 1]) || 3002;
+// Loopback by default: this fixture has no auth, and the apps it backs have none
+// either. Pass --host 0.0.0.0 deliberately if you need it off-box.
+const HOST = argv.includes("--host") ? argv[argv.indexOf("--host") + 1] : "127.0.0.1";
 const RESET = argv.includes("--reset");
 
 // ── Store ────────────────────────────────────────────────────────────────────
@@ -509,8 +513,8 @@ function normalizeAssignment(body) {
 // ── Boot ─────────────────────────────────────────────────────────────────────
 
 load();
-server.listen(PORT, () => {
-  console.log(`[mock-backend] listening on http://localhost:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`[mock-backend] listening on http://${HOST}:${PORT}`);
   console.log(`[mock-backend] data file: ${DATA_FILE}`);
   const blank = db.assignments.filter((a) =>
     (a.position || []).some((p) => !["WHO", "WHAT", "WHERE", "WHEN", "HOW", "WHY"].includes(p.mapping))

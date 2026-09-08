@@ -23,6 +23,14 @@ gracefully if `gc-student` is not checked out alongside `gc-admin`.
 
 No `npm install` needed for this — it uses only Node's standard library. Requires Node 14+.
 
+It binds to **`127.0.0.1` only**. This fixture has no authentication and neither do the apps
+it backs, so it should not be reachable off-box. Pass `--host 0.0.0.0` if you deliberately
+need that (e.g. serving a VM's browser from elsewhere), and understand what you are opening.
+
+If you develop on a remote/headless box, forward the port to your machine over SSH instead —
+`ssh -L 3002:127.0.0.1:3002 …`. Use `127.0.0.1` rather than `localhost` as the forward
+destination: `localhost` may resolve to `::1` on the remote side, where nothing is listening.
+
 Both apps already ship `REACT_APP_BASE_API_DEV = "http://localhost:3002"` in their committed
 `.env`, so **nothing needs configuring**. Start this, then start either app:
 
