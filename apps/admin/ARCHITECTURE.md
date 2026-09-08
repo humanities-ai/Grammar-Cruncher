@@ -24,7 +24,7 @@ npm install
 npm start                        # http://localhost:3000/admin
 
 # The backend. Without it every list in the app is empty:
-cd ../../mock-backend && node server.js          # :3002
+npm run mock-backend             # :3002 — lives in this repo, see mock-backend/README.md
 
 # Optional — the component styleguide:
 npx react-styleguidist server    # docs from src/components/*/*.md
@@ -43,10 +43,11 @@ subpath in production, and `routes/index.js` hard-codes `/admin` prefixes to mat
 `http://localhost:3000/` shows the NotFound page — go to `/admin`.
 
 The app needs the **Grammar Cruncher backend API** (external, not in this repo) for all of
-its data. Without it, every list is empty. For local work, `TDP/mock-backend` is a
-zero-dependency stand-in that serves the whole API surface on `:3002` — the port
+its data. Without it, every list is empty. For local work, **`mock-backend/` in this repo** is
+a zero-dependency stand-in that serves the whole API surface on `:3002` — the port
 `REACT_APP_BASE_API_DEV` already points at — and persists writes, so content authored here
-shows up in the student app. See its README for the route table.
+shows up in the student app. It serves `gc-student` too. Start it with `npm run mock-backend`
+(`npm run mock-backend:reset` to reseed); see `mock-backend/README.md` for the route table.
 
 ### Environment variables (`.env`, committed)
 

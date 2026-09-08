@@ -22,3 +22,6 @@ prod.env
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# mock backend runtime state (regenerated from mock-backend/seed.js)
+/mock-backend/data.json

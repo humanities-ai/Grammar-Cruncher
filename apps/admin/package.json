@@ -25,6 +25,9 @@
   },
   "scripts": {
     "start": "NODE_OPTIONS=--openssl-legacy-provider react-scripts start",
+    "mock-backend": "node mock-backend/server.js",
+    "mock-backend:reset": "node mock-backend/server.js --reset",
+    "mock-backend:verify": "node mock-backend/verify.js",
     "build": "NODE_OPTIONS=--openssl-legacy-provider react-scripts build",
     "test": "NODE_OPTIONS=--openssl-legacy-provider react-scripts test",
     "eject": "react-scripts eject",
