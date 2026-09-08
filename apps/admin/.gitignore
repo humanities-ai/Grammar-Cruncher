@@ -25,3 +25,6 @@ yarn-error.log*
 
 # mock backend runtime state (regenerated from mock-backend/seed.js)
 /mock-backend/data.json
+
+# dev.sh runtime state (pids + logs)
+/.dev

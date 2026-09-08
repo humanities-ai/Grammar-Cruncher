@@ -1,68 +1,170 @@
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+# gc-admin — Grammar Cruncher, instructor app
 
-## Available Scripts
+The instructor-facing half of **Grammar Cruncher**, a University of Florida German-language
+learning tool. Instructors build a grammatical dictionary of German words, group those words
+into vocabulary lists, and publish assignments that students complete in
+[`gc-student`](https://github.com/humanities-ai/gc-student).
 
-In the project directory, you can run:
+This app is the **only writer** in the system — everything a student sees was authored here.
 
-### `npm start`
+> **Deep documentation lives in [`ARCHITECTURE.md`](ARCHITECTURE.md).** Read it before any
+> non-trivial change. This file is the runbook: how to get it running and what will bite you
+> in the first hour.
 
-Runs the app in the development mode.<br>
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+---
 
-The page will reload if you make edits.<br>
-You will also see any lint errors in the console.
+## Quick start
 
-### `npm test`
+You need **Node 20** and, for the Rule Engine, **Python 3.12**. Then:
 
-Launches the test runner in the interactive watch mode.<br>
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```bash
+git clone git@github.com:humanities-ai/gc-admin.git
+git clone git@github.com:humanities-ai/gc-student.git   # sibling directory
+cd gc-admin && npm install
+cd ../gc-student && npm install
+```
 
-### `npm run build`
+Bring the whole stack up with one command, from `gc-admin`:
 
-Builds the app for production to the `build` folder.<br>
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```bash
+./scripts/dev.sh start
+```
 
-The build is minified and the filenames include the hashes.<br>
-Your app is ready to be deployed!
+| Service | URL | Lives in |
+|---|---|---|
+| Instructor app | **http://localhost:3000/admin** | this repo |
+| Student app | http://localhost:3001 | `gc-student` |
+| Mock backend | http://localhost:3002 | this repo, `mock-backend/` |
+| Rule Engine | http://localhost:8000 | `gc-student/rule-engine` |
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+`scripts/dev.sh` also takes `stop`, `restart`, `status`, and `logs <service> [-f]`, and accepts
+individual service names (`mock`, `rules`, `admin`, `student`). It binds everything to
+`127.0.0.1` and starts services in dependency order.
 
-### `npm run eject`
+`gc-student` is a separate repo. If it is not checked out beside `gc-admin`, `dev.sh` skips the
+two services that live there and brings up the rest.
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+### Or start things individually
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+```bash
+npm run mock-backend      # :3002 — start this FIRST, or every list is empty
+npm start                 # :3000/admin
+```
 
-Instead, it will copy all the configuration files and the transitive dependencies (Webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+---
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+## The three things that catch everyone
 
-## Learn More
+**1. The app is served under `/admin`, not `/`.** `http://localhost:3000/` renders the
+NotFound page. The prefix is set in *both* `package.json`'s `homepage` field and the
+hard-coded paths in `src/routes/index.js`; changing one without the other breaks either asset
+paths or routing.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+**2. Without a backend, every list in the app is empty.** The real Grammar Cruncher API is
+external and not in this repo. For local work, `mock-backend/` is a zero-dependency stand-in
+that serves the whole API surface on `:3002` — the port both apps' committed `.env` already
+points at. It persists writes, so content you author here shows up in the student app. See
+[`mock-backend/README.md`](mock-backend/README.md) for the route table.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+**3. Never run `npm audit fix --force`.** `npm audit` reports ~199 vulnerabilities, but they
+are almost entirely in the `react-scripts@3` build toolchain — they run at build time and
+**none ship in the bundle**. `--force` "fixes" them by rewriting dependencies to versions with
+no advisories, which in practice means resolving `react-scripts` to an empty `0.0.0`
+placeholder and breaking the build outright. If it happens, recover with:
 
-### Code Splitting
+```bash
+git checkout <last-good-commit> -- package.json package-lock.json && npm ci
+```
 
-This section has moved here: https://facebook.github.io/create-react-app/docs/code-splitting
+The only real remedy for those advisories is migrating to `react-scripts@5`, which is a
+project in itself.
 
-### Analyzing the Bundle Size
+---
 
-This section has moved here: https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size
+## Rule Engine (optional)
 
-### Making a Progressive Web App
+Powers dictionary autofill and bulk import. The app degrades to manual entry when it is down.
+It lives in the student repo:
 
-This section has moved here: https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app
+```bash
+cd ../gc-student/rule-engine
+python -m venv venv                        # needs a Python that has pip — see note below
+./venv/bin/pip install -r requirements.txt # pulls the de_core_news_md spaCy model
+./venv/bin/uvicorn main:app --port 8000
+```
 
-### Advanced Configuration
+`/translate` and `/examples` additionally need `DEEPL_API_KEY` and `ANTHROPIC_API_KEY` in
+`rule-engine/.env`; without them those two endpoints return empty results and the rest still
+works.
 
-This section has moved here: https://facebook.github.io/create-react-app/docs/advanced-configuration
+> On Ubuntu 24.04 the system `python3` ships without `ensurepip` and has no `pip`, so
+> `python3 -m venv` produces a venv you cannot install into. Use a version-managed Python
+> (`mise use python@3.12`, `pyenv`, conda) — those carry their own pip.
 
-### Deployment
+---
 
-This section has moved here: https://facebook.github.io/create-react-app/docs/deployment
+## Building
 
-### `npm run build` fails to minify
+```bash
+npm run build     # production bundle into build/
+```
 
-This section has moved here: https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify
+`NODE_OPTIONS=--openssl-legacy-provider` is baked into every npm script and must stay — webpack 4
+under CRA 3 will not start on modern Node without it. `node-sass` in `package.json` is a
+package alias for `sass`, not the real node-sass.
+
+On a small machine (≤2GB RAM), give the build an explicit heap ceiling and never run two builds
+at once. The npm script hard-sets `NODE_OPTIONS`, so bypass it:
+
+```bash
+NODE_OPTIONS="--openssl-legacy-provider --max-old-space-size=1400" \
+  ./node_modules/.bin/react-scripts build
+```
+
+`bitbucket-pipelines.yml` builds nothing itself — it triggers a pipeline in the companion
+`gc-admin-built-files` repo, which performs the real build and publishes to
+`https://grammarcruncher.languages.ufl.edu/admin/`.
+
+---
+
+## Developing on a remote or headless box
+
+Forward the ports to your machine rather than binding the dev servers to `0.0.0.0`:
+
+```bash
+ssh -N -L 3000:127.0.0.1:3000 -L 3001:127.0.0.1:3001 \
+       -L 3002:127.0.0.1:3002 -L 8000:127.0.0.1:8000 user@host
+```
+
+Then browse `http://localhost:3000/admin` as usual.
+
+**Use `127.0.0.1`, not `localhost`, as the forward destination.** It resolves on the remote
+side, where `localhost` often prefers `::1` while the dev servers listen on IPv4 — you get
+`channel N: open failed: connect failed` and a blank page.
+
+Binding to `0.0.0.0` instead does not work anyway: `REACT_APP_BASE_API_DEV` and
+`REACT_APP_RULE_ENGINE_URL` are compiled into the bundle as `localhost` URLs and resolve in the
+*viewer's* browser, and the Rule Engine's CORS allowlist is only `localhost:3000`/`:3001`. It
+is also unsafe — **this app has no authentication of any kind.**
+
+---
+
+## Other commands
+
+```bash
+npm run mock-backend:reset     # discard local mock data, reseed
+npm run mock-backend:verify    # contract check: hits every endpoint both apps use
+npx react-styleguidist server  # live component docs — fastest way to learn DataTable/SearchFilter
+```
+
+`npm test` starts the CRA/Jest watcher, but **there are no test files in this repository** — no
+`*.test.js`, no `setupTests.js`. Any test work starts from zero.
+
+---
+
+## More
+
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — Redux state atlas, the data layer, screen-by-screen, gotchas
+- [`ABOUT-THE-INSTRUCTOR-APP.md`](ABOUT-THE-INSTRUCTOR-APP.md) — non-technical overview
+- [`mock-backend/README.md`](mock-backend/README.md) — mock API route table
+- Bootstrapped with [Create React App](https://github.com/facebook/create-react-app)
