@@ -640,8 +640,9 @@ source lines — but it also removes the only keyboard-accessible dragging imple
    whole previous `getAllAssignments` implementation, and `Assignment/index.js` keeps the
    old stepper. Read before deleting.
 10. **`mockData.js` is unused despite its header comment** claiming `getActions.js` injects
-    it in development. No import exists. Its shapes were transcribed into `TDP/mock-backend`,
-    which serves them over HTTP on `:3002` — that is the supported way to run offline.
+    it in development. No import exists. Its shapes were transcribed into the mock backend at
+    `gc-admin/mock-backend/`, which serves them over HTTP on `:3002` — that is the supported
+    way to run offline. Start it with `cd ../gc-admin && npm run mock-backend`.
 11. **Right-click is suppressed outside development** (`MainContainer.componentDidMount`
     adds a `contextmenu` preventDefault when `NODE_ENV !== "development"`).
 12. **`react-bootstrap`, `muuri`, `body-scroll-lock`, `web-animations-js`,
@@ -694,7 +695,12 @@ build no longer splits a vendor chunk, emitting a single `main.*.js`; and the de
 surfaces unhandled promise rejections, which is what exposed the missing `.catch()` handlers
 on the backend thunks in `actions/HTTP-requests/getActions.js`.
 
-For local development the backend is `TDP/mock-backend` on `:3002` (see its README) and the
-Rule Engine runs from a gitignored venv at `rule-engine/venv` — Debian's `python3` is PEP 668
-managed and ships without `ensurepip`, so the venv is built from Anaconda's Python. Details
-in the root `CLAUDE.md`.
+For local development the backend is the mock backend that ships inside the **gc-admin**
+repo — `cd ../gc-admin && npm run mock-backend` serves the whole API surface on `:3002` (see
+`gc-admin/mock-backend/README.md` for the route table). Both apps' committed `.env` already
+point `REACT_APP_BASE_API_DEV` at that port, so no configuration is needed.
+
+The Rule Engine runs from a gitignored venv at `rule-engine/venv`. Ubuntu's system `python3`
+ships without `ensurepip` and has no `pip`, so the venv is built from a `mise`-managed
+precompiled Python (which carries its own pip) rather than the system interpreter. Details in
+the root `CLAUDE.md`.
