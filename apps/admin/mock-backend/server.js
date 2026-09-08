@@ -6,6 +6,7 @@
 //   node mock-backend/server.js --reset    discard data.json and reseed
 //   node mock-backend/server.js --port N   listen elsewhere
 //   node mock-backend/server.js --host H   bind elsewhere (default 127.0.0.1)
+//   node mock-backend/server.js --data F   use another data file (tests use this)
 //
 // Both apps already point REACT_APP_BASE_API_DEV at http://localhost:3002, so
 // nothing needs configuring: start this, then start either app.
@@ -23,12 +24,16 @@ const fs = require("fs");
 const path = require("path");
 const makeSeed = require("./seed");
 
-const DATA_FILE = path.join(__dirname, "data.json");
 const argv = process.argv.slice(2);
-const PORT = Number(argv[argv.indexOf("--port") + 1]) || 3002;
+const flag = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
+
+// --data keeps tests off the developer's working dataset. Without it a test run
+// would overwrite whatever you had authored locally.
+const DATA_FILE = path.resolve(flag("--data") || path.join(__dirname, "data.json"));
+const PORT = Number(flag("--port")) || 3002;
 // Loopback by default: this fixture has no auth, and the apps it backs have none
 // either. Pass --host 0.0.0.0 deliberately if you need it off-box.
-const HOST = argv.includes("--host") ? argv[argv.indexOf("--host") + 1] : "127.0.0.1";
+const HOST = flag("--host") || "127.0.0.1";
 const RESET = argv.includes("--reset");
 
 // ── Store ────────────────────────────────────────────────────────────────────

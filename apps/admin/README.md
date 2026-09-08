@@ -149,6 +149,55 @@ is also unsafe — **this app has no authentication of any kind.**
 
 ---
 
+## Tests and CI
+
+```bash
+scripts/ci.sh              # everything CI runs, locally
+scripts/ci.sh --quick      # same, minus the production builds
+```
+
+Or a stage at a time:
+
+```bash
+npm run lint               # eslint; fails on errors, warnings pass through
+npm run test:ci            # Jest, single pass
+npm test                   # Jest watch mode, for development
+npm run test:mock          # mock backend contract tests (node:test, no deps)
+npm run mock-backend:verify # 13-endpoint check against a running server
+```
+
+`scripts/ci.sh` also runs gc-student's lint and tests when that repo is checked
+out beside this one, and reports them as skipped when it is not. If a mock
+backend is already listening on `:3002` it reuses it rather than colliding with
+your dev stack; otherwise it starts a throwaway one against a scratch data file,
+so a test run never touches the data you have authored locally.
+
+### What is covered
+
+| Suite | Covers |
+|---|---|
+| `src/utils/httpUtils.test.js` | `apiParser` dev/prod branches and the `devParam: "&"` trap |
+| `src/reducers/forms/assignmentsReducer.test.js` | the six 5W1H defaults, and that a seventh position is created with a blank `mapping` |
+| `src/reducers/forms/dictionaryReducer.test.js` | the options/selection idiom — every `xOptions`/`xSelection` is an array |
+| `mock-backend/test/server.test.js` | API shape contracts, vocab-list `posid`/`id`, the ECS mapping contract |
+
+Several of these are regression tests for bugs that actually shipped: a vocab
+entry's `posid` being the dictionary entry's `id`, and `word/spelling` always
+returning all six POS buckets (empty arrays are truthy, which once made bulk add
+report every unknown word as "already in list").
+
+Component tests are not set up. Both apps are on React 16.8, so
+`@testing-library/react` would need to be v11/v12 — v13+ requires React 18.
+
+### On GitHub Actions
+
+`.github/workflows/ci.yml` runs lint, unit tests, mock backend tests, the
+contract check and the build on pushes to the long-lived branches, on every pull
+request, and on demand from the Actions tab. It needs no secrets.
+
+The old `bitbucket-pipelines.yml` is untouched and still only triggers the
+`gc-admin-built-files` pipeline — deployment has not moved to Actions.
+
 ## Other commands
 
 ```bash
@@ -156,11 +205,6 @@ npm run mock-backend:reset     # discard local mock data, reseed
 npm run mock-backend:verify    # contract check: hits every endpoint both apps use
 npx react-styleguidist server  # live component docs — fastest way to learn DataTable/SearchFilter
 ```
-
-`npm test` starts the CRA/Jest watcher, but **there are no test files in this repository** — no
-`*.test.js`, no `setupTests.js`. Any test work starts from zero.
-
----
 
 ## More
 

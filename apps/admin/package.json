@@ -30,6 +30,9 @@
     "mock-backend:verify": "node mock-backend/verify.js",
     "build": "NODE_OPTIONS=--openssl-legacy-provider react-scripts build",
     "test": "NODE_OPTIONS=--openssl-legacy-provider react-scripts test",
+    "lint": "eslint src --ext .js,.jsx",
+    "test:ci": "CI=true NODE_OPTIONS=--openssl-legacy-provider react-scripts test --maxWorkers=2",
+    "test:mock": "node --test mock-backend/test/",
     "eject": "react-scripts eject",
     "deploy": "./test.sh"
   },
