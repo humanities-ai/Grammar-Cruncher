@@ -8,28 +8,36 @@
 //   Sections    "1" = T600, "2" = T601, "3" = T700
 //   Assignments "101"-"103" -> GER2340/T600, "201" -> GER5006/T700
 //
-// Every word carries BOTH ids, and they are not interchangeable:
-//   id     - the CRUD key. PUT/DELETE word/{pos}/{id}.
-//   posid  - the reference key vocab lists store. updateVocabList sends {posid}.
-// Conflating them breaks vocab lists without any visible error, so keep both.
+// On word ids: a vocab-list entry's `posid` IS the dictionary entry's `id`.
+// gc-admin proves this both ways -- WordView.jsx compares `item.posid !== word.id`
+// when deciding whether a word is already in the list, and VocabList.jsx's bulk
+// add stores `{ posid: entry.id }`. Nothing in either app ever reads a *word's*
+// own `posid`, so words carry `posid === id` and vocab lists reference that.
+//
+// Giving words a separate posid namespace ("n1" alongside id "1") looks tidier
+// and silently breaks everything: saves drop every word, and duplicate detection
+// never matches. The short keys below are seed-authoring conveniences only --
+// ref() resolves them to real ids before anything is emitted.
 
 const NOW = Date.now();
 const DAY = 24 * 60 * 60 * 1000;
 
-const noun = (id, posid, spelling, definition, gender, weak = 0) => ({
-  id, posid, spelling, pos: "noun", definition, gender, weak, form: [], link: [],
+// The second argument is a seed-local lookup key, not a field. It never reaches
+// the API: every emitted word gets posid === id (see the note above).
+const noun = (id, key, spelling, definition, gender, weak = 0) => ({
+  id, key, spelling, pos: "noun", definition, gender, weak, form: [], link: [],
 });
-const verb = (id, posid, spelling, definition, auxiliary = 0) => ({
-  id, posid, spelling, pos: "verb", definition, auxiliary, form: [], link: [],
+const verb = (id, key, spelling, definition, auxiliary = 0) => ({
+  id, key, spelling, pos: "verb", definition, auxiliary, form: [], link: [],
 });
-const modifier = (id, posid, spelling, definition, tmp = "Manner") => ({
-  id, posid, spelling, pos: "modifier", definition, tmp, link: [],
+const modifier = (id, key, spelling, definition, tmp = "Manner") => ({
+  id, key, spelling, pos: "modifier", definition, tmp, link: [],
 });
-const article = (id, posid, spelling, definition) => ({
-  id, posid, spelling, pos: "article", definition, link: [],
+const article = (id, key, spelling, definition) => ({
+  id, key, spelling, pos: "article", definition, link: [],
 });
 
-const words = [
+const authored = [
   noun("1",  "n1",  "Professorin", "professor (female)", "feminine"),
   noun("2",  "n2",  "Student",     "student (male)",     "masculine", 1),
   noun("3",  "n3",  "Kind",        "child",              "neuter"),
@@ -77,9 +85,14 @@ const words = [
   article("42", "art5", "eine", "a / an (feminine)"),
 ];
 
-const ref = (posid, pos) => {
-  const w = words.find((x) => x.posid === posid);
-  return { posid: w.posid, spelling: w.spelling, pos: pos || w.pos };
+// Drop the authoring key; the wire shape carries posid === id.
+const words = authored.map(({ key, ...w }) => ({ ...w, posid: w.id }));
+
+// Resolve a seed-authoring key to the id a vocab list actually stores.
+const ref = (key, pos) => {
+  const w = authored.find((x) => x.key === key);
+  if (!w) throw new Error(`seed: no word with key "${key}"`);
+  return { posid: w.id, spelling: w.spelling, pos: pos || w.pos };
 };
 
 module.exports = () => ({

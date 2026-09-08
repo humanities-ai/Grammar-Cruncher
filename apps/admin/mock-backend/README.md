@@ -49,6 +49,9 @@ Writes persist to `mock-backend/data.json` (gitignored), so a word you author in
 shows up in gc-student on the next request. Delete that file or run `mock-backend:reset` to
 get back to the seed.
 
+> If you have a `data.json` created before 2026-09-08, run `npm run mock-backend:reset`. Its
+> vocab lists use the old broken posid scheme and will not resolve.
+
 `seed.js` uses the same IDs as `gc-admin/src/mockData.js` and `gc-student/src/mockData.js`, so
 gc-admin's assignment **Preview** action opens the matching assignment in gc-student.
 
@@ -105,12 +108,21 @@ This is a local development fixture, not an auth boundary.
 
 These are the places where a naive mock silently breaks one of the apps.
 
-- **`id` and `posid` are different keys and are not interchangeable.** `id` is the CRUD key
-  (`word/{pos}/{id}`); `posid` is what vocab lists store and what `updateVocabList` sends.
-  Every word carries both.
-- **The student app keys basket buttons off `word.id`**, but vocab lists store `posid`. The
-  server maps `posid` → `id` when it joins vocab into `assignment-student/{id}`. Skip that and
-  every basket renders with an undefined React key.
+- **A vocab entry's `posid` is the dictionary entry's `id`.** They are the same value under
+  two names. `gc-admin` proves it both ways: `WordView.jsx` decides "already in this list" with
+  `item.posid !== word.id`, and `VocabList.jsx`'s bulk add stores `{ posid: entry.id }`.
+  Nothing in either app ever reads a *word's* own `posid`, so words here carry `posid === id`.
+
+  Giving words a separate posid namespace (`"n1"` beside id `"1"`) looks tidier and breaks
+  everything silently: `PUT vocablist/{id}` resolves nothing, so every save writes an empty
+  list, and duplicate detection never matches. This mock shipped that bug on 2026-09-08 —
+  vocab lists saved blank with no error anywhere.
+- **The student app keys basket buttons off `word.id`.** The server emits vocab entries as
+  `{ id, spelling, pos }` when joining into `assignment-student/{id}`, mapping the stored
+  `posid` onto `id`. Skip that and every basket renders with an undefined React key.
+- **All six POS buckets are always present in `word/spelling`, empty ones included** — that is
+  the real API's shape too. An empty array is truthy, so `if (data.noun || …)` is always true;
+  test `.length`. This exact bug made bulk add report every unknown word as "already in list".
 - **`assignment-student/{id}` returns an array; `assignment-admin/{id}` returns an object.**
   The student app does `res.data[0]`; the admin app reads `data` directly.
 - **`POST vocab` must return `{ id }` as a string.** `addVocabList` re-fetches the collection

@@ -217,7 +217,11 @@ class VocabList extends Component {
           }
         }
 
-        const hasAny = data.noun || data.verb || data.modifier || data.article || data.preposition || data.pronoun;
+        // The API always returns all six buckets, empty ones included, and an
+        // empty array is truthy -- so testing the keys reported every unknown
+        // word as "already in list". Test for actual entries.
+        const hasAny = ["noun", "verb", "modifier", "article", "preposition", "pronoun"]
+          .some(pos => data[pos] && data[pos].length > 0);
         if (!hasAny) {
           results.push({ spelling, status: "not-found" });
         } else if (added.length > 0) {

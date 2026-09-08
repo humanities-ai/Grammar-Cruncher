@@ -146,10 +146,6 @@ const publishedOnly = (list) => list.filter((a) => Number(a.published) === 1);
 
 // ── Words ────────────────────────────────────────────────────────────────────
 
-const POS_PREFIX = {
-  noun: "n", verb: "v", modifier: "mod",
-  article: "art", preposition: "prep", pronoun: "pro",
-};
 const POS_BUCKETS = ["noun", "verb", "modifier", "article", "preposition", "pronoun"];
 
 // GET word/spelling?spelling=X returns POS-keyed buckets, and one spelling can
@@ -263,14 +259,11 @@ async function route(method, resource, p2, p3, q, body, res) {
       }
       if (method === "POST") {
         const pos = String(p2 || "").toLowerCase();
-        if (!POS_PREFIX[pos]) throw notFound(`unknown part of speech "${p2}"`);
-        const word = {
-          ...body,
-          id: nextId("word"),
-          posid: nextId("posid", POS_PREFIX[pos]),
-          pos,
-          link: body.link || [],
-        };
+        if (!POS_BUCKETS.includes(pos)) throw notFound(`unknown part of speech "${p2}"`);
+        // posid mirrors id: a vocab list stores the dictionary entry's id under
+        // that name, and gc-admin compares `item.posid !== word.id` directly.
+        const id = nextId("word");
+        const word = { ...body, id, posid: id, pos, link: body.link || [] };
         db.words.push(word);
         save();
         return word;
@@ -296,7 +289,9 @@ async function route(method, resource, p2, p3, q, body, res) {
         // Keep vocab lists honest rather than leaving dangling references.
         db.vocab.forEach((v) => {
           ["nounlist", "verblist", "modifierlist"].forEach((k) => {
-            v[k] = (v[k] || []).filter((w) => w.posid !== gone.posid);
+            v[k] = (v[k] || []).filter(
+              (w) => w.posid !== gone.id && w.posid !== gone.posid
+            );
           });
         });
         save();
@@ -411,12 +406,20 @@ async function route(method, resource, p2, p3, q, body, res) {
       if (!list) throw notFound(`no vocab list ${p2}`);
       // The client sends only {posid} (plus {pos} for modifiers); re-attach the
       // spelling from the dictionary so the student app has something to render.
+      // What arrives as `posid` is the dictionary entry's id (see seed.js). Match
+      // on id first, and tolerate a literal posid so older data.json files and
+      // hand-written requests still resolve instead of silently vanishing.
       const hydrate = (items, fallbackPos) =>
         (items || [])
           .map((it) => {
-            const w = db.words.find((x) => x.posid === it.posid);
-            if (!w) return null;
-            return { posid: w.posid, spelling: w.spelling, pos: it.pos || w.pos || fallbackPos };
+            const key = String(it.posid);
+            const w = db.words.find((x) => x.id === key) ||
+                      db.words.find((x) => x.posid === key);
+            if (!w) {
+              console.warn(`[mock-backend] vocablist: no dictionary word for posid ${key} — dropping`);
+              return null;
+            }
+            return { posid: w.id, spelling: w.spelling, pos: it.pos || w.pos || fallbackPos };
           })
           .filter(Boolean);
       list.nounlist = hydrate(body.nounlist, "noun");
