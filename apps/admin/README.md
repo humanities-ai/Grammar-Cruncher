@@ -11,6 +11,10 @@ This app is the **only writer** in the system — everything a student sees was 
 > non-trivial change. This file is the runbook: how to get it running and what will bite you
 > in the first hour.
 
+> **Just want to see it running — for a demo, without a dev setup?** Use the Docker bundle in
+> [`demo/`](demo/README.md): both apps, mock data and the Rule Engine behind one port, with
+> only Docker required.
+
 ---
 
 ## Quick start

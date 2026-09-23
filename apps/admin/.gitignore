@@ -28,3 +28,6 @@ yarn-error.log*
 
 # dev.sh runtime state (pids + logs)
 /.dev
+
+# demo bundle API keys
+/demo/keys.env
