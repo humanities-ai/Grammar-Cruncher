@@ -6,7 +6,11 @@
 //
 //   Courses     "1" = GER2340, "2" = GER5006
 //   Sections    "1" = T600, "2" = T601, "3" = T700
-//   Assignments "101"-"103" -> GER2340/T600, "201" -> GER5006/T700
+//   Assignments "101"-"104" -> GER2340/T600, "201" -> GER5006/T700
+//
+// "104" is the demo assignment: a TeKaMoLo word-order exercise whose six
+// positions cover all six 5W1H faces, so its Export shows the whole ECS mapping.
+// Words "43"+ exist to serve it.
 //
 // On word ids: a vocab-list entry's `posid` IS the dictionary entry's `id`.
 // gc-admin proves this both ways -- WordView.jsx compares `item.posid !== word.id`
@@ -83,6 +87,40 @@ const authored = [
   article("40", "art3", "das",  "the (neuter nominative)"),
   article("41", "art4", "ein",  "a / an (masculine / neuter)"),
   article("42", "art5", "eine", "a / an (feminine)"),
+
+  // ── Demo assignment 104 (TeKaMoLo) ──
+  noun("43", "n14", "Studentin",     "student (female)",  "feminine"),
+  noun("44", "n15", "Professor",     "professor (male)",  "masculine"),
+  noun("45", "n16", "Mitbewohnerin", "roommate (female)", "feminine"),
+  noun("46", "n17", "Freund",        "friend (male)",     "masculine"),
+  noun("47", "n18", "Oma",           "grandma",           "feminine"),
+
+  verb("48", "v13", "fahren",      "to go (by vehicle) / drive / ride"),
+  verb("49", "v14", "laufen",      "to run / walk"),
+  verb("50", "v15", "arbeiten",    "to work"),
+  verb("51", "v16", "frühstücken", "to have breakfast"),
+  verb("52", "v17", "schwimmen",   "to swim"),
+  verb("53", "v18", "kochen",      "to cook"),
+
+  modifier("54", "mod13", "morgen",           "tomorrow",               "Time"),
+  modifier("55", "mod14", "am Wochenende",    "on the weekend",         "Time"),
+  modifier("56", "mod15", "nach dem Seminar", "after the seminar",      "Time"),
+  modifier("57", "mod16", "um acht Uhr",      "at eight o'clock",       "Time"),
+  // Causal phrases. gc-admin's modifier types are only Time / Manner / Space,
+  // so these use Manner to stay editable there (mod9/mod10 above use "Reason").
+  // Open issue: ARCHITECTURE.md §11, gotcha 13. Move these once Reason exists.
+  modifier("58", "mod17", "wegen des Regens",  "because of the rain",   "Manner"),
+  modifier("59", "mod18", "wegen der Prüfung", "because of the exam",   "Manner"),
+  modifier("60", "mod19", "aus Spaß",          "for fun",               "Manner"),
+  modifier("61", "mod20", "trotz der Kälte",   "despite the cold",      "Manner"),
+  modifier("62", "mod21", "mit dem Bus",       "by bus",                "Manner"),
+  modifier("63", "mod22", "zu Fuß",            "on foot",               "Manner"),
+  modifier("64", "mod23", "mit dem Fahrrad",   "by bike",               "Manner"),
+  modifier("65", "mod24", "allein",            "alone",                 "Manner"),
+  modifier("66", "mod25", "zur Uni",           "to the university",     "Space"),
+  modifier("67", "mod26", "in die Mensa",      "to the cafeteria",      "Space"),
+  modifier("68", "mod27", "im Park",           "in the park",           "Space"),
+  modifier("69", "mod28", "in die Stadt",      "into town",             "Space"),
 ];
 
 // Drop the authoring key; the wire shape carries posid === id.
@@ -105,6 +143,7 @@ module.exports = () => ({
     { id: "m1", name: "Module 1: Nouns", courseid: "1" },
     { id: "m2", name: "Module 2: Verbs", courseid: "1" },
     { id: "m3", name: "Module 3: Complex Sentence Structure", courseid: "2" },
+    { id: "m4", name: "Module 3: Word Order", courseid: "1" },
   ],
 
   sections: [
@@ -137,9 +176,48 @@ module.exports = () => ({
       // Articles route into modifierlist -- the student app has only three baskets.
       modifierlist: ["art1", "art2", "art3", "art4", "art5"].map((p) => ref(p, "article")),
     },
+    {
+      id: "vl3",
+      name: "Alltag & Uni: TeKaMoLo",
+      moduleids: ["m4"],
+      nounlist: ["n14", "n15", "n16", "n17", "n18", "n3", "n4", "n2"].map((p) => ref(p)),
+      verblist: ["v13", "v14", "v15", "v16", "v17", "v18", "v11", "v5", "v12"].map((p) => ref(p)),
+      // Grouped te-ka-mo-lo, the order students must produce.
+      modifierlist: [
+        "mod13", "mod14", "mod15", "mod16", "mod2", "mod1",
+        "mod17", "mod18", "mod19", "mod20",
+        "mod21", "mod22", "mod23", "mod24", "mod11",
+        "mod25", "mod26", "mod27", "mod28", "mod6", "mod8",
+      ].map((p) => ref(p)),
+    },
   ],
 
   assignments: [
+    {
+      // The demo assignment -- see the header. Assessment, so the student app
+      // shows Export (the ECS file) rather than copy-to-clipboard.
+      id: "104",
+      name: "Mein Alltag: Wortstellung mit TeKaMoLo",
+      type: "vocab list",
+      grade: "assessment",
+      published: 1,
+      start: NOW - 1 * DAY,
+      due: NOW + 6 * DAY,
+      moduleid: "m4",
+      sectionid: "1",
+      vocabid: "vl3",
+      passage: null,
+      directions:
+        "Describe a day in your life. Build one German sentence with a subject, a conjugated verb, and one phrase each for when, why, how and where — in that order: TEmporal, KAusal, MOdal, LOkal (TeKaMoLo). Words appear in their base form, so conjugate the verb to match your subject and add an article to the noun; use Word Info to check your forms. Remember that the conjugated verb always comes second. Example: 'Die Studentin fährt morgen wegen der Prüfung mit dem Bus zur Uni.' Finished early? Add a clause, such as 'weil sie viel lernen muss.'",
+      position: [
+        { description: "Subjekt (Wer?)",           punctuation: "none",   mapping: "WHO" },
+        { description: "Verb, konjugiert (Was?)",  punctuation: "none",   mapping: "WHAT" },
+        { description: "Temporal (Wann?)",         punctuation: "none",   mapping: "WHEN" },
+        { description: "Kausal (Warum?)",          punctuation: "none",   mapping: "WHY" },
+        { description: "Modal (Wie?)",             punctuation: "none",   mapping: "HOW" },
+        { description: "Lokal (Wo? / Wohin?)",     punctuation: "period", mapping: "WHERE" },
+      ],
+    },
     {
       id: "201",
       name: "Komplexe Sätze: Subjekt, Verb, Objekt & Adverbiale",
@@ -224,5 +302,5 @@ module.exports = () => ({
     },
   ],
 
-  counters: { word: 43, posid: 100, course: 3, module: 4, section: 4, vocab: 3, assignment: 300 },
+  counters: { word: 70, posid: 100, course: 3, module: 5, section: 4, vocab: 4, assignment: 300 },
 });

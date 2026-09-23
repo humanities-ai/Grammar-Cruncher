@@ -266,7 +266,7 @@ The six parts of speech and the fields each one adds beyond the shared
 | **Noun** | gender, weak, and the eight declension slots (4 cases × singular/plural) |
 | **Verb** | auxiliary flag, present and simple-past forms for all six persons, perfect helper + participle |
 | **Preposition** | governed case (Dative / Accusative / Two Way / Genitive) |
-| **Modifier** | type — Time / Manner / Space (`tmp` in the payload) |
+| **Modifier** | type — Time / Manner / Space (`tmp` in the payload); no Reason type — see §11 |
 
 `forms/dictionary/` holds the authoring form for each; `components/PartOfSpeech/` holds the
 read-only display for each, reused by `ViewWord` and by the word-picker modal's `WordView`.
@@ -494,6 +494,15 @@ BEM-ish (`datatable__cell`, `form-container__btn--right`, `alert--warning`). The
 12. **Leftovers in the tree:** a `console.log(assignedTo)` in `AddVocabList.jsx`, a
     `submittied` typo on that file's mapped prop, and `npm run deploy` pointing at a `test.sh`
     that does not exist.
+13. **Modifiers have no Reason (causal) type — open, flagged 2026-09-23.** `typeOptions` in
+    `reducers/forms/dictionaryReducer.js` is Time / Manner / Space, yet assignments carry a
+    `WHY` mapping and TeKaMoLo teaching needs causal phrases (*wegen des Regens*, *aus Spaß*).
+    Instructors cannot classify such a word correctly. In the mock seed, `mod9`/`mod10` use
+    `"Reason"` (which the edit form cannot show — no radio is checked, and re-saving writes
+    whatever is picked), while the demo assignment's `mod17`–`mod20` use `Manner` to stay
+    editable. To fix: confirm the real backend accepts `Reason` for `tmp`, add it to
+    `typeOptions`, then move `mod17`–`mod20` in `mock-backend/seed.js` to it. The student app
+    does not read `tmp`, so it is unaffected.
 
 ---
 

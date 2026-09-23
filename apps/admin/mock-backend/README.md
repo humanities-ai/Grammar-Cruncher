@@ -59,10 +59,14 @@ gc-admin's assignment **Preview** action opens the matching assignment in gc-stu
 |---|---|
 | Courses | `1` GER2340, `2` GER5006 |
 | Sections | `1` T600, `2` T601 (GER2340), `3` T700 (GER5006) |
-| Modules | `m1` Nouns, `m2` Verbs (GER2340), `m3` Complex Sentence Structure (GER5006) |
-| Words | 42 — 13 nouns, 12 verbs, 12 modifiers, 5 articles |
-| Vocab lists | `vl1` Komplexe Sätze, `vl2` Nominative Case |
-| Assignments | `201` vocab/assessment, `101` vocab/practice, `102` passage, `103` free form **(unpublished)** |
+| Modules | `m1` Nouns, `m2` Verbs, `m4` Word Order (GER2340), `m3` Complex Sentence Structure (GER5006) |
+| Words | 69 — 18 nouns, 18 verbs, 28 modifiers, 5 articles |
+| Vocab lists | `vl1` Komplexe Sätze, `vl2` Nominative Case, `vl3` Alltag & Uni: TeKaMoLo |
+| Assignments | `104` vocab/assessment **(demo)**, `201` vocab/assessment, `101` vocab/practice, `102` passage, `103` free form **(unpublished)** |
+
+Assignment `104` is the one to **demo**: a first-year TeKaMoLo word-order exercise in
+GER2340/T600 whose six positions cover all six 5W1H faces, so its Export file shows the whole
+ECS mapping. Student URL: `/assignment?c=1&s=1&a=104`.
 
 Assignment `103` is unpublished **on purpose**: it appears in gc-admin but not in gc-student,
 which is how you exercise the publish toggle end to end.
