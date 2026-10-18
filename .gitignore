@@ -32,10 +32,10 @@ prod.env
 /apps/admin/mock-backend/data.json
 
 # dev.sh runtime state (pids + logs)
-/apps/admin/.dev
+/.dev
 
 # demo bundle API keys
-/apps/admin/demo/keys.env
+/demo/keys.env
 
 # rule engine
 /apps/student/rule-engine/__pycache__
