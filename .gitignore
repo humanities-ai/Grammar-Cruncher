@@ -1,0 +1,42 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+#
+# Merged from gc-admin's and gc-student's .gitignore files. Patterns those repos
+# anchored to their own root (/build, /coverage) are anchored to each app here.
+
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# testing
+/apps/*/coverage
+
+# production
+/apps/*/build
+
+# misc
+.DS_Store
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment files are never committed. Each app has a committed .env.example
+# to copy; see README.md. This also covers .env.local, .env.production.local, etc.
+.env
+.env.*
+!.env.example
+prod.env
+
+# mock backend runtime state (regenerated from mock-backend/seed.js)
+/apps/admin/mock-backend/data.json
+
+# dev.sh runtime state (pids + logs)
+/apps/admin/.dev
+
+# demo bundle API keys
+/apps/admin/demo/keys.env
+
+# rule engine
+/apps/student/rule-engine/__pycache__
+/apps/student/rule-engine/venv/
