@@ -2,8 +2,8 @@
 
 The instructor-facing half of **Grammar Cruncher**, a University of Florida German-language
 learning tool. Instructors build a grammatical dictionary of German words, group those words
-into vocabulary lists, and publish assignments that students complete in
-[`gc-student`](https://github.com/humanities-ai/gc-student).
+into vocabulary lists, and publish assignments that students complete in the student app,
+[`apps/student`](../student/README.md), which lives beside it in this monorepo.
 
 This app is the **only writer** in the system — everything a student sees was authored here.
 
@@ -12,7 +12,7 @@ This app is the **only writer** in the system — everything a student sees was 
 > in the first hour.
 
 > **Just want to see it running — for a demo, without a dev setup?** Use the Docker bundle in
-> [`demo/`](demo/README.md): both apps, mock data and the Rule Engine behind one port, with
+> [`demo/`](../../demo/README.md) at the repo root: both apps, mock data and the Rule Engine behind one port, with
 > only Docker required.
 
 ---
@@ -22,13 +22,13 @@ This app is the **only writer** in the system — everything a student sees was 
 You need **Node 20** and, for the Rule Engine, **Python 3.12**. Then:
 
 ```bash
-git clone git@github.com:humanities-ai/gc-admin.git
-git clone git@github.com:humanities-ai/gc-student.git   # sibling directory
-cd gc-admin && npm install
-cd ../gc-student && npm install
+git clone <gc-repo-url> gc && cd gc
+npm ci                                           # both apps, one root lockfile (npm workspaces)
+cp apps/admin/.env.example apps/admin/.env       # .env is not committed
+cp apps/student/.env.example apps/student/.env
 ```
 
-Bring the whole stack up with one command, from `gc-admin`:
+Bring the whole stack up with one command, from the repo root:
 
 ```bash
 ./scripts/dev.sh start
@@ -36,21 +36,21 @@ Bring the whole stack up with one command, from `gc-admin`:
 
 | Service | URL | Lives in |
 |---|---|---|
-| Instructor app | **http://localhost:3000/admin** | this repo |
-| Student app | http://localhost:3001 | `gc-student` |
-| Mock backend | http://localhost:3002 | this repo, `mock-backend/` |
-| Rule Engine | http://localhost:8000 | `gc-student/rule-engine` |
+| Instructor app | **http://localhost:3000/admin** | `apps/admin` (this app) |
+| Student app | http://localhost:3001 | `apps/student` |
+| Mock backend | http://localhost:3002 | `apps/admin/mock-backend/` |
+| Rule Engine | http://localhost:8000 | `apps/student/rule-engine` |
 
 `scripts/dev.sh` also takes `stop`, `restart`, `status`, and `logs <service> [-f]`, and accepts
 individual service names (`mock`, `rules`, `admin`, `student`). It binds everything to
 `127.0.0.1` and starts services in dependency order.
 
-`gc-student` is a separate repo. If it is not checked out beside `gc-admin`, `dev.sh` skips the
-two services that live there and brings up the rest.
+If an app has no `.env` yet, `dev.sh` copies its `.env.example` into place before starting it.
 
 ### Or start things individually
 
 ```bash
+cd apps/admin
 npm run mock-backend      # :3002 — start this FIRST, or every list is empty
 npm start                 # :3000/admin
 ```
@@ -66,7 +66,7 @@ paths or routing.
 
 **2. Without a backend, every list in the app is empty.** The real Grammar Cruncher API is
 external and not in this repo. For local work, `mock-backend/` is a zero-dependency stand-in
-that serves the whole API surface on `:3002` — the port both apps' committed `.env` already
+that serves the whole API surface on `:3002` — the port both apps' `.env.example` already
 points at. It persists writes, so content you author here shows up in the student app. See
 [`mock-backend/README.md`](mock-backend/README.md) for the route table.
 
@@ -77,7 +77,8 @@ no advisories, which in practice means resolving `react-scripts` to an empty `0.
 placeholder and breaking the build outright. If it happens, recover with:
 
 ```bash
-git checkout <last-good-commit> -- package.json package-lock.json && npm ci
+# from the repo root -- the lockfile is shared by both apps
+git checkout <last-good-commit> -- apps/admin/package.json package-lock.json && npm ci
 ```
 
 The only real remedy for those advisories is migrating to `react-scripts@5`, which is a
@@ -88,18 +89,18 @@ project in itself.
 ## Rule Engine (optional)
 
 Powers dictionary autofill and bulk import. The app degrades to manual entry when it is down.
-It lives in the student repo:
+It lives in `apps/student`:
 
 ```bash
-cd ../gc-student/rule-engine
+cd apps/student/rule-engine                # from the repo root
 python -m venv venv                        # needs a Python that has pip — see note below
 ./venv/bin/pip install -r requirements.txt # pulls the de_core_news_md spaCy model
 ./venv/bin/uvicorn main:app --port 8000
 ```
 
 `/translate` and `/examples` additionally need `DEEPL_API_KEY` and `ANTHROPIC_API_KEY` in
-`rule-engine/.env`; without them those two endpoints return empty results and the rest still
-works.
+`rule-engine/.env` (copy `rule-engine/.env.example`); without them those two endpoints return
+empty results and the rest still works.
 
 > On Ubuntu 24.04 the system `python3` ships without `ensurepip` and has no `pip`, so
 > `python3 -m venv` produces a venv you cannot install into. Use a version-managed Python
@@ -110,7 +111,7 @@ works.
 ## Building
 
 ```bash
-npm run build     # production bundle into build/
+npm run build     # production bundle into build/ (or `npm run build -w gc-admin` from the root)
 ```
 
 `NODE_OPTIONS=--openssl-legacy-provider` is baked into every npm script and must stay — webpack 4
@@ -125,9 +126,9 @@ NODE_OPTIONS="--openssl-legacy-provider --max-old-space-size=1400" \
   ./node_modules/.bin/react-scripts build
 ```
 
-`bitbucket-pipelines.yml` builds nothing itself — it triggers a pipeline in the companion
-`gc-admin-built-files` repo, which performs the real build and publishes to
-`https://grammarcruncher.languages.ufl.edu/admin/`.
+The root `bitbucket-pipelines.yml` builds nothing itself — it triggers a pipeline in the
+companion `gc-admin-built-files` repo, which performs the real build and publishes to
+`https://grammarcruncher.languages.ufl.edu/admin/`. See the root README's "Deployment".
 
 ---
 
@@ -156,7 +157,7 @@ is also unsafe — **this app has no authentication of any kind.**
 ## Tests and CI
 
 ```bash
-scripts/ci.sh              # everything CI runs, locally
+scripts/ci.sh              # from the repo root: everything CI runs, for both apps
 scripts/ci.sh --quick      # same, minus the production builds
 ```
 
@@ -170,8 +171,7 @@ npm run test:mock          # mock backend contract tests (node:test, no deps)
 npm run mock-backend:verify # 13-endpoint check against a running server
 ```
 
-`scripts/ci.sh` also runs gc-student's lint and tests when that repo is checked
-out beside this one, and reports them as skipped when it is not. If a mock
+`scripts/ci.sh` runs the student app's lint and tests too. If a mock
 backend is already listening on `:3002` it reuses it rather than colliding with
 your dev stack; otherwise it starts a throwaway one against a scratch data file,
 so a test run never touches the data you have authored locally.
@@ -195,12 +195,14 @@ Component tests are not set up. Both apps are on React 16.8, so
 
 ### On GitHub Actions
 
-`.github/workflows/ci.yml` runs lint, unit tests, mock backend tests, the
-contract check and the build on pushes to the long-lived branches, on every pull
-request, and on demand from the Actions tab. It needs no secrets.
+`.github/workflows/admin.yml` (at the repo root) runs lint, unit tests, mock
+backend tests and the build on pushes to the long-lived branches, on pull
+requests and on demand — but only when `apps/admin/`, `packages/` or the root
+workspace manifests change. `contract.yml` runs the contract check against both
+apps whenever either one changes. Neither needs secrets.
 
-The old `bitbucket-pipelines.yml` is untouched and still only triggers the
-`gc-admin-built-files` pipeline — deployment has not moved to Actions.
+`bitbucket-pipelines.yml` still only triggers the `*-built-files` pipelines —
+deployment has not moved to Actions.
 
 ## Other commands
 

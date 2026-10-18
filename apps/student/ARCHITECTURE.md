@@ -20,7 +20,8 @@ disabled button — see §7.
 ## 1. Running it
 
 ```bash
-npm install
+npm ci             # at the repo root (npm workspaces), then from apps/student:
+cp .env.example .env   # .env is not committed
 npm start          # http://localhost:3001 (PORT is hard-coded in the start script)
 
 # In a second terminal — required for word info, translation and examples:
@@ -36,7 +37,7 @@ same compatibility reason.
 The app also needs the **Grammar Cruncher backend API** (external, not in this repo) for
 courses and assignments. Without it the course dropdown is empty and no assignment loads.
 
-### Environment variables (`.env`, committed)
+### Environment variables (`.env`, copied from the committed `.env.example`)
 
 | Variable | Purpose |
 |---|---|
@@ -46,9 +47,10 @@ courses and assignments. Without it the course dropdown is empty and no assignme
 | `REACT_APP_DEV_HARDSET` | `"true"` forces the dev API even in a production build |
 | `REACT_APP_RULE_ENGINE_URL` | Rule Engine base URL (default `http://localhost:8000`) |
 
-`rule-engine/.env` separately holds `DEEPL_API_KEY` and `ANTHROPIC_API_KEY`. That file is
-listed in `.gitignore` but was committed before the ignore rule landed, so **live keys are
-in git history and should be rotated**.
+`rule-engine/.env` separately holds `DEEPL_API_KEY` and `ANTHROPIC_API_KEY` (template:
+`rule-engine/.env.example`). It was committed to the old gc-student repo before its ignore
+rule landed, so **those keys are in that repo's history and should be rotated**. The
+monorepo's imported history has every `.env` file removed.
 
 ---
 
@@ -641,8 +643,8 @@ source lines — but it also removes the only keyboard-accessible dragging imple
    old stepper. Read before deleting.
 10. **`mockData.js` is unused despite its header comment** claiming `getActions.js` injects
     it in development. No import exists. Its shapes were transcribed into the mock backend at
-    `gc-admin/mock-backend/`, which serves them over HTTP on `:3002` — that is the supported
-    way to run offline. Start it with `cd ../gc-admin && npm run mock-backend`.
+    `apps/admin/mock-backend/`, which serves them over HTTP on `:3002` — that is the supported
+    way to run offline. Start it with `cd ../admin && npm run mock-backend`.
 11. **Right-click is suppressed outside development** (`MainContainer.componentDidMount`
     adds a `contextmenu` preventDefault when `NODE_ENV !== "development"`).
 12. **`react-bootstrap`, `muuri`, `body-scroll-lock`, `web-animations-js`,
@@ -682,7 +684,7 @@ Unsupported browsers are blocked at `src/index.js` with an override link.
 ## 12. Build and deploy
 
 `npm run build` emits a CRA production bundle into `build/` (gitignored) including a service
-worker and precache manifest. `bitbucket-pipelines.yml` does not build anything itself — it
+worker and precache manifest. The root `bitbucket-pipelines.yml` does not build anything itself — it
 triggers a pipeline in the companion `gc-student-built-files` repository, which performs the
 actual build and publish. The student app is served from the site root (no `homepage` field,
 unlike `gc-admin`'s `/admin`).
@@ -695,9 +697,9 @@ build no longer splits a vendor chunk, emitting a single `main.*.js`; and the de
 surfaces unhandled promise rejections, which is what exposed the missing `.catch()` handlers
 on the backend thunks in `actions/HTTP-requests/getActions.js`.
 
-For local development the backend is the mock backend that ships inside the **gc-admin**
-repo — `cd ../gc-admin && npm run mock-backend` serves the whole API surface on `:3002` (see
-`gc-admin/mock-backend/README.md` for the route table). Both apps' committed `.env` already
+For local development the backend is the mock backend that ships inside **apps/admin** —
+`cd ../admin && npm run mock-backend` serves the whole API surface on `:3002` (see
+`apps/admin/mock-backend/README.md` for the route table). Both apps' `.env.example` already
 point `REACT_APP_BASE_API_DEV` at that port, so no configuration is needed.
 
 The Rule Engine runs from a gitignored venv at `rule-engine/venv`. Ubuntu's system `python3`

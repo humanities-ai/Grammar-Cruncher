@@ -5,7 +5,7 @@ learning tool. Instructors build a grammatical dictionary of German words, group
 into vocabulary lists, and publish assignments that students complete in `gc-student`.
 
 - **Stack:** Create React App 3.0.1 · React 16.8 (class components) · Redux + redux-thunk · axios · SCSS · react-styleguidist
-- **Companion apps:** `gc-student` (student app) · `gc-student/rule-engine/` (FastAPI German NLP service)
+- **Companion apps:** `apps/student` (student app) · `apps/student/rule-engine/` (FastAPI German NLP service)
 - **Entry point:** `src/index.js` → `src/routes/index.js`
 - **Size:** ~17,300 lines of JS/JSX — roughly twice the student app
 
@@ -20,7 +20,8 @@ added in commit `99df45e` *"implement mapping for ECS"*.
 ## 1. Running it
 
 ```bash
-npm install
+npm ci                           # at the repo root (npm workspaces), then from apps/admin:
+cp .env.example .env             # .env is not committed
 npm start                        # http://localhost:3000/admin
 
 # The backend. Without it every list in the app is empty:
@@ -30,7 +31,7 @@ npm run mock-backend             # :3002 — lives in this repo, see mock-backen
 npx react-styleguidist server    # docs from src/components/*/*.md
 
 # Optional but needed for dictionary autofill and bulk import:
-cd ../gc-student/rule-engine
+cd ../student/rule-engine
 ./venv/bin/uvicorn main:app --port 8000
 ```
 
@@ -49,7 +50,7 @@ a zero-dependency stand-in that serves the whole API surface on `:3002` — the 
 shows up in the student app. It serves `gc-student` too. Start it with `npm run mock-backend`
 (`npm run mock-backend:reset` to reseed); see `mock-backend/README.md` for the route table.
 
-### Environment variables (`.env`, committed)
+### Environment variables (`.env`, copied from the committed `.env.example`)
 
 | Variable | Purpose |
 |---|---|
@@ -522,7 +523,7 @@ browser. Every multi-step form focuses its step container on mount.
 ## 13. Build and deploy
 
 `npm run build` emits a CRA production bundle into `build/` (gitignored) with a service worker
-and precache manifest. `bitbucket-pipelines.yml` builds nothing itself — it triggers a
+and precache manifest. The root `bitbucket-pipelines.yml` builds nothing itself — it triggers a
 pipeline in the companion `gc-admin-built-files` repository, which performs the real build and
 publish to `https://grammarcruncher.languages.ufl.edu/admin/`.
 

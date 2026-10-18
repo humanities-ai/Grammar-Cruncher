@@ -3,23 +3,23 @@
 A zero-dependency stand-in for the Grammar Cruncher backend API, so both apps can be
 developed without access to the real UF backend.
 
-It lives in `gc-admin` because admin is the only writer in the system — but it serves
-**both** apps. `gc-student` reads from it too.
+It lives in `apps/admin` because admin is the only writer in the system — but it serves
+**both** apps. `apps/student` reads from it too.
 
 ## Running it
 
 ```bash
-cd gc-admin
+cd apps/admin
 npm run mock-backend           # http://localhost:3002
 npm run mock-backend:reset     # discard local edits, reseed from seed.js
 npm run mock-backend:verify    # contract check against a running server
 ```
 
 `mock-backend:verify` is the regression guard. It re-implements `apiParser()`, reads both
-apps' committed `.env` files, calls all 13 endpoints the apps actually use, and asserts the
+apps' `.env` files, calls all 13 endpoints the apps actually use, and asserts the
 response shape each consumer depends on — so a changed URL, `.env` value or payload shape
 fails loudly instead of showing up as an empty list in the UI. It skips the student half
-gracefully if `gc-student` is not checked out alongside `gc-admin`.
+gracefully if `apps/student/.env` has not been created yet.
 
 No `npm install` needed for this — it uses only Node's standard library. Requires Node 14+.
 
@@ -31,28 +31,29 @@ If you develop on a remote/headless box, forward the port to your machine over S
 `ssh -L 3002:127.0.0.1:3002 …`. Use `127.0.0.1` rather than `localhost` as the forward
 destination: `localhost` may resolve to `::1` on the remote side, where nothing is listening.
 
-Both apps already ship `REACT_APP_BASE_API_DEV = "http://localhost:3002"` in their committed
-`.env`, so **nothing needs configuring**. Start this, then start either app:
+Both apps already ship `REACT_APP_BASE_API_DEV = "http://localhost:3002"` in their
+`.env.example`, so once each is copied to `.env` **nothing needs configuring**. Start this,
+then start either app (from the repo root, or just run `scripts/dev.sh start`):
 
 ```bash
-cd gc-admin   && npm run mock-backend    # terminal 1  :3002
-cd gc-admin   && npm start               # terminal 2  :3000/admin
-cd gc-student && npm start               # terminal 3  :3001
+cd apps/admin   && npm run mock-backend    # terminal 1  :3002
+cd apps/admin   && npm start               # terminal 2  :3000/admin
+cd apps/student && npm start               # terminal 3  :3001
 ```
 
-The Rule Engine (`gc-student/rule-engine`) is separate and optional — it handles linguistics,
+The Rule Engine (`apps/student/rule-engine`) is separate and optional — it handles linguistics,
 never content. Both apps degrade gracefully when it is down.
 
 ## What it stores
 
-Writes persist to `mock-backend/data.json` (gitignored), so a word you author in gc-admin
-shows up in gc-student on the next request. Delete that file or run `mock-backend:reset` to
+Writes persist to `mock-backend/data.json` (gitignored), so a word you author in the instructor app
+shows up in the student app on the next request. Delete that file or run `mock-backend:reset` to
 get back to the seed.
 
 > If you have a `data.json` created before 2026-09-08, run `npm run mock-backend:reset`. Its
 > vocab lists use the old broken posid scheme and will not resolve.
 
-`seed.js` uses the same IDs as `gc-admin/src/mockData.js` and `gc-student/src/mockData.js`, so
+`seed.js` uses the same IDs as `apps/admin/src/mockData.js` and `apps/student/src/mockData.js`, so
 gc-admin's assignment **Preview** action opens the matching assignment in gc-student.
 
 | Seed | Contents |
