@@ -17,17 +17,13 @@ access to UF required.
   and ships every `node_modules` into the build.
   Give Docker at least **4 GB of memory** (Docker Desktop → Settings → Resources); the
   first build compiles both apps.
-- Both repos cloned **side by side**:
-
-  ```bash
-  git clone -b feature-gc-2.0-ui git@github.com:humanities-ai/gc-admin.git
-  git clone -b feature-gc-2.0-ui git@github.com:humanities-ai/gc-student.git
-  ```
+- A checkout of the `gc` monorepo. Both apps build from it; no `.env` files are needed —
+  the image creates each app's from its committed `.env.example`.
 
 ## Run it
 
 ```bash
-cd gc-admin/demo
+cd demo
 docker compose up --build -d      # first run: ~10 minutes; later runs: seconds
 ```
 
@@ -69,10 +65,10 @@ The port is compiled into the instructor app's Preview link, so changing it need
 
 ```
 browser ──▶ web :8080 (Caddy)
-              /admin/*  → gc-admin production build
-              /*        → gc-student production build
-              /api/*    → mock   (gc-admin/mock-backend, content in the mock-data volume)
-              /rules/*  → rules  (gc-student/rule-engine)
+              /admin/*  → apps/admin production build
+              /*        → apps/student production build
+              /api/*    → mock   (apps/admin/mock-backend, content in the mock-data volume)
+              /rules/*  → rules  (apps/student/rule-engine)
 ```
 
 The apps are production builds with `REACT_APP_DEV_HARDSET=true`, so `apiParser()` uses

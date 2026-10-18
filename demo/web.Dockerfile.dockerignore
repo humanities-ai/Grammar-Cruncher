@@ -1,11 +1,16 @@
-# Context is the workspace root; send only the two apps' sources.
+# Context is the monorepo root; send only the workspace manifests and the two
+# apps' sources. Local .env files are excluded: the build uses .env.example.
 *
-!gc-admin
-!gc-student
+!package.json
+!package-lock.json
+!apps/admin
+!apps/student
+!packages
+!demo/Caddyfile
 **/node_modules
 **/build
 **/.git
 **/.dev
-gc-admin/mock-backend/data.json
-gc-admin/demo/keys.env
-gc-student/rule-engine
+**/.env
+apps/admin/mock-backend/data.json
+apps/student/rule-engine

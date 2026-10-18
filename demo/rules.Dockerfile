@@ -1,4 +1,4 @@
-# The Rule Engine (gc-student/rule-engine). API keys arrive at runtime from
+# The Rule Engine (apps/student/rule-engine). API keys arrive at runtime from
 # keys.env via compose; the checkout's own .env is excluded from the image.
 FROM python:3.12-slim
 

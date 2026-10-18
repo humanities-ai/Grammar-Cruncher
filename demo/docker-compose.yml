@@ -1,9 +1,8 @@
 # GC 2.0 demo bundle — both apps, the mock backend and the Rule Engine behind one port.
 #
-#   cd gc-admin/demo && docker compose up --build     then open http://localhost:8080
+#   cd demo && docker compose up --build     then open http://localhost:8080
 #
-# Expects gc-student checked out beside gc-admin (the same layout scripts/dev.sh assumes).
-# See README.md in this directory.
+# Run from the monorepo; the build context is the repo root. See README.md here.
 
 name: gc-demo
 
@@ -12,8 +11,8 @@ services:
   # services below. Single origin, so no CORS and no compiled-in localhost ports.
   web:
     build:
-      context: ../..
-      dockerfile: gc-admin/demo/web.Dockerfile
+      context: ..
+      dockerfile: demo/web.Dockerfile
       args:
         # Admin's assignment Preview opens the student app at this absolute URL.
         DEMO_ORIGIN: "http://localhost:${DEMO_PORT:-8080}"
@@ -31,7 +30,7 @@ services:
     image: node:20-alpine
     command: ["node", "/app/server.js", "--host", "0.0.0.0", "--data", "/data/data.json"]
     volumes:
-      - ../mock-backend:/app:ro
+      - ../apps/admin/mock-backend:/app:ro
       - mock-data:/data
     restart: unless-stopped
 
@@ -39,8 +38,8 @@ services:
   # sentences are unavailable; word info and paradigms still work.
   rules:
     build:
-      context: ../../gc-student/rule-engine
-      dockerfile: ../../gc-admin/demo/rules.Dockerfile
+      context: ../apps/student/rule-engine
+      dockerfile: ../../../demo/rules.Dockerfile
     env_file:
       - path: ./keys.env
         required: false

@@ -2,9 +2,8 @@
 #
 # Bring the whole TDP stack up and down.
 #
-# Lives in gc-admin but drives both apps. gc-student is a separate repo; if it is
-# not checked out next to gc-admin, the two services that live there are skipped
-# and the rest still come up.
+# Drives both apps from the monorepo root. On first start, an app with no .env
+# gets one copied from its .env.example (.env files are not committed).
 #
 #   scripts/dev.sh start [svc...]   start everything (or just the named services)
 #   scripts/dev.sh stop  [svc...]   stop everything (or just the named services)
@@ -31,20 +30,22 @@
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ADMIN="$(dirname "$SCRIPT_DIR")"          # gc-admin, this repo
-WORKSPACE="$(dirname "$ADMIN")"
-STUDENT="$WORKSPACE/gc-student"           # separate repo, may not be checked out
+ROOT="$(dirname "$SCRIPT_DIR")"
+ADMIN="$ROOT/apps/admin"
+STUDENT="$ROOT/apps/student"
 
-RUN="$ADMIN/.dev"
+RUN="$ROOT/.dev"
 LOGS="$RUN/logs"
 mkdir -p "$LOGS"
 
 export PATH="$HOME/.local/share/mise/shims:$PATH"
 
-# gc-student is its own repo. If it is not checked out beside gc-admin, run the
-# two services that live here and say so, rather than failing.
-HAVE_STUDENT=0
-[[ -d "$STUDENT" ]] && HAVE_STUDENT=1
+# .env is not committed. Seed a missing one from .env.example so a fresh clone
+# starts with the values the repos used to commit.
+seed_env() {
+  [[ -f "$1/.env" ]] && return 0
+  cp "$1/.env.example" "$1/.env" && echo "  · created ${1#$ROOT/}/.env from .env.example"
+}
 
 SERVICES=(mock rules admin student)
 
@@ -88,15 +89,17 @@ launch() {
       ;;
     rules)
       if [[ ! -x "$STUDENT/rule-engine/venv/bin/uvicorn" ]]; then
-        echo "  ! rule-engine venv missing — see gc-student/ARCHITECTURE.md; skipping"; return 1
+        echo "  ! rule-engine venv missing — see apps/student/ARCHITECTURE.md; skipping"; return 1
       fi
       ( cd "$STUDENT/rule-engine" \
         && exec ./venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 ) >"$log" 2>&1 &
       ;;
     admin)
+      seed_env "$ADMIN"
       ( cd "$ADMIN" && HOST=127.0.0.1 BROWSER=none exec npm start ) >"$log" 2>&1 &
       ;;
     student)
+      seed_env "$STUDENT"
       ( cd "$STUDENT" && HOST=127.0.0.1 BROWSER=none exec npm start ) >"$log" 2>&1 &
       ;;
   esac
@@ -145,10 +148,6 @@ tree_pids() {
 
 start_one() {
   local svc=$1
-  if [[ $HAVE_STUDENT -eq 0 && ( "$svc" == rules || "$svc" == student ) ]]; then
-    echo "  · skipping $svc — gc-student not checked out at $STUDENT"
-    return 0
-  fi
   if running "$svc" || probe "$svc"; then
     echo "  = $svc already up"; return 0
   fi
@@ -219,7 +218,6 @@ case "${1:-status}" in
     printf "%-9s %-6s %-48s %s\n" SERVICE STATE DESCRIPTION MEM
     for s in "${SERVICES[@]}"; do
       state="down"; mem="-"
-      if [[ $HAVE_STUDENT -eq 0 && ( "$s" == rules || "$s" == student ) ]]; then state="n/a"; fi
       if probe "$s"; then
         state="up"
         if [[ -f "$(pidfile "$s")" ]]; then

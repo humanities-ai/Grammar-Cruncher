@@ -5,18 +5,31 @@
 #   scripts/ci.sh            everything available
 #   scripts/ci.sh --quick    skip the production builds (much faster)
 #
-# gc-student is a separate repo. If it is checked out beside gc-admin its checks
-# run too; otherwise they are reported as skipped and the admin half still runs.
+# Runs both apps' checks from the monorepo root. Needs `npm ci` at the root first.
+# An app with no .env gets one copied from its .env.example, since .env files
+# are not committed and the unit tests and contract check read them.
 #
 # Exits non-zero if any stage fails, and prints a summary of what ran.
 
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ADMIN="$(dirname "$SCRIPT_DIR")"
-STUDENT="$(dirname "$ADMIN")/gc-student"
+ROOT="$(dirname "$SCRIPT_DIR")"
+ADMIN="$ROOT/apps/admin"
+STUDENT="$ROOT/apps/student"
 
 export PATH="$HOME/.local/share/mise/shims:$PATH"
+
+if [[ ! -d "$ROOT/node_modules" ]]; then
+  echo "node_modules missing — run npm ci at the repo root ($ROOT) first" >&2
+  exit 1
+fi
+
+for app in "$ADMIN" "$STUDENT"; do
+  if [[ ! -f "$app/.env" ]]; then
+    cp "$app/.env.example" "$app/.env" && echo "created ${app#$ROOT/}/.env from .env.example"
+  fi
+done
 
 QUICK=0
 [[ "${1:-}" == "--quick" ]] && QUICK=1
@@ -43,7 +56,7 @@ skip() {
   printf "\n\033[2m== %s — skipped (%s)\033[0m\n" "$1" "$2"
 }
 
-# ── gc-admin ─────────────────────────────────────────────────────────────────
+# ── apps/admin ───────────────────────────────────────────────────────────────
 stage "admin lint"        "$ADMIN" npm run lint
 stage "admin unit tests"  "$ADMIN" npm run test:ci
 stage "mock backend tests" "$ADMIN" npm run test:mock
@@ -79,17 +92,9 @@ fi
 [[ -n "$VERIFY_PID" ]] && kill "$VERIFY_PID" 2>/dev/null
 [[ -n "$VERIFY_DATA" ]] && rm -rf "$VERIFY_DATA"
 
-# ── gc-student ───────────────────────────────────────────────────────────────
-if [[ -d "$STUDENT" ]]; then
-  if [[ -d "$STUDENT/node_modules" ]]; then
-    stage "student lint"       "$STUDENT" npm run lint
-    stage "student unit tests" "$STUDENT" npm run test:ci
-  else
-    skip "student checks" "node_modules missing — run npm install in gc-student"
-  fi
-else
-  skip "student checks" "gc-student not checked out at $STUDENT"
-fi
+# ── apps/student ─────────────────────────────────────────────────────────────
+stage "student lint"       "$STUDENT" npm run lint
+stage "student unit tests" "$STUDENT" npm run test:ci
 
 # ── builds ───────────────────────────────────────────────────────────────────
 # Kept last and opt-out: they are by far the slowest stage, and on a small box
@@ -100,11 +105,9 @@ else
   stage "admin build" "$ADMIN" env \
     NODE_OPTIONS="--openssl-legacy-provider --max-old-space-size=1400" \
     ./node_modules/.bin/react-scripts build
-  if [[ -d "$STUDENT/node_modules" ]]; then
-    stage "student build" "$STUDENT" env \
-      NODE_OPTIONS="--openssl-legacy-provider --max-old-space-size=1400" \
-      ./node_modules/.bin/react-scripts build
-  fi
+  stage "student build" "$STUDENT" env \
+    NODE_OPTIONS="--openssl-legacy-provider --max-old-space-size=1400" \
+    ./node_modules/.bin/react-scripts build
 fi
 
 # ── summary ──────────────────────────────────────────────────────────────────

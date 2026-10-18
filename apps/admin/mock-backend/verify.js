@@ -5,7 +5,7 @@
 //   npm run mock-backend:verify     (with the server already running on :3002)
 //
 // This does NOT test the server in isolation. It re-implements apiParser() from
-// src/utils/httpUtils.js, reads both apps' committed .env files, and then calls
+// src/utils/httpUtils.js, reads both apps' .env files, and then calls
 // every backend endpoint the two apps actually use -- asserting the response
 // shape each consumer depends on. If someone changes a URL, an .env value, or a
 // payload shape in either app, this is what catches it.
@@ -29,13 +29,13 @@ const makeParser = (env) => (param1, { param2 = "", param3 = "", devParam = "" }
 const path = require("path");
 const adminEnv = loadEnv(path.join(__dirname, "..", ".env"));
 
-// gc-student is a separate repo. If it is not checked out alongside gc-admin,
-// run the admin half rather than failing.
-const studentEnvFile = path.join(__dirname, "..", "..", "gc-student", ".env");
+// apps/student sits beside apps/admin. If its .env has not been created yet
+// (cp .env.example .env), run the admin half rather than failing.
+const studentEnvFile = path.join(__dirname, "..", "..", "student", ".env");
 const hasStudent = fs.existsSync(studentEnvFile);
 const studentEnv = hasStudent ? loadEnv(studentEnvFile) : null;
 if (!hasStudent) {
-  console.log("note: gc-student/.env not found — skipping the student half of the contract\n");
+  console.log("note: apps/student/.env not found — skipping the student half of the contract\n");
 }
 
 // Exactly the calls each app's thunks make.
