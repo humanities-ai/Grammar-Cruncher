@@ -1,0 +1,9 @@
+pipelines:
+  default:
+    - step:
+        script:
+          - pipe: atlassian/trigger-pipeline:4.2.1
+            variables:
+              BITBUCKET_USERNAME: $BITBUCKET_USERNAME
+              BITBUCKET_APP_PASSWORD: $BITBUCKET_APP_PASSWORD
+              REPOSITORY: 'gc-student-built-files'

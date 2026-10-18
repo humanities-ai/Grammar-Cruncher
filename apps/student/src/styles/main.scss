@@ -1,0 +1,32 @@
+@import "./abstracts/variables.scss";
+
+@import "./base/reset.scss";
+@import "./base/body.scss";
+@import "./base/forms.scss";
+@import "./base/grid.scss";
+@import "./base/loader.scss";
+@import "./base/native.scss";
+@import "./base/typography.scss";
+@import "./base/button.scss";
+@import "./base/utils.scss";
+
+@import "./components/assignmentCards.scss";
+@import "./components/assignmentTabs.scss";
+@import "./components/autoComplete.scss";
+@import "./components/dataList.scss";
+@import "./components/dictionary.scss";
+@import "./components/dragAndDrop.scss";
+@import "./components/dropdown.scss";
+@import "./components/footer.scss";
+@import "./components/list.scss";
+@import "./components/mainContainer.scss";
+@import "./components/navbar.scss";
+@import "./components/pagination.scss";
+@import "./components/partOfSpeech.scss";
+@import "./components/searchFilter.scss";
+@import "./components/singleInput.scss";
+@import "./components/tabList.scss";
+@import "./components/tray.scss";
+
+@import "./pages/constructSentence.scss";
+@import "./pages/errorPage.scss";
