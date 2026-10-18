@@ -1,0 +1,75 @@
+name: admin
+
+# lint · test · build for apps/admin. Path filters keep it off pushes that touch
+# only the other app; it runs when apps/admin, packages/ (shared code), the root
+# workspace manifests or this file change. Also on demand from the Actions tab.
+# scripts/ci.sh runs the same checks locally.
+on:
+  push:
+    branches: [main, master, feature-gc-2.0-ui]
+    paths:
+      - 'apps/admin/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/admin.yml'
+  pull_request:
+    paths:
+      - 'apps/admin/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/admin.yml'
+  workflow_dispatch:
+
+# A newer push to the same branch supersedes an in-flight run of this workflow.
+# The workflow name is part of the group so the per-app workflows do not cancel
+# each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: lint · test · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node 20 is what the project is pinned to in mise.toml. react-scripts 3
+      # (webpack 4) only starts with --openssl-legacy-provider, which every npm
+      # script already sets.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      # Installs only this workspace's dependencies from the shared root lockfile.
+      - name: Install
+        run: npm ci -w gc-admin
+
+      # .env is not committed; .env.example holds the values it used to.
+      - name: Create .env
+        run: cp apps/admin/.env.example apps/admin/.env
+
+      # Warnings are allowed through; eslint exits non-zero only on errors.
+      # gc-admin is currently warning-clean, so a new warning is visible in the
+      # log without turning the build red.
+      - name: Lint
+        run: npm run lint -w gc-admin
+
+      - name: Unit tests
+        run: npm run test:ci -w gc-admin
+
+      # Contract tests for the mock backend. --data keeps them off any real
+      # dataset; node:test needs no extra dependencies. The live contract check
+      # against both apps runs in contract.yml.
+      - name: Mock backend tests
+        run: npm run test:mock -w gc-admin
+
+      # The build is the check that catches a broken dependency tree — a bad
+      # react-scripts resolves fine but produces no bundle.
+      - name: Build
+        run: npm run build -w gc-admin

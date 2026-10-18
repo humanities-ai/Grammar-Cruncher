@@ -1,0 +1,65 @@
+name: student
+
+# lint · test · build for apps/student. Path filters keep it off pushes that touch
+# only the other app; it runs when apps/student, packages/ (shared code), the root
+# workspace manifests or this file change. Also on demand from the Actions tab.
+# scripts/ci.sh runs the same checks locally.
+on:
+  push:
+    branches: [main, master, feature-gc-2.0-ui]
+    paths:
+      - 'apps/student/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/student.yml'
+  pull_request:
+    paths:
+      - 'apps/student/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/student.yml'
+  workflow_dispatch:
+
+# A newer push to the same branch supersedes an in-flight run of this workflow.
+# The workflow name is part of the group so the per-app workflows do not cancel
+# each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: lint · test · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      # Installs only this workspace's dependencies from the shared root lockfile.
+      - name: Install
+        run: npm ci -w gc-student
+
+      # .env is not committed; .env.example holds the values it used to.
+      - name: Create .env
+        run: cp apps/student/.env.example apps/student/.env
+
+      # This app currently has 16 eslint warnings and no errors. eslint exits
+      # non-zero only on errors, so warnings stay visible without failing CI.
+      - name: Lint
+        run: npm run lint -w gc-student
+
+      - name: Unit tests
+        run: npm run test:ci -w gc-student
+
+      # The build is the check that catches a broken dependency tree — a bad
+      # react-scripts resolves fine but produces no bundle.
+      - name: Build
+        run: npm run build -w gc-student

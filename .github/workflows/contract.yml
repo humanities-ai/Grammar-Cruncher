@@ -1,0 +1,58 @@
+name: contract
+
+# The backend contract across both apps: start apps/admin's mock backend and run
+# verify.js, which re-implements apiParser, reads both apps' .env files and calls
+# every endpoint each app uses. This used to need a second checkout and a
+# GC_ADMIN_TOKEN secret; in the monorepo both apps are already here.
+#
+# Runs when either app, packages/ or this file changes. verify.js and the mock
+# backend have no dependencies, so there is no npm install.
+on:
+  push:
+    branches: [main, master, feature-gc-2.0-ui]
+    paths:
+      - 'apps/admin/**'
+      - 'apps/student/**'
+      - 'packages/**'
+      - '.github/workflows/contract.yml'
+  pull_request:
+    paths:
+      - 'apps/admin/**'
+      - 'apps/student/**'
+      - 'packages/**'
+      - '.github/workflows/contract.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    name: contract against the mock backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # .env is not committed; .env.example holds the values it used to.
+      - name: Create .env files
+        run: |
+          cp apps/admin/.env.example apps/admin/.env
+          cp apps/student/.env.example apps/student/.env
+
+      # --data keeps the run off any real dataset.
+      - name: Contract check across both apps
+        run: |
+          node apps/admin/mock-backend/server.js \
+            --port 3002 --data "$RUNNER_TEMP/mock-data.json" --reset &
+          for _ in $(seq 1 50); do
+            curl -sf --max-time 2 "http://127.0.0.1:3002/v1.1/stat?hash=x" >/dev/null && break
+            sleep 0.2
+          done
+          node apps/admin/mock-backend/verify.js
