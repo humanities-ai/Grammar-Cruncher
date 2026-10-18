@@ -1,0 +1,80 @@
+import React, { Component } from "react";
+import moment from "moment";
+import PropTypes from "prop-types";
+import "react-dates/lib/css/_datepicker.css";
+import { SingleDatePicker } from "react-dates";
+import uuid from "uuid";
+
+class DatePicker extends Component {
+  state = {
+    endInput: null,
+    startInput: null,
+    today: moment().format("MM/D/YYYY")
+  };
+
+  handleEndDateFocus = ({ focused }) => {
+    return this.setState({ endInput: focused });
+  };
+
+  handleEndDateRange = day => {
+    const { startDate } = this.props;
+    return startDate ? day.isBefore(startDate) : false;
+  };
+
+  handleStartDateFocus = ({ focused }) => {
+    return this.setState({ startInput: focused });
+  };
+
+  handleStartDateRange = day => {
+    const { endDate } = this.props;
+    return endDate ? day.isAfter(endDate) : false;
+  };
+
+  render() {
+    const { controlEndDate, controlStartDate, startDate, endDate } = this.props;
+    const { endInput, startInput, today } = this.state;
+
+    return (
+      <div className="datepicker__container">
+        <label className="datepicker__label">
+          <div className="bold--md">Start Date:</div>
+          <SingleDatePicker
+            date={startDate}
+            focused={startInput}
+            id={uuid()}
+            isOutsideRange={this.handleStartDateRange}
+            onDateChange={controlStartDate}
+            onFocusChange={this.handleStartDateFocus}
+            numberOfMonths={1}
+            placeholder={`e.g. ${today}`}
+            showClearDate={true}
+          />
+        </label>
+
+        <label className="datepicker__label">
+          <div className="bold--md">End Date:</div>
+          <SingleDatePicker
+            date={endDate}
+            focused={endInput}
+            id={uuid()}
+            isOutsideRange={this.handleEndDateRange}
+            onDateChange={controlEndDate}
+            onFocusChange={this.handleEndDateFocus}
+            numberOfMonths={1}
+            placeholder={`e.g. ${today}`}
+            showClearDate={true}
+          />
+        </label>
+      </div>
+    );
+  }
+}
+
+DatePicker.propTypes = {
+  controlEndDate: PropTypes.func.isRequired,
+  controlStartDate: PropTypes.func.isRequired,
+  endDate: PropTypes.object,
+  startDate: PropTypes.object,
+};
+
+export default DatePicker;

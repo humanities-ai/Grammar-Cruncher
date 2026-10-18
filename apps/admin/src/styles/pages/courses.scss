@@ -1,0 +1,63 @@
+.courses {
+  &__container {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  &__clear-btn {
+    background-color: $white-70;
+    border: none;
+    border-bottom: 0.1rem solid $black-75;
+    border-top: 0.1rem solid $black-75;
+    cursor: pointer;
+    height: 4.3rem;
+    position: absolute;
+    right: 1.5rem;
+  }
+
+  &__label {
+    max-width: 40rem;
+    position: relative;
+  }
+
+  &__input {
+    flex-grow: 2;
+    padding-right: 5rem;
+  }
+
+  &__btn-text {
+    margin-left: 1.5rem;
+  }
+}
+
+@media (max-width: $tablet) {
+  .courses__btn-group {
+    margin-top: 5rem;
+  }
+
+  .courses__clear-btn {
+    height: 4rem;
+  }
+}
+
+@media (max-width: $mobile) {
+  .courses__input {
+    padding-right: 0;
+  }
+
+  .courses__btn-group {
+    width: 100%;
+    display: flex;
+  }
+
+  .courses__btn {
+    flex-grow: 1;
+    text-align: center;
+  }
+
+  .courses__clear-btn {
+    height: 3.7rem;
+  }
+}

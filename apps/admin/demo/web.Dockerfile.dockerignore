@@ -1,0 +1,11 @@
+# Context is the workspace root; send only the two apps' sources.
+*
+!gc-admin
+!gc-student
+**/node_modules
+**/build
+**/.git
+**/.dev
+gc-admin/mock-backend/data.json
+gc-admin/demo/keys.env
+gc-student/rule-engine

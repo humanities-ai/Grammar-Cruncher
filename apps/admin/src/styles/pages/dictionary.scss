@@ -1,0 +1,195 @@
+.admin-paradigm {
+  &__table {
+    border-collapse: collapse;
+    font-size: $desktop-sm-font-size;
+    margin-top: 0.5rem;
+
+    th {
+      text-align: left;
+      padding: 0.5rem 1.5rem 0.5rem 0;
+      border-bottom: 2px solid $black-80;
+      font-size: $desktop-sm-font-size;
+    }
+
+    td {
+      padding: 0.4rem 1.5rem 0.4rem 0;
+      border-bottom: 1px solid $white-40;
+    }
+
+    tr:last-child td { border-bottom: none; }
+  }
+
+  &__label {
+    color: $black-60;
+    font-style: italic;
+  }
+
+  &__perfekt {
+    font-size: $desktop-sm-font-size;
+    color: $black-60;
+  }
+}
+
+.bulk-import {
+  &__textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font-size: $desktop-sm-font-size;
+    font-family: inherit;
+    padding: 1rem;
+    border: 1px solid $black-80;
+    border-radius: 4px;
+    resize: vertical;
+    display: block;
+    margin-top: 0.75rem;
+
+    &:disabled {
+      background: $white-60;
+      color: $black-75;
+    }
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: $desktop-sm-font-size;
+    margin-top: 1rem;
+
+    th {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      background: $white-50;
+      border-bottom: 2px solid $black-80;
+      font-size: $desktop-sm-font-size;
+      font-weight: bold;
+    }
+
+    td {
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid $white-40;
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+  }
+
+  &__select {
+    font-size: $desktop-sm-font-size;
+    font-family: inherit;
+    padding: 0.3rem 0.5rem;
+    border: 1px solid $black-80;
+    border-radius: 4px;
+    background: $white-70;
+
+    &:disabled {
+      background: $white-60;
+      color: $black-75;
+    }
+  }
+
+  &__status {
+    font-size: $desktop-sm-font-size;
+
+    &--ready   { color: $black-60; }
+    &--done    { color: $green-40; font-weight: bold; }
+    &--failed  { color: $red-50; font-weight: bold; }
+  }
+}
+
+.bulk-vocab {
+  &__panel {
+    background: $white-60;
+    border: 1px solid $white-40;
+    border-radius: 4px;
+    padding: 2rem;
+    margin-bottom: 2.5rem;
+
+    .bulk-import__textarea {
+      margin-top: 0.5rem;
+    }
+  }
+
+  &__results {
+    list-style: none;
+    padding: 0;
+    margin: 1.5rem 0 0;
+  }
+
+  &__result {
+    font-size: $desktop-sm-font-size;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid $white-40;
+
+    &:last-child { border-bottom: none; }
+
+    &--added    { color: $green-40; }
+    &--skipped  { color: $black-60; }
+    &--not-found { color: $yellow-30; }
+    &--error    { color: $red-50; }
+  }
+}
+
+.searchbar {
+  &__container {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  &__search-bar {
+    width: 100%;
+  }
+
+  &__filter--mobile {
+    display: none;
+  }
+}
+
+.wordlist {
+  &__container {
+    column-count: 2;
+    margin-top: 2.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  &__item {
+    break-inside: avoid;
+    margin: auto;
+    margin-bottom: 2.5rem;
+    width: 100%;
+    max-width: 25rem;
+  }
+
+  &__recommended {
+    column-count: 3;
+  }
+
+  &__recommended-item {
+    break-inside: avoid;
+  }
+}
+
+@media (max-width: $tablet) {
+  .wordlist__recommended {
+    column-count: 2;
+  }
+}
+
+@media (max-width: $mobile) {
+  .searchbar__filter--desktop {
+    display: none;
+  }
+
+  .searchbar__filter--mobile {
+    display: block;
+  }
+
+  .wordlist__container {
+    column-count: 1;
+  }
+
+  .wordlist__recommended {
+    column-count: 1;
+  }
+}

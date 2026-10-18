@@ -1,0 +1,13 @@
+/* ################# HR ################# */
+hr {
+  border: 0.1rem solid $black-80;
+}
+
+/* ################# DESCRIPTION LIST ################# */
+dd {
+  margin-bottom: 1.1rem;
+}
+
+dd:last-child {
+  margin-bottom: 0;
+}

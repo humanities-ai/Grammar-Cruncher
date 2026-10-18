@@ -1,0 +1,175 @@
+/* ################# DESKTOP ################# */
+.table-container {
+  overflow-x: auto;
+}
+
+.list-container {
+  display: none;
+}
+
+.datatable {
+  background: $white-70;
+  border-radius: 1.2rem;
+  border: 0.1rem solid $black-80;
+
+  &__first-field {
+    width: 100%;
+  }
+
+  &__cell {
+    padding: 1.5rem 2.5rem 1rem 2.5rem;
+  }
+
+  &__sort-btn {
+    background: rgba(0, 0, 0, 0);
+    border: none;
+    border-radius: 1.2rem;
+    color: $white-70;
+    cursor: pointer;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 3rem;
+    white-space: nowrap;
+
+    &:focus {
+      box-shadow: 0 0 0 0.1rem $blue-60;
+      outline: none;
+    }
+  }
+
+  &__header {
+    background: $black-60;
+    color: $white-70;
+    text-align: left;
+
+    &:first-child {
+      border-top-left-radius: 1rem;
+    }
+
+    &:last-child {
+      border-top-right-radius: 1rem;
+    }
+
+    .label--checkbox::before {
+      border: 0.1rem solid $white-30;
+    }
+
+    input[type="checkbox"]:focus + .label--checkbox::before {
+      box-shadow: 0 0 0 0.1rem $blue-60;
+    }
+  }
+
+  &__row {
+    border-bottom: 0.1rem solid $black-80;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &:hover {
+      background: $white-50;
+    }
+  }
+
+  &__delete-btn {
+    background: rgba(0, 0, 0, 0);
+    border: none;
+    color: $black-50;
+    cursor: pointer;
+    transition: color 150ms ease-in-out;
+
+    &:hover {
+      color: $red-50;
+    }
+
+    &:focus {
+      box-shadow: 0 0 0 0.1rem $blue-50;
+      outline: none;
+    }
+  }
+
+  &__addon-btn {
+    background: rgba(0, 0, 0, 0);
+    border: none;
+    color: $black-50;
+    cursor: pointer;
+    transition: color 150ms ease-in-out;
+
+    &:hover {
+      color: $orange-40;
+    }
+
+    &:focus {
+      box-shadow: 0 0 0 0.1rem $blue-50;
+      outline: none;
+    }
+  }
+
+  &__addon-container {
+    text-align: center;
+  }
+}
+
+table .datatable__row td {
+  border-bottom: 0.1rem solid $black-80;
+}
+
+table .datatable__row:last-child td {
+  border-bottom: none;
+}
+
+/* ################# MOBILE ################# */
+.datalist-card {
+  background: $white-70;
+  border: 0.1rem solid $white-50;
+  border-radius: 1.2rem;
+  margin: 2.5rem 0;
+
+  &__header {
+    background: $black-60;
+    border-radius: 1.2rem 1.2rem 0 0;
+    color: $white-70;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 3rem;
+    padding: 2.5rem 2.5rem 1rem 2.5rem;
+  }
+
+  &__body {
+    padding: 2.5rem;
+  }
+}
+
+/* Media query for tablet devices */
+@media (max-width: $tablet) {
+  .datalist-card__header {
+    font-size: 1.8rem;
+    line-height: 2.7rem;
+  }
+
+  .datatable__sort-btn {
+    font-size: 1.8rem;
+    line-height: 2.7rem;
+  }
+}
+
+/* Media query for smartphones */
+@media (max-width: $mobile) {
+  .table-container {
+    display: none;
+  }
+
+  .list-container {
+    display: block;
+  }
+
+  .datalist-card__header {
+    font-size: 1.6rem;
+    line-height: 2.4rem;
+  }
+
+  .datatable__sort-btn {
+    font-size: 1.6rem;
+    line-height: 2.4rem;
+  }
+}

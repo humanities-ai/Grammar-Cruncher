@@ -1,0 +1,179 @@
+.datepicker {
+  &__container {
+    display: flex;
+  }
+
+  &__label {
+    margin-right: 2.5rem;
+  }
+}
+
+/* NOTE: the order of these styles DO matter */
+
+/* Line 32 */
+.SingleDatePickerInput__withBorder {
+  border-radius: 12px;
+  border: 1px solid $black-75;
+}
+
+/* Line 111 */
+.SingleDatePicker_picker {
+  background-color: rgba(0, 0, 0, 0);
+}
+
+/* Line 190 */
+.DayPickerKeyboardShortcuts_show__bottomRight::before {
+  border-top: 36px solid transparent;
+  border-right: 43px solid $yellow-40;
+  bottom: -1px;
+  right: -1px;
+}
+
+/* Line 196 */
+.DayPickerKeyboardShortcuts_show__bottomRight:hover::before {
+  border-right: 43px solid $yellow-30;
+}
+
+/* Line 229 */
+.DayPickerKeyboardShortcuts_showSpan__bottomRight {
+  bottom: 3px;
+  right: 8px;
+}
+
+/* Line 255 */
+.DayPickerKeyboardShortcuts_showSpan {
+  color: $black-40;
+}
+
+/* Line 297 */
+.CalendarDay__default {
+  border: 1px solid $black-75;
+  background: rgb(255, 255, 255);
+}
+
+/* Line 302 */
+.CalendarDay__default:hover {
+  background: $white-50;
+  border: 1px solid $black-75;
+}
+
+/* Will edit everything selected including everything between a range of dates */
+/* Line 339 */
+.CalendarDay__selected_span {
+  background: $yellow-60;
+  color: $black-50;
+  border: 1px double $yellow-20;
+}
+
+/* Line 344 */
+.CalendarDay__selected_span:active,
+.CalendarDay__selected_span:hover {
+  background: $yellow-40;
+  border: 1px double $yellow-20;
+  color: $black-50;
+}
+
+/* Will edit selected date or the endpoints of a range of dates */
+/* Line 354 */
+.CalendarDay__selected {
+  background: $yellow-30;
+  color: $black-50;
+  border: 1px double $black-60;
+}
+
+/* Will edit when hovered over. _span style also has this property */
+/* Line 355 */
+.CalendarDay__selected:hover {
+  background: $yellow-40;
+  color: $black-50;
+  border: 1px double $black-60;
+}
+
+/* Will edit when the second date (end date) in a range of dates
+is not yet selected. Edits the dates between your mouse and said date */
+/* Line 361 */
+.CalendarDay__hovered_span:hover,
+.CalendarDay__hovered_span {
+  background: $yellow-70;
+  color: $black-50;
+  border: 1px double $yellow-20;
+}
+
+/* Line 474 */
+.DayPickerNavigation_button__default {
+  border: 1px solid $black-75;
+}
+
+/* Line 479 */
+.DayPickerNavigation_button__default:focus,
+.DayPickerNavigation_button__default:hover {
+  border: 1px solid $black-20;
+}
+
+/* Line 526 */
+.DayPickerNavigation_svg__horizontal {
+  fill: $black-70;
+}
+
+/* Line 554 */
+.DayPicker__withBorder {
+  box-shadow: 0 2px 6px $black-75, 0 0 0 1px $black-75;
+  border-radius: 12px;
+}
+
+/* Line 612 */
+.DayPicker_transitionContainer {
+  border-radius: 12px;
+}
+
+//.SingleDatePickerInput__withBorder
+
+/* Line 635 */
+.DateInput {
+  border-radius: 12px;
+  padding: 0 12px;
+  width: 150px;
+}
+
+/* Line 654 */
+.DateInput_input {
+  font-size: 18px;
+  display: inline-block;
+  box-sizing: border-box;
+  color: $black-50;
+}
+
+/* Media query for tablet devices */
+@media (max-width: $tablet) {
+  .DateInput_input {
+    font-size: 16px;
+  }
+}
+
+/* Media query for smartphones */
+@media (max-width: $mobile) {
+  .DateInput_input {
+    font-size: 14px;
+  }
+}
+
+/* Line 684 */
+.DateInput_input__focused {
+  border-bottom: 2px solid $yellow-30;
+}
+
+/* Line 717 */
+.DateInput_fangStroke {
+  stroke: $black-75;
+}
+
+/* Line 728 */
+.DateRangePickerInput__withBorder {
+  border-radius: 12px;
+  border: 0.1rem solid $black-75;
+}
+
+/* Line 815 */
+.DateRangePicker_picker {
+  background-color: rgba(0, 0, 0, 0);
+}
