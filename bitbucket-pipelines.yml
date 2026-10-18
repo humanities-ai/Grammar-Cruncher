@@ -1,0 +1,23 @@
+# Carried over from gc-admin and gc-student, which each had one of these steps.
+# Bitbucket only reads this file at the repository root. It builds nothing: each
+# step triggers the companion *-built-files pipeline, which does the real build
+# and publish. Those pipelines must now build from apps/admin and apps/student
+# (see README.md, "Deployment"). Slated for replacement by a new CI/CD pipeline.
+pipelines:
+  default:
+    - step:
+        name: trigger gc-admin-built-files
+        script:
+          - pipe: atlassian/trigger-pipeline:4.2.1
+            variables:
+              BITBUCKET_USERNAME: $BITBUCKET_USERNAME
+              BITBUCKET_APP_PASSWORD: $BITBUCKET_APP_PASSWORD
+              REPOSITORY: 'gc-admin-built-files'
+    - step:
+        name: trigger gc-student-built-files
+        script:
+          - pipe: atlassian/trigger-pipeline:4.2.1
+            variables:
+              BITBUCKET_USERNAME: $BITBUCKET_USERNAME
+              BITBUCKET_APP_PASSWORD: $BITBUCKET_APP_PASSWORD
+              REPOSITORY: 'gc-student-built-files'
