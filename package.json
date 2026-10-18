@@ -1,0 +1,18 @@
+{
+  "name": "gc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Grammar Cruncher: instructor app (apps/admin) and student app (apps/student)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w gc-admin && npm run build -w gc-student",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test:ci --workspaces --if-present && npm run test:mock -w gc-admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "ci": "scripts/ci.sh",
+    "dev": "scripts/dev.sh"
+  }
+}
