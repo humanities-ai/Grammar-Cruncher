@@ -37,7 +37,11 @@ change.
   results, naming the app and the file.
 - R4. IF an app has neither a usable `.env` nor a `.env.example` THEN THE contract check SHALL, for
   student, skip the student half with a note (as today), and for admin, exit non-zero with a message
-  naming the missing files.
+  naming the missing files. When the `.env` exists but can't be used, the note or message SHALL
+  say it is unreadable rather than missing.
+- R4a. (Added 2026-10-19, after review.) IF an app's `.env.example` exists but can't be read, and
+  the app has no usable `.env`, THEN THE contract check SHALL exit non-zero for either app, before
+  any call, naming that file as unreadable. This is not R4's "neither" case, so student isn't skipped.
 - R5. IF the values in use lack `REACT_APP_BASE_API_DEV`, `REACT_APP_DEV_VERSION` or
   `REACT_APP_HASH_DEV` THEN THE contract check SHALL exit non-zero with a message naming the app and
   the missing keys, before making any call. (Today it requests `undefined/undefined/…` and reports
