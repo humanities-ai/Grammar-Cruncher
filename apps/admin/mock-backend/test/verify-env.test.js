@@ -81,12 +81,19 @@ function shaped(url) {
   return bodies[p] || {};
 }
 
-async function startServer(respond = echo) {
+// { raw: true }: respond(url, n) returns the body text itself, sent as a 200 with no
+// JSON encoding (n is the request's 0-based index).
+async function startServer(respond = echo, { raw = false } = {}) {
   const requests = [];
   const server = http.createServer((req, res) => {
     requests.push({ url: req.url, origin: req.headers.origin });
+    if (raw) {
+      res.writeHead(200, { "Content-Type": "text/plain" });
+      res.end(respond(req.url, requests.length - 1));
+      return;
+    }
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(respond(req.url)));
+    res.end(JSON.stringify(respond(req.url, requests.length - 1)));
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   return {
@@ -100,9 +107,10 @@ async function startServer(respond = echo) {
 }
 
 // Async spawn: the server above shares this event loop, so spawnSync would deadlock.
-function runVerify(appsDir) {
+// nodeArgs go before verify.js (e.g. ["--require", preload]); none by default.
+function runVerify(appsDir, nodeArgs = []) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [VERIFY, "--apps-dir", appsDir], { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(process.execPath, [...nodeArgs, VERIFY, "--apps-dir", appsDir], { stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "", stderr = "";
     child.stdout.on("data", (d) => { stdout += d; });
     child.stderr.on("data", (d) => { stderr += d; });
@@ -431,4 +439,151 @@ test(`R10 [PROPERTY]: no printed line contains either app's REACT_APP_HASH_DEV; 
       assert.equal(r.code, 1, `a failing call must exit 1 (R8)\n${ctx}`);
     }
   } finally { await srv.close(); }
+});
+
+// ---- review fixes (R10 prefixes and errors, design.md read race, R4 unreadable template) ----
+//
+// From the review of ship/contract-env-fallback (findings F1-F4). Hashes are
+// distinctive so that a cut-off prefix is recognisable: no printed line may
+// contain the first 5 characters of either hash's token part (after "hash=").
+
+describe("review fixes: redaction of cut-off hashes, the catch path, the read race and an unreadable template", () => {
+  const A = "hash=s3cr3tt0k3n";
+  const S = "hash=pr1v4t3k3y9";
+  const tokenPrefix = (h) => h.slice(h.indexOf("=") + 1).slice(0, 5);
+
+  // Every printed line (stdout and stderr) that shows a recognisable piece of either hash.
+  const leaks = (r, hashes = [A, S]) => r.all.split("\n").filter((l) =>
+    hashes.some((h) => l.includes(h) || l.includes(tokenPrefix(h))));
+  const assertNoHashPrefix = (r) => {
+    assert.deepEqual(leaks(r), [], `printed lines carry a prefix of a hash (${[A, S].map(tokenPrefix).join(", ")}) (R10)\n${r.all}`);
+  };
+  const assertAllFail = (r) => {
+    assert.equal(r.results.length, 13, r.all);
+    assert.ok(r.results.every((l) => l.startsWith("FAIL")), `every call must count as FAIL:\n${r.all}`);
+    assert.match(r.stdout, /^0 passed, 13 failed$/m, r.all);
+    assert.equal(r.code, 1, `a failing call must exit 1 (R8)\n${r.all}`);
+  };
+  const bothApps = (apps, base) => {
+    put(path.join(apps, "admin", ".env"), appEnv(base, A));
+    put(path.join(apps, "student", ".env"), appEnv(base, S));
+  };
+
+  // F1a. JSON.stringify(body) puts the hash at character `off`; the got: line keeps
+  // 200 characters, so offsets 185-191 cut the 16-character hash after 15..9 of them.
+  test("R10: a 200 JSON body whose hash straddles the got: line's 200-character cut prints no prefix of the hash; the calls still FAIL and exit 1", async () => {
+    loadVerify();
+    const OFFSETS = [185, 186, 187, 188, 189, 190, 191];
+    const srv = await startServer((url, n) => {
+      const h = [A, S].find((x) => url.endsWith(x));
+      // '{"pad":"' is 8 characters and '","e":"' is 7, so the hash starts at 15 + pad.length.
+      return { pad: "x".repeat(OFFSETS[n % OFFSETS.length] - 15), e: `${h}-tail` };
+    });
+    try {
+      const apps = tmpDir();
+      bothApps(apps, srv.base);
+      const r = await runVerify(apps);
+      assert.equal(srv.requests.length, 13, r.all);
+      assertNoHashPrefix(r);
+      assertAllFail(r);
+    } finally { await srv.close(); }
+  });
+
+  // F1b. Node's JSON parse error quotes about 10 characters of the body ("hash=s3cr3"...).
+  test("R10: a 200 body that is not JSON and starts with the hash prints no prefix of the hash; the calls still FAIL and exit 1", async () => {
+    loadVerify();
+    const srv = await startServer((url) => `${[A, S].find((x) => url.endsWith(x))} is not a valid token`, { raw: true });
+    try {
+      const apps = tmpDir();
+      bothApps(apps, srv.base);
+      const r = await runVerify(apps);
+      assert.equal(srv.requests.length, 13, r.all);
+      assertNoHashPrefix(r);
+      assertAllFail(r);
+    } finally { await srv.close(); }
+  });
+
+  // F2. "127.0.0.1:<port>" has no scheme, so fetch throws "Failed to parse URL from
+  // <url>" -- the whole URL, hash included -- and the catch branch prints it.
+  test("R10: a REACT_APP_BASE_API_DEV without a scheme makes every call throw; the catch-path FAIL lines print no hash and exit 1", async () => {
+    loadVerify();
+    const srv = await startServer();
+    try {
+      const apps = tmpDir();
+      bothApps(apps, srv.base.replace(/^http:\/\//, ""));
+      const r = await runVerify(apps);
+      assert.equal(srv.requests.length, 0, "a scheme-less URL never reaches the server");
+      assertNoHashPrefix(r);
+      assertAllFail(r);
+    } finally { await srv.close(); }
+  });
+
+  // F3. design.md: "If the read itself throws EACCES, treat it like unreadable and fall
+  // back". The preload makes readFileSync throw for any path ending in /.env, after
+  // envSource's stat/access checks have passed on a regular, readable file.
+  test("design.md race: an .env that passes stat/access but whose read throws EACCES falls back to .env.example with a note; 13 passed, exit 0", async () => {
+    loadVerify();
+    const srv = await startServer(shaped);
+    try {
+      const root = tmpDir();
+      const preload = path.join(root, "eacces-preload.js");
+      fs.writeFileSync(preload, [
+        'const fs = require("fs");',
+        "const orig = fs.readFileSync;",
+        "fs.readFileSync = function (file, ...rest) {",
+        '  if (String(file).endsWith("/.env")) {',
+        "    const e = new Error(\"EACCES: permission denied, open '\" + file + \"'\");",
+        '    e.code = "EACCES"; e.errno = -13; e.syscall = "open"; e.path = String(file);',
+        "    throw e;",
+        "  }",
+        "  return orig.call(this, file, ...rest);",
+        "};",
+      ].join("\n") + "\n");
+      const apps = path.join(root, "apps");
+      const realA = "hash=from-dot-env-a";
+      const realS = "hash=from-dot-env-s";
+      put(path.join(apps, "admin", ".env"), appEnv(srv.base, realA));
+      put(path.join(apps, "admin", ".env.example"), appEnv(srv.base, A));
+      put(path.join(apps, "student", ".env"), appEnv(srv.base, realS));
+      put(path.join(apps, "student", ".env.example"), appEnv(srv.base, S));
+      const r = await runVerify(apps, ["--require", preload]);
+
+      const note = (app) => r.lines.findIndex((l) => l.startsWith("note:") && l.includes(app)
+        && l.includes(path.join(apps, app, ".env.example")));
+      assert.ok(note("admin") >= 0, `no fallback note naming admin and its .env.example:\n${r.all}`);
+      assert.ok(note("student") >= 0 && note("student") !== note("admin"), `no fallback note naming student and its .env.example:\n${r.all}`);
+      assert.ok(r.firstResult > Math.max(note("admin"), note("student")), `notes must come before the results:\n${r.all}`);
+      assert.equal(srv.requests.length, 13, r.all);
+      srv.requests.forEach((q, n) => assert.ok(q.url.endsWith(n < 7 ? A : S), `request ${n} must use the .env.example hash: ${q.url}\n${r.all}`));
+      assert.match(r.stdout, /^13 passed, 0 failed$/m, r.all);
+      assert.equal(r.code, 0, r.all);
+      assert.ok(![A, S, realA, realS].some((h) => r.all.includes(h)), `hash printed (R10):\n${r.all}`);
+    } finally { await srv.close(); }
+  });
+
+  // F4. R4's skip/error is for "neither file". An .env.example that exists but can't be
+  // read is not that case: say so, for either app, and stop before any request.
+  for (const app of ["admin", "student"]) {
+    test(`R4: ${app} with no .env and an .env.example of mode 000 exits 1 before any request, naming ${app}, that file and "unreadable" -- not "neither" (skipped when running as root, where chmod does not stop reads)`,
+      { skip: IS_ROOT && "running as root: chmod 000 does not stop reads" }, async () => {
+        loadVerify();
+        const srv = await startServer(shaped);
+        try {
+          const apps = tmpDir();
+          const other = app === "admin" ? "student" : "admin";
+          put(path.join(apps, other, ".env"), appEnv(srv.base, other === "admin" ? A : S));
+          const template = path.join(apps, app, ".env.example");
+          put(template, appEnv(srv.base, app === "admin" ? A : S));
+          fs.chmodSync(template, 0o000);
+          const r = await runVerify(apps);
+
+          assert.equal(r.code, 1, `an unreadable ${app} template must exit 1, not skip or pass:\n${r.all}`);
+          assert.equal(srv.requests.length, 0, r.all);
+          assert.deepEqual(r.results, [], r.all);
+          const line = r.all.split("\n").find((l) => l.includes(app) && l.includes(template) && /unreadable/i.test(l));
+          assert.ok(line, `no line naming ${app}, ${template} and "unreadable":\n${r.all}`);
+          assert.doesNotMatch(r.all, /neither/i, `the template exists; "neither" is false:\n${r.all}`);
+        } finally { await srv.close(); }
+      });
+  }
 });
