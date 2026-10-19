@@ -587,3 +587,52 @@ describe("review fixes: redaction of cut-off hashes, the catch path, the read ra
       });
   }
 });
+
+// ---- review round 2: overlapping hashes (R10) -------------------------------------
+//
+// Codex re-review: verify.js redacts the two hashes one after the other, so when one
+// app's hash is a prefix of the other's, redacting the shorter one first leaves the
+// rest of the longer token in that app's lines ("?<REACT_APP_HASH_DEV>-private-...").
+// Both directions are pinned, so that a fix which only reorders by app (student
+// first, say) still fails one of them; only longest-first redaction passes both.
+
+describe("review round 2: overlapping hashes are fully redacted", () => {
+  const PAIRS = [
+    { name: "admin's hash is a prefix of student's", admin: "hash=shared", student: "hash=shared-private-student-token", suffix: "-private-student-token" },
+    { name: "student's hash is a prefix of admin's", admin: "hash=joint-private-admin-token", student: "hash=joint", suffix: "-private-admin-token" },
+  ];
+  const ESC = PLACEHOLDER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  for (const p of PAIRS) {
+    test(`R10: ${p.name} -- no printed line carries the longer token's suffix (${p.suffix}) or either full value; result and got: lines end in ${PLACEHOLDER}`, async () => {
+      loadVerify();
+      const srv = await startServer(echo);
+      try {
+        const apps = tmpDir();
+        put(path.join(apps, "admin", ".env"), appEnv(srv.base, p.admin));
+        put(path.join(apps, "student", ".env"), appEnv(srv.base, p.student));
+        const r = await runVerify(apps);
+        const ctx = `admin=${JSON.stringify(p.admin)} student=${JSON.stringify(p.student)}\n${r.all}`;
+
+        assert.equal(srv.requests.length, 13, ctx);
+        srv.requests.forEach((q, n) => assert.ok(q.url.endsWith(n < 7 ? p.admin : p.student), `request ${n} must send the real hash: ${q.url}\n${ctx}`));
+
+        const printed = r.all.split("\n");
+        const suffixLines = printed.filter((l) => l.includes(p.suffix));
+        assert.deepEqual(suffixLines, [], `printed lines carry the rest of the longer token (${p.suffix}) (R10)\n${ctx}`);
+        const fullLines = printed.filter((l) => l.includes(p.admin) || l.includes(p.student));
+        assert.deepEqual(fullLines, [], `printed lines carry a full hash (R10)\n${ctx}`);
+
+        // Echo server: every call FAILs, its URL (and the echoed one) ending in the hash.
+        assert.equal(r.results.length, 13, ctx);
+        const badResults = r.results.filter((l) => !(l.startsWith("FAIL") && new RegExp(`[?&]${ESC}$`).test(l)));
+        assert.deepEqual(badResults, [], `result lines must end in ?${PLACEHOLDER} or &${PLACEHOLDER}\n${ctx}`);
+        const got = r.lines.filter((l) => /^\s+got:/.test(l));
+        assert.equal(got.length, 13, ctx);
+        const badGot = got.filter((l) => !new RegExp(`[?&]${ESC}"\\}$`).test(l));
+        assert.deepEqual(badGot, [], `got: lines must echo a URL ending in ${PLACEHOLDER}\n${ctx}`);
+        assert.equal(r.code, 1, `a failing call must exit 1 (R8)\n${ctx}`);
+      } finally { await srv.close(); }
+    });
+  }
+});
