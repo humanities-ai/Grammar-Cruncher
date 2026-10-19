@@ -5,7 +5,7 @@ const initialState = {
   combinedWordsList: "",
 };
 
-export default function (state = initialState, action) {
+export default function combinedWordsReducer (state = initialState, action) {
   switch (action.type) {
     case UPDATE_COMBINED_WORDS:
       if (action.payload === "reset") {

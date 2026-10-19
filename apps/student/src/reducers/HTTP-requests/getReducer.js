@@ -27,7 +27,7 @@ const initialState = {
   sentenceExamples: null,
 };
 
-export default function (state = initialState, action) {
+export default function getReducer (state = initialState, action) {
   switch (action.type) {
     case GET_ALL_ASSIGNMENTS:
       return {

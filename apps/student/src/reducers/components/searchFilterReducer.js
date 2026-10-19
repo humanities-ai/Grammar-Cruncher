@@ -59,7 +59,7 @@ const initialState = {
   }
 };
 
-export default function(state = initialState, action) {
+export default function searchFilterReducer(state = initialState, action) {
   switch (action.type) {
     case ALPHABETICAL_ADD_FILTER:
       return {

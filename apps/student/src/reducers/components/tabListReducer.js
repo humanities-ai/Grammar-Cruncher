@@ -5,7 +5,7 @@ const initialState = {
   selectedIndex: 0
 };
 
-export default function(state = initialState, action) {
+export default function tabListReducer(state = initialState, action) {
   switch (action.type) {
     case UPDATE_INDEX:
       return {

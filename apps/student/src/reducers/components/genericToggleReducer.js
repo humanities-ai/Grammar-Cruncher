@@ -11,7 +11,7 @@ const initialState = {
   phraseBuilderMultiSelect: false,
 };
 
-export default function (state = initialState, action) {
+export default function genericToggleReducer (state = initialState, action) {
   switch (action.type) {
     case UPDATE_TOGGLE:
       return {

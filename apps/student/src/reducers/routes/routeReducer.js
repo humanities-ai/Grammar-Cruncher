@@ -11,7 +11,7 @@ const initialState = {
   sectionID: ""
 };
 
-export default function(state = initialState, action) {
+export default function routeReducer(state = initialState, action) {
   switch (action.type) {
     case UPDATE_ASSIGNMENT_ID:
       return {
