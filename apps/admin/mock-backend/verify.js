@@ -114,11 +114,20 @@ async function main() {
   const student = resolve("student");
   for (const a of [admin, student]) if (a.env && a.env.REACT_APP_HASH_DEV) secrets.push(a.env.REACT_APP_HASH_DEV);
 
+  // Why an app has no values: no env file at all, or a .env it can't use and no template.
+  const noValues = (a) => {
+    const envFile = path.join(a.dir, ".env");
+    const example = path.join(a.dir, ".env.example");
+    return fs.existsSync(envFile)
+      ? `${envFile} is unreadable and there is no ${example}`
+      : `neither ${envFile} nor ${example} exists`;
+  };
+
   for (const a of [admin, student]) {
     if (a.unreadable) fail(`error: ${a.app}: ${a.unreadable} exists but is unreadable -- cannot run the contract check`);
   }
   if (!admin.src) {
-    fail(`error: admin has neither ${path.join(admin.dir, ".env")} nor ${path.join(admin.dir, ".env.example")} -- cannot run the contract check`);
+    fail(`error: admin: ${noValues(admin)} -- cannot run the contract check`);
   }
   const hasStudent = !!student.src;
   for (const a of [admin, student]) {
@@ -127,7 +136,7 @@ async function main() {
     }
   }
   if (!hasStudent) {
-    say(`note: student has neither .env nor .env.example in ${student.dir} -- skipping the student half of the contract`);
+    say(`note: student: ${noValues(student)} -- skipping the student half of the contract`);
   }
   for (const a of hasStudent ? [admin, student] : [admin]) {
     const missing = missingKeys(a.env);

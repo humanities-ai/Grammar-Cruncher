@@ -112,11 +112,12 @@ exactly `localhost:3000` and `:3001`. Admin uses the first two; student all four
 
 ### Testing
 `agent-verify fast` runs each affected app's lint + Jest (admin 20, student 41) and always the mock
-backend's `node:test` suite (15, via `EXTRA_FAST_CMD`); `agent-verify e2e` runs
+backend's `node:test` suite (43: 15 server, 28 for `verify.js`; via `EXTRA_FAST_CMD`); `agent-verify e2e` runs
 `scripts/contract.sh` (13 live calls). Pure logic and API contracts only: **no component tests**
 (React 16.8 would need `@testing-library/react` v11/v12; not installed), **no browser e2e**, and
 **the Rule Engine has no tests** (and no `pyproject.toml`, so agent-verify doesn't see it). Unit
-tests and `verify.js` read each app's `.env`; `REACT_APP_HASH_DEV` must stay non-empty
+tests and `verify.js` read each app's `.env`, or its `.env.example` when `.env` is missing or
+hidden; `REACT_APP_HASH_DEV` must stay non-empty
 (`httpUtils.test.js` asserts production URLs omit it). Admin lint gates on errors only
 and is warning-clean; student lint runs with `--max-warnings 0`, so any warning fails it. Under
 `CI=true` (GitHub, agent-verify) CRA 5 also turns warnings into **build errors**.
