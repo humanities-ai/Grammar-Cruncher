@@ -6,6 +6,9 @@ Integration branch: `ship/student-ci-build-lint`. Base: `feature-gc-2.0-ui` (`BA
 
 ## Open questions
 
+Resolved 2026-10-19: Trevor answered yes to 1 and 2, and T5 made both edits (root `README.md` line 40;
+AGENTS.md student count 13 → 41). 3 is his to do by hand. 4 needed no answer.
+
 1. **Root `README.md` goes stale after T4, and R9 doesn't list it.** Line 40 says
    `npm run lint` is "eslint in both apps; fails on errors, warnings pass". Once T4 adds
    `--max-warnings 0`, student lint fails on any warning (admin's still doesn't). R9 covers "docs
