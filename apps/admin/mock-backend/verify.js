@@ -94,15 +94,16 @@ async function main() {
   // falls back like any other unreadable one.
   const resolve = (app) => {
     const dir = path.join(appsDir, app);
+    const example = path.join(dir, ".env.example");
     let src = envSource(dir);
     if (!src) return { app, dir, src: null };
     try {
       return { app, dir, src, env: loadEnv(src.file) };
     } catch (e) {
-      const example = path.join(dir, ".env.example");
-      if (src.fallback || !fs.existsSync(example)) return { app, dir, src: null };
+      if (src.fallback) return { app, dir, src: null, unreadable: example };
+      if (!fs.existsSync(example)) return { app, dir, src: null };
       src = { file: example, fallback: true, reason: "unreadable" };
-      try { return { app, dir, src, env: loadEnv(example) }; } catch (e2) { return { app, dir, src: null }; }
+      try { return { app, dir, src, env: loadEnv(example) }; } catch (e2) { return { app, dir, src: null, unreadable: example }; }
     }
   };
 
@@ -110,6 +111,9 @@ async function main() {
   const student = resolve("student");
   for (const a of [admin, student]) if (a.env && a.env.REACT_APP_HASH_DEV) secrets.push(a.env.REACT_APP_HASH_DEV);
 
+  for (const a of [admin, student]) {
+    if (a.unreadable) fail(`error: ${a.app}: ${a.unreadable} exists but is unreadable -- cannot run the contract check`);
+  }
   if (!admin.src) {
     fail(`error: admin has neither ${path.join(admin.dir, ".env")} nor ${path.join(admin.dir, ".env.example")} -- cannot run the contract check`);
   }
@@ -135,11 +139,12 @@ async function main() {
     const url = build(parser);
     try {
       const res = await fetch(url, { headers: { Origin: `http://localhost:${app === "admin" ? 3000 : 3001}` } });
-      const data = await res.json();
-      const ok = res.status === 200 && check(data);
+      let data, isJson = true;
+      try { data = await res.json(); } catch (e) { isJson = false; }
+      const ok = isJson && res.status === 200 && check(data);
       say(`${ok ? "PASS" : "FAIL"}  ${app.padEnd(7)} ${name.padEnd(24)} ${res.status}  ${url.replace(/^http:\/\/localhost:3002/, "")}`);
       ok ? pass++ : failed++;
-      if (!ok) say("      got: " + JSON.stringify(data).slice(0, 200));
+      if (!ok) say("      got: " + (isJson ? redact(JSON.stringify(data)).slice(0, 200) : "response is not JSON"));
     } catch (e) {
       say(`FAIL  ${app.padEnd(7)} ${name.padEnd(24)} ${e.message}`);
       failed++;
