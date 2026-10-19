@@ -31,7 +31,7 @@
     "start": "PORT=3001 NODE_OPTIONS=--openssl-legacy-provider react-scripts start",
     "build": "NODE_OPTIONS=--openssl-legacy-provider react-scripts build",
     "test": "NODE_OPTIONS=--openssl-legacy-provider react-scripts test",
-    "lint": "eslint src --ext .js,.jsx",
+    "lint": "eslint src --ext .js,.jsx --max-warnings 0",
     "test:ci": "CI=true NODE_OPTIONS=--openssl-legacy-provider react-scripts test --maxWorkers=2",
     "eject": "react-scripts eject"
   },

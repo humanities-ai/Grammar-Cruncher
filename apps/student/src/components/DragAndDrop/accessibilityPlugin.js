@@ -10,7 +10,7 @@ import {
 import store from "../../store";
 import { updateTrayToggle } from "../../actions/components/trayActions";
 
-export default function(grid, container, unmount = false) {
+export default function accessibilityPlugin(grid, container, unmount = false) {
   let savedPlaceholder;
   const plugin = {
     routeListener: (e) => {

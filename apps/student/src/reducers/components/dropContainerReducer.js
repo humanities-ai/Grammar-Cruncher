@@ -6,7 +6,7 @@ const initialState = {
   droppedID: null,
 };
 
-export default function (state = initialState, action) {
+export default function dropContainerReducer (state = initialState, action) {
   switch (action.type) {
     case UPDATE_DROPPED_ITEMS:
       if (action.payload !== "reset") {

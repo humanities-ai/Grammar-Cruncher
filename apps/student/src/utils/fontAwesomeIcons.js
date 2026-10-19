@@ -39,7 +39,7 @@ import {
   faUsers
 } from "@fortawesome/free-solid-svg-icons";
 
-export default [
+const fontAwesomeIcons = [
   faArrowDown,
   faArrowRight,
   faArrowLeft,
@@ -79,3 +79,5 @@ export default [
   faTrashAlt,
   faUsers
 ];
+
+export default fontAwesomeIcons;

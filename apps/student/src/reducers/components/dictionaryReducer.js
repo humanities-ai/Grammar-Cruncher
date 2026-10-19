@@ -10,7 +10,7 @@ const initialState = {
   toggleFilter: false
 };
 
-export default function(state = initialState, action) {
+export default function dictionaryReducer(state = initialState, action) {
   switch (action.type) {
     case DICTIONARY_RESET:
       return {

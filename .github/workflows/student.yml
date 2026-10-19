@@ -51,8 +51,9 @@ jobs:
       - name: Create .env
         run: cp apps/student/.env.example apps/student/.env
 
-      # This app currently has 16 eslint warnings and no errors. eslint exits
-      # non-zero only on errors, so warnings stay visible without failing CI.
+      # The lint script runs eslint with --max-warnings 0, so any warning fails
+      # this step. GitHub sets CI=true, under which CRA 5 also turns warnings
+      # into build errors.
       - name: Lint
         run: npm run lint -w gc-student
 
@@ -61,12 +62,5 @@ jobs:
 
       # The build is the check that catches a broken dependency tree — a bad
       # react-scripts resolves fine but produces no bundle.
-      #
-      # CI=false: GitHub sets CI=true, and under it CRA 5 turns lint warnings
-      # into build errors. This app has 16 warnings, so the build would always
-      # fail. Lint above still reports them; it just stops them breaking the
-      # build. Remove this once the warnings are fixed.
       - name: Build
         run: npm run build -w gc-student
-        env:
-          CI: false

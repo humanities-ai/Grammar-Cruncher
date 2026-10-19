@@ -17,7 +17,7 @@ const initialState = {
   backButtonClick: false,
 };
 
-export default function (state = initialState, action) {
+export default function assignmentReducer (state = initialState, action) {
   switch (action.type) {
     case RESET_ASSIGNMENT:
       return {

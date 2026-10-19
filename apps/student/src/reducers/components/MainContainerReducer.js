@@ -7,7 +7,7 @@ const initialState = {
   section: "",
 };
 
-export default function (state = initialState, action) {
+export default function MainContainerReducer (state = initialState, action) {
   switch (action.type) {
     case UPDATE_TITLE:
       return {

@@ -14,7 +14,7 @@ const initialState = {
   deleteGrid: null
 };
 
-export default function(state = initialState, action) {
+export default function trayReducer(state = initialState, action) {
   switch (action.type) {
     case UPDATE_RENDER_TRAY:
       return {

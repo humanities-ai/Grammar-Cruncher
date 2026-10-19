@@ -132,7 +132,7 @@ site root. See the root README's "Deployment".
 ### Tests
 
 ```bash
-npm run lint       # eslint; fails on errors only (16 warnings currently pass)
+npm run lint       # eslint; fails on any warning (--max-warnings 0)
 npm run test:ci    # Jest, single pass
 npm test           # Jest watch mode, for development
 ```
