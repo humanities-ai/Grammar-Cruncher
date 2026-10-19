@@ -14,7 +14,8 @@
 // Env files: an app's .env is used alone when it is a regular, readable file.
 // If it is missing, unreadable (e.g. masked by a sandbox) or not a regular file,
 // the .env.example beside it is used instead and a "note:" line says so. With
-// neither file, admin is an error and student is skipped. The values in use must
+// neither file, admin is an error and student is skipped; an .env.example that exists but
+// cannot be read is an error (exit 1) for either app. The values in use must
 // include REACT_APP_BASE_API_DEV, REACT_APP_DEV_VERSION and REACT_APP_HASH_DEV,
 // or the check exits 1 before making any call.
 //
@@ -86,7 +87,9 @@ async function main() {
 
   // Every printed line goes through say(): a literal (not RegExp) replace of both hashes.
   const secrets = [];
-  const redact = (text) => secrets.reduce((t, h) => t.split(h).join(PLACEHOLDER), String(text));
+  // Longest first: if one hash is a prefix of the other, replacing the shorter first would
+  // leave the rest of the longer one printed.
+  const redact = (text) => [...secrets].sort((a, b) => b.length - a.length).reduce((t, h) => t.split(h).join(PLACEHOLDER), String(text));
   const say = (text = "", stream = process.stdout) => stream.write(redact(text) + "\n");
   const fail = (text) => { say(text, process.stderr); process.exit(1); };
 

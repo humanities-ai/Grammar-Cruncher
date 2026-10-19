@@ -20,7 +20,8 @@ apps' `.env` files (or the `.env.example` beside each when `.env` is missing or 
 `note:` line), calls all 13 endpoints the apps actually use, and asserts the
 response shape each consumer depends on — so a changed URL, `.env` value or payload shape
 fails loudly instead of showing up as an empty list in the UI. It skips the student half
-gracefully if `apps/student` has neither file, exits 1 if admin has neither or a needed `REACT_APP_*`
+gracefully if `apps/student` has neither file, exits 1 if admin has neither, if an `.env.example`
+exists but cannot be read (either app), or if a needed `REACT_APP_*`
 value is missing, and prints `<REACT_APP_HASH_DEV>` rather than the hash.
 
 No `npm install` needed for this — it uses only Node's standard library. Requires Node 14+.
