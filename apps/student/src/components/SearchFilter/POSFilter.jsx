@@ -32,7 +32,7 @@ const POSFilter = props => {
   return (
     <div key={uuid()}>
       <hr className="filter__hr" />
-      <dt role="heading" className="filter__category">
+      <dt role="heading" aria-level="2" className="filter__category">
         <button
           aria-controls={bodyID}
           aria-expanded={toggleValue}
