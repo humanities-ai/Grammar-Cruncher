@@ -138,7 +138,8 @@ workspace (`npm ci -w gc-<app>`) and copy `.env.example` to `.env`. None needs s
   token) is a placeholder the mock ignores. `rule-engine/.env` holds `DEEPL_API_KEY` and
   `ANTHROPIC_API_KEY` (without them `/translate` and `/examples` return empty); `load_dotenv()`
   resolves against the cwd, so start uvicorn from `rule-engine/`. `demo/keys.env` holds the demo's
-  keys. Agents never read any of these.
+  keys. Agents never read any of these. Inside Claude Code's sandbox they're unreadable anyway, so
+  agent-verify exports the `.env.example` values instead (`ENV_FALLBACK_FROM` in `.kit/verify.env`).
 - Run the stack with `scripts/dev.sh start|status|stop [svc]|logs <svc>` (mock 3002, rules 8000,
   admin 3000/admin, student 3001). Start the mock backend first or every list is empty.
 
