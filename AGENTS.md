@@ -1,0 +1,175 @@
+# AGENTS.md — gc
+
+Read by Claude Code (via CLAUDE.md), Codex and other agents. Project facts only; how agents work
+(verify, specs, safety) comes from the web agent kit's rules.
+
+## What this is
+**Grammar Cruncher (GC)** — a University of Florida German-language learning tool, and one half of
+**TDP — True Digital Poesis**. The other half, the **Event Cruncher Stylus (ECS)**, is a separate
+application not in this repo; the only seam is the student app's export file (see "ECS contract").
+
+- **Instructors** (`apps/admin`) author the dictionary, vocab lists, courses, sections and
+  assignments. Admin is the **only writer** in the system.
+- **Students** (`apps/student`) open an assignment by deep link, build German sentences clause by
+  clause from the vocab baskets with live feedback, then copy the result or export JSON for ECS.
+  The student app never POSTs, PUTs or DELETEs.
+- Admin's assignment-list **Preview** opens `{REACT_APP_STUDENT_URL}/assignment?c=…&s=…&a=…` — the
+  student app's real rendering is the only way to see what an instructor built.
+
+Read the per-app deep docs before non-trivial work: `apps/<app>/ARCHITECTURE.md` (each app's
+`README.md` is the runbook; `ABOUT-THE-*.md` are the non-technical companions). Stale in them: both
+say "there are no test files" (§13 admin, §12 student) — there are; and the student header says
+"CRA 3.0.1" (it is react-scripts 5.0.1; its §12 is right).
+
+## Layout
+npm-workspaces monorepo. The apps were separate repos (`humanities-ai/gc-admin`, `gc-student`)
+until 2026-10-18; their histories are rewritten under `apps/`; `scripts/` and `demo/` came from
+`apps/admin` (use `git log --follow`).
+
+| Path | Owns |
+|---|---|
+| `apps/admin` (`gc-admin`) | Instructor app. Also `mock-backend/`: zero-dependency stand-in for the backend API that **both** apps use locally (:3002). |
+| `apps/student` (`gc-student`) | Student app. Also `rule-engine/`: FastAPI + spaCy German NLP service **both** apps use (:8000). |
+| `packages/` | Shared code. **Empty** — nothing is extracted; the apps keep drifted copies of the same files (`httpUtils.js`, `AutoComplete/`, `PartOfSpeech/`, SCSS partials). A fix to one copy does not reach the other. |
+| `scripts/` | `dev.sh` (whole stack, loopback only), `ci.sh` (CI locally), `contract.sh` (mock-backend contract check). |
+| `demo/` | Docker bundle: both apps, mock backend and Rule Engine behind one loopback port. |
+
+Neither app imports the other. The real cross-app contracts are the backend API (pinned by
+`mock-backend/verify.js`), the Rule Engine's four endpoints, and the ECS export.
+
+```
+apps/admin (3000) ──writes──▶ GC backend API ◀──reads── apps/student (3001)
+                              (real, external — or apps/admin/mock-backend on :3002)
+       └──────────▶ Rule Engine (8000) ◀──────────┘   spaCy · german-nouns · de.wiktionary · DeepL · Claude Haiku
+```
+
+```bash
+npm ci                                  # one root lockfile; Node 20.20.2 / Python 3.12.14 via mise.toml
+cp apps/admin/.env.example apps/admin/.env; cp apps/student/.env.example apps/student/.env
+scripts/dev.sh start                    # dev.sh and ci.sh create a missing .env themselves
+npm test | npm run lint | npm run build # both apps (builds sequential); npm run ci = scripts/ci.sh [--quick]
+npm run <script> -w gc-admin            # one app (or -w gc-student); e.g. test:mock, mock-backend:verify
+cd apps/admin && npx react-styleguidist server            # live component docs
+cd apps/student/rule-engine && python -m venv venv && ./venv/bin/pip install -r requirements.txt
+./venv/bin/uvicorn main:app --port 8000 # from rule-engine/ (cwd matters for its .env)
+```
+
+## Stack and conventions
+- **Versions differ — never assume parity.** admin: react-scripts **3.0.1** (webpack 4, jest 24,
+  eslint 5); student: **5.0.1** (webpack 5, jest 27, eslint 8). Shared deps mostly resolve to
+  different versions (axios 0.19 vs 1.19, react 16.8.6 vs 16.13.1, …). Student only: SCSS `url()`
+  resolves against the declaring partial (`../../assets/…` in `styles/components/`), and the dev
+  overlay surfaces unhandled promise rejections.
+- **React 16.8 class components throughout.** No hooks, no function components.
+- **`actions/` and `reducers/` are parallel trees** (`components/`, `forms/`, `HTTP-requests/`,
+  `pages/`, `routes/`); a new slice goes in both. **All action type strings live in
+  `src/actions/types.js`** as namespaced objects — no string literals elsewhere.
+- **Two HTTP surfaces, kept separate.** Backend API: *always* through `apiParser()` in
+  `src/utils/httpUtils.js`. Rule Engine: bare `axios` against `REACT_APP_RULE_ENGINE_URL`, never
+  through `apiParser`; optional — both apps degrade gracefully when it is down.
+- **`devParam` trap:** `apiParser` appends `REACT_APP_HASH_DEV` as a query string in dev; if the
+  endpoint already has one, pass `devParam: "&"` (callers: `getSpecificWord` in both apps, both
+  admin bulk-import paths).
+- **SCSS is global and BEM-ish**, partials imported in fixed order by `main.scss`; no CSS modules.
+  New component classes carry their own prefix (student 2.0 builder: `cs__`). `rem` on a 10px root.
+- **Failures are alerts, not exceptions.** No error boundaries; a rejected request skips the rest
+  of the thunk chain and the alert banner is the only signal.
+- `NODE_OPTIONS=--openssl-legacy-provider` is in every app script and must stay. `node-sass` is a
+  package alias for `sass`. `npm run typecheck` does nothing (no TypeScript).
+
+**Admin:** everything is `/admin`-prefixed (`package.json` `homepage` *and* `routes/index.js` — change
+both or neither; `http://localhost:3000/` is NotFound). `src/components/` is a real design system
+(22 styleguidist docs; `styleguide/` is a committed build — regenerate, don't edit). Pages pass
+`title`/`primaryBTN` to `PageTemplate`, never render their own `<h1>`. The **options/selection
+idiom** in `reducers/forms/dictionaryReducer.js`: every attribute is `xOptions` (legal values,
+render the radios) + `xSelection` (**always an array**; checkboxes are booleans by length) — add
+values in the reducer, and new fields must follow it or `postActions.js` can't build payloads.
+**Four-beat writes** in `post/put/deleteActions.js`: request → `UPDATE_ALERT` → refetch the
+collection → set the form's `submitted` flag (the form `<Redirect>`s on it). Word edits PUT to
+`word/{originalPos}/{id}` with the *new* POS in the body. `GET word/spelling?spelling=X` returns
+POS-keyed buckets, several entries per bucket possible. Vocab lists are POSTed at step 0 and PUT at
+step 2 (abandoning leaves an empty list). Only three vocab buckets exist (articles, prepositions,
+pronouns all go to `modifierlist` with a `pos` field). **Two unrelated "Bulk Add"s**: the
+dictionary's (calls the Rule Engine, imports thin placeholders) and the vocab list's (dictionary
+lookups only) — name which.
+
+**Student:** navigation state is query params (`c`, `s`, `a`, `bypass=true`); with the mock seeded,
+`/assignment?c=2&s=3&a=201` works. `state.assignment.sentence` is an **object keyed by position**;
+cleared slots store `text: []` — guard with `text.length > 0 && text[0] !== ""`. The loading gate is
+`Array.isArray(assignment)` (initial state `[]`) — don't "fix" it to `{}`. **`pages/Assignment/
+ConstructSentence.jsx` is the app** (three-column builder, HTML5 drag-and-drop, chip editing,
+`staged` vs `clauses`); read `ARCHITECTURE.md` §7 first — mousedown-preventDefault activation, the
+off-by-one index corrections, always-rendered drop zones and atomic `handleLockClause` all regress
+if "simplified". ~1,800 lines are unreachable 1.0 legacy (§9 maps it; it includes
+`accessibilityPlugin.js`, the only keyboard dragging). Commented-out code here is load-bearing
+context. Nothing is persisted. No debounce: every chip edit/drop fires one DeepL and one Claude
+Haiku call; `getExamples` has a sequence guard, `getTranslation` doesn't.
+
+**Rule Engine** (`apps/student/rule-engine/main.py`): `/word-info` (spaCy `de_core_news_md`),
+`/paradigm` (german-nouns; verbs scraped from de.wiktionary; `{type: "unsupported"}` otherwise),
+`/translate` (DeepL), `/examples` (Claude Haiku, three A1–B1 continuations). CORS allow-list is
+exactly `localhost:3000` and `:3001`. Admin uses the first two; student all four.
+
+### Testing
+`agent-verify fast` runs each affected app's lint + Jest (admin 20, student 13) and always the mock
+backend's `node:test` suite (15, via `EXTRA_FAST_CMD`); `agent-verify e2e` runs
+`scripts/contract.sh` (13 live calls). Pure logic and API contracts only: **no component tests**
+(React 16.8 would need `@testing-library/react` v11/v12; not installed), **no browser e2e**, and
+**the Rule Engine has no tests** (and no `pyproject.toml`, so agent-verify doesn't see it). Unit
+tests and `verify.js` read each app's `.env`; `REACT_APP_HASH_DEV` must stay non-empty
+(`httpUtils.test.js` asserts production URLs omit it). Lint gates on errors: admin is
+warning-clean; student has 16 `import/no-anonymous-default-export` warnings, which CRA 5 turns into
+**build errors under `CI=true`** (`student.yml` builds with `CI=false`; agent-verify can't).
+
+CI (GitHub Actions, path-filtered): `admin.yml` (lint, tests, mock tests, build), `student.yml`
+(lint, tests, build), `contract.yml` (contract check), `verify.yml` (gitleaks). Jobs install one
+workspace (`npm ci -w gc-<app>`) and copy `.env.example` to `.env`. None needs secrets.
+
+## Data and environments
+- **No database in this repo.** Content lives in the external GC backend API (production:
+  `https://grammarcruncher.languages.ufl.edu/api`). Locally, the mock backend serves seeded synthetic
+  data from `mock-backend/data.json` (gitignored); `npm run mock-backend:reset -w gc-admin` reseeds.
+  Agents use only the mock backend.
+- **Which API a build talks to:** `apiParser` uses the dev host (`REACT_APP_BASE_API_DEV`, :3002)
+  only under `NODE_ENV=development` or `REACT_APP_DEV_HARDSET=true`. **Any production build talks to
+  the production API**, and it has no authentication.
+- `.env` files are never committed (`.gitignore`; purged from imported history). Each app's
+  `.env.example` holds the public build-time `REACT_APP_*` values; `REACT_APP_HASH_DEV` (dev API
+  token) is a placeholder the mock ignores. `rule-engine/.env` holds `DEEPL_API_KEY` and
+  `ANTHROPIC_API_KEY` (without them `/translate` and `/examples` return empty); `load_dotenv()`
+  resolves against the cwd, so start uvicorn from `rule-engine/`. `demo/keys.env` holds the demo's
+  keys. Agents never read any of these.
+- Run the stack with `scripts/dev.sh start|status|stop [svc]|logs <svc>` (mock 3002, rules 8000,
+  admin 3000/admin, student 3001). Start the mock backend first or every list is empty.
+
+## Deploy
+Nothing here builds production. `bitbucket-pipelines.yml` (slated for replacement) triggers the
+`gc-admin-built-files` and `gc-student-built-files` pipelines, which publish admin to
+`grammarcruncher.languages.ufl.edu/admin/` and student to the site root. No preview deploys exist;
+agents make none. `npm run deploy` in admin points at a `test.sh` that doesn't exist.
+
+## Never
+- Never send requests to `grammarcruncher.languages.ufl.edu`, and never serve a production build
+  locally (it writes to the production API). Both are in `.kit/deny-commands`.
+- Never bind a service to `0.0.0.0` or `::`. Neither app has auth, and dev boxes have public IPs. URLs
+  compiled into the bundle resolve in the viewer's browser, and the CORS allow-list is
+  `localhost`-only. Forward ports over SSH to `127.0.0.1` (not `localhost`, which can be `::1`).
+- Never delete/regenerate `package-lock.json`, `npm dedupe` or `npm audit fix --force`. Nothing is
+  hoisted (root `node_modules` holds only the two workspace links), and CRA 3's preflight aborts
+  admin's build if it finds a different `webpack`/`jest`/`eslint`/`babel-*` higher in the tree.
+  Add deps with `npm install <pkg> -w gc-<app>`, then check `ls node_modules` shows only the links.
+- Never upgrade or align dependencies between the apps unless that is the task.
+- Never run two production builds at once, or a build beside the dev stack, on a small box. The
+  Rule Engine is ~600MB (`dev.sh stop rules`). A heap ceiling means calling the binary directly:
+  `NODE_OPTIONS="--openssl-legacy-provider --max-old-space-size=1400" ./node_modules/.bin/react-scripts build`.
+
+## Known traps
+- **The ECS `mapping` contract.** Each assignment position carries a `mapping` (`WHO`, `WHAT`,
+  `WHERE`, `WHEN`, `HOW`, `WHY`) set in admin; the student export groups slot text by it into
+  `gc-export-{assignmentId}.json` (`source: "grammar_cruncher"`). **A blank or unknown mapping is
+  silently dropped from the export.** Admin's assignments reducer seeds six defaults, but a seventh
+  position gets `mapping: ""` (a unit test pins this). Highest-leverage validation gap here. The
+  student **ECS Switch** button is permanently disabled; the downloaded file is the whole integration.
+- No authentication anywhere: admin has no login; the student app's only access control is the
+  `c`/`s`/`a` consistency check in `pages/Assignment/index.js`. Access control is a deployment concern.
+- `http://localhost:3000/` is NotFound — admin lives at `/admin`.

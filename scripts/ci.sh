@@ -61,36 +61,9 @@ stage "admin lint"        "$ADMIN" npm run lint
 stage "admin unit tests"  "$ADMIN" npm run test:ci
 stage "mock backend tests" "$ADMIN" npm run test:mock
 
-# verify.js needs a live server; start one on a scratch port and data file so it
-# cannot disturb whatever you have authored locally.
-# verify.js derives its URLs from .env, so it must talk to :3002 specifically.
-# If the dev stack already has a server there, reuse it rather than colliding;
-# otherwise start a throwaway one against a scratch data file.
-bold "mock backend contract (verify.js)"
-VERIFY_PID=""
-VERIFY_DATA=""
-if curl -sf --max-time 2 "http://127.0.0.1:3002/v1.1/stat?hash=x" >/dev/null 2>&1; then
-  echo "using the server already on :3002 (your dev dataset — read-only checks)"
-else
-  VERIFY_DATA="$(mktemp -d)"
-  node "$ADMIN/mock-backend/server.js" --port 3002 --data "$VERIFY_DATA/data.json" --reset \
-    >"$VERIFY_DATA/server.log" 2>&1 &
-  VERIFY_PID=$!
-  for _ in $(seq 1 50); do
-    curl -sf --max-time 2 "http://127.0.0.1:3002/v1.1/stat?hash=x" >/dev/null && break
-    sleep 0.2
-  done
-fi
-
-if node "$ADMIN/mock-backend/verify.js"; then
-  PASSED+=("mock backend contract")
-else
-  FAILED+=("mock backend contract")
-  [[ -n "$VERIFY_DATA" ]] && tail -20 "$VERIFY_DATA/server.log"
-fi
-
-[[ -n "$VERIFY_PID" ]] && kill "$VERIFY_PID" 2>/dev/null
-[[ -n "$VERIFY_DATA" ]] && rm -rf "$VERIFY_DATA"
+# verify.js needs a live server on :3002; scripts/contract.sh starts a throwaway
+# one (or reuses the dev stack's) so it cannot disturb your local dataset.
+stage "mock backend contract (verify.js)" "$ROOT" "$SCRIPT_DIR/contract.sh"
 
 # ── apps/student ─────────────────────────────────────────────────────────────
 stage "student lint"       "$STUDENT" npm run lint

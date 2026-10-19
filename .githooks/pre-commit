@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Block commits that contain secrets or real .env files. Enabled with: git config core.hooksPath .githooks
+set -euo pipefail
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+if grep -E '(^|/)\.env($|\.)' <<<"$staged" | grep -Ev '\.(example|sample|template)$' | grep -q .; then
+  echo "pre-commit: refusing to commit a real .env file:" >&2
+  grep -E '(^|/)\.env($|\.)' <<<"$staged" | grep -Ev '\.(example|sample|template)$' | sed 's/^/  /' >&2
+  exit 1
+fi
+if ! command -v gitleaks >/dev/null; then
+  echo "pre-commit: gitleaks not installed — skipping secret scan (install it!)" >&2
+  exit 0
+fi
+gitleaks git --staged --no-banner --redact .

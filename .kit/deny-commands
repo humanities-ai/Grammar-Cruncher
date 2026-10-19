@@ -1,0 +1,22 @@
+# Commands agents must never run in this repo (extended regex, one per line), on top of the kit's
+# built-in production guards (prod deploys, publishing, prod migrations, remote databases, .env reads).
+# Matched against the whole command line; anchor scripts to execution so reading them still works.
+# /web-onboard proposes entries. Examples:
+# (^|[;&|(][[:space:]]*)(bash +|sh +)?[^ ;&|]*scripts/seed-prod\.sh
+# (^|[[:space:]])--env[= ]production([[:space:]]|$)
+
+# --- gc ------------------------------------------------------------------------------------------
+# The production backend has no authentication: any HTTP client aimed at it can change live content.
+(^|[;&|(][[:space:]]*)(curl|wget|http|https|xh)[[:space:]][^;&|]*grammarcruncher\.languages\.ufl\.edu
+# A production build talks to the PRODUCTION API (apiParser uses the dev host only under
+# NODE_ENV=development or REACT_APP_DEV_HARDSET=true), so serving one locally writes to production.
+(^|[;&|(][[:space:]]*)(npx +)?(serve|http-server)([[:space:]]|$)
+# apps/admin's deploy script (points at a test.sh that doesn't exist; deploys go through Bitbucket).
+(^|[;&|(][[:space:]]*)npm +(run +)?deploy([[:space:]]|$)
+# Neither app has auth and the dev box has a public IP: everything binds to loopback (see AGENTS.md).
+(--host|--bind)[= ]+(0\.0\.0\.0|::)([[:space:]]|$)|(^|[[:space:]])HOST=(0\.0\.0\.0|::)([[:space:]]|$)
+# The unhoisted root lockfile is load-bearing (CRA 3 preflight); these rewrite it.
+(^|[;&|(][[:space:]]*)npm +(audit +fix[^;&|]*--force|dedupe|ddp)([[:space:]]|$)
+(^|[;&|(][[:space:]]*)rm +[^;&|]*package-lock\.json
+# The demo bundle's real DeepL/Anthropic keys (keys.env.example is fine).
+(^|[/[:space:]"'=])keys\.env([^.[:alnum:]_-]|$)
