@@ -6,7 +6,8 @@
 #
 # verify.js needs a live server; start one on a scratch data file so it
 # cannot disturb whatever you have authored locally.
-# verify.js derives its URLs from .env, so it must talk to :3002 specifically.
+# verify.js derives its URLs from each app's .env (or .env.example when .env is
+# missing or unreadable), so it must talk to :3002 specifically.
 # If the dev stack already has a server there, reuse it rather than colliding;
 # otherwise start a throwaway one against a scratch data file.
 #
