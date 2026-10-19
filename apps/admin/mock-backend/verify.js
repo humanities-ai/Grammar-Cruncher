@@ -3,13 +3,25 @@
 // Contract check for the mock backend.
 //
 //   npm run mock-backend:verify     (with the server already running on :3002)
+//   node verify.js --apps-dir <dir> (admin in <dir>/admin, student in <dir>/student)
 //
 // This does NOT test the server in isolation. It re-implements apiParser() from
-// src/utils/httpUtils.js, reads both apps' .env files, and then calls
-// every backend endpoint the two apps actually use -- asserting the response
-// shape each consumer depends on. If someone changes a URL, an .env value, or a
-// payload shape in either app, this is what catches it.
+// src/utils/httpUtils.js, takes each app's REACT_APP_* values from its env file,
+// and then calls every backend endpoint the two apps actually use -- asserting
+// the response shape each consumer depends on. If someone changes a URL, an env
+// value, or a payload shape in either app, this is what catches it.
+//
+// Env files: an app's .env is used alone when it is a regular, readable file.
+// If it is missing, unreadable (e.g. masked by a sandbox) or not a regular file,
+// the .env.example beside it is used instead and a "note:" line says so. With
+// neither file, admin is an error and student is skipped. The values in use must
+// include REACT_APP_BASE_API_DEV, REACT_APP_DEV_VERSION and REACT_APP_HASH_DEV,
+// or the check exits 1 before making any call.
+//
+// Output never contains REACT_APP_HASH_DEV: it is shown as <REACT_APP_HASH_DEV>.
+// The requests themselves still send the real value.
 const fs = require("fs");
+const path = require("path");
 
 function loadEnv(file) {
   const env = {};
@@ -20,23 +32,32 @@ function loadEnv(file) {
   return env;
 }
 
+const REQUIRED_KEYS = ["REACT_APP_BASE_API_DEV", "REACT_APP_DEV_VERSION", "REACT_APP_HASH_DEV"];
+const missingKeys = (env) => REQUIRED_KEYS.filter((k) => !env[k]);
+
+const isRegular = (file) => {
+  try { return fs.statSync(file).isFile(); } catch (e) { return false; }
+};
+const isReadable = (file) => {
+  try { fs.accessSync(file, fs.constants.R_OK); return true; } catch (e) { return false; }
+};
+
+// Which env file an app's values come from: its .env if usable, else .env.example, else null.
+function envSource(appDir) {
+  const envFile = path.join(appDir, ".env");
+  const example = path.join(appDir, ".env.example");
+  let reason = "unreadable";
+  try { fs.statSync(envFile); } catch (e) { if (e && e.code === "ENOENT") reason = "missing"; }
+  if (reason !== "missing" && isRegular(envFile) && isReadable(envFile)) return { file: envFile, fallback: false };
+  if (!isRegular(example)) return null;
+  return { file: example, fallback: true, reason };
+}
+
 // Verbatim port of apiParser's development branch.
 const makeParser = (env) => (param1, { param2 = "", param3 = "", devParam = "" } = {}) =>
   `${env.REACT_APP_BASE_API_DEV}/${env.REACT_APP_DEV_VERSION}/${param1}` +
   `${param2 ? "/" + param2 : ""}${param3 ? "/" + param3 : ""}` +
   `${devParam ? devParam : "?"}${env.REACT_APP_HASH_DEV}`;
-
-const path = require("path");
-const adminEnv = loadEnv(path.join(__dirname, "..", ".env"));
-
-// apps/student sits beside apps/admin. If its .env has not been created yet
-// (cp .env.example .env), run the admin half rather than failing.
-const studentEnvFile = path.join(__dirname, "..", "..", "student", ".env");
-const hasStudent = fs.existsSync(studentEnvFile);
-const studentEnv = hasStudent ? loadEnv(studentEnvFile) : null;
-if (!hasStudent) {
-  console.log("note: apps/student/.env not found — skipping the student half of the contract\n");
-}
 
 // Exactly the calls each app's thunks make.
 const calls = [
@@ -56,24 +77,78 @@ const calls = [
   ["student", "getSpecificWord(Kind)", (p) => p("word", { param2: "spelling?spelling=Kind", devParam: "&" }), (d) => Array.isArray(d.noun)],
 ];
 
-(async () => {
-  let pass = 0, fail = 0;
+const PLACEHOLDER = "<REACT_APP_HASH_DEV>";
+
+async function main() {
+  const argv = process.argv.slice(2);
+  const i = argv.indexOf("--apps-dir");
+  const appsDir = i >= 0 && argv[i + 1] ? path.resolve(argv[i + 1]) : path.join(__dirname, "..", "..");
+
+  // Every printed line goes through say(): a literal (not RegExp) replace of both hashes.
+  const secrets = [];
+  const redact = (text) => secrets.reduce((t, h) => t.split(h).join(PLACEHOLDER), String(text));
+  const say = (text = "", stream = process.stdout) => stream.write(redact(text) + "\n");
+  const fail = (text) => { say(text, process.stderr); process.exit(1); };
+
+  // Resolve an app's values. A .env that passes the stat checks but still can't be read
+  // falls back like any other unreadable one.
+  const resolve = (app) => {
+    const dir = path.join(appsDir, app);
+    let src = envSource(dir);
+    if (!src) return { app, dir, src: null };
+    try {
+      return { app, dir, src, env: loadEnv(src.file) };
+    } catch (e) {
+      const example = path.join(dir, ".env.example");
+      if (src.fallback || !fs.existsSync(example)) return { app, dir, src: null };
+      src = { file: example, fallback: true, reason: "unreadable" };
+      try { return { app, dir, src, env: loadEnv(example) }; } catch (e2) { return { app, dir, src: null }; }
+    }
+  };
+
+  const admin = resolve("admin");
+  const student = resolve("student");
+  for (const a of [admin, student]) if (a.env && a.env.REACT_APP_HASH_DEV) secrets.push(a.env.REACT_APP_HASH_DEV);
+
+  if (!admin.src) {
+    fail(`error: admin has neither ${path.join(admin.dir, ".env")} nor ${path.join(admin.dir, ".env.example")} -- cannot run the contract check`);
+  }
+  const hasStudent = !!student.src;
+  for (const a of [admin, student]) {
+    if (a.src && a.src.fallback) {
+      say(`note: ${a.app}: using ${a.src.file} (${a.app} .env ${a.src.reason}); values are the public template ones`);
+    }
+  }
+  if (!hasStudent) {
+    say(`note: student has neither .env nor .env.example in ${student.dir} -- skipping the student half of the contract`);
+  }
+  for (const a of hasStudent ? [admin, student] : [admin]) {
+    const missing = missingKeys(a.env);
+    if (missing.length) fail(`error: ${a.app}: ${a.src.file} lacks ${missing.join(", ")} -- no calls made`);
+  }
+  say();
+
+  let pass = 0, failed = 0;
   for (const [app, name, build, check] of calls) {
     if (app === "student" && !hasStudent) continue;
-    const parser = makeParser(app === "admin" ? adminEnv : studentEnv);
+    const parser = makeParser(app === "admin" ? admin.env : student.env);
     const url = build(parser);
     try {
       const res = await fetch(url, { headers: { Origin: `http://localhost:${app === "admin" ? 3000 : 3001}` } });
       const data = await res.json();
       const ok = res.status === 200 && check(data);
-      console.log(`${ok ? "PASS" : "FAIL"}  ${app.padEnd(7)} ${name.padEnd(24)} ${res.status}  ${url.replace(/^http:\/\/localhost:3002/, "")}`);
-      ok ? pass++ : fail++;
-      if (!ok) console.log("      got:", JSON.stringify(data).slice(0, 200));
+      say(`${ok ? "PASS" : "FAIL"}  ${app.padEnd(7)} ${name.padEnd(24)} ${res.status}  ${url.replace(/^http:\/\/localhost:3002/, "")}`);
+      ok ? pass++ : failed++;
+      if (!ok) say("      got: " + JSON.stringify(data).slice(0, 200));
     } catch (e) {
-      console.log(`FAIL  ${app.padEnd(7)} ${name.padEnd(24)} ${e.message}`);
-      fail++;
+      say(`FAIL  ${app.padEnd(7)} ${name.padEnd(24)} ${e.message}`);
+      failed++;
     }
   }
-  console.log(`\n${pass} passed, ${fail} failed`);
-  process.exit(fail ? 1 : 0);
-})();
+  say(`\n${pass} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+}
+
+module.exports = { envSource, loadEnv, missingKeys };
+
+if (require.main === module) main();
