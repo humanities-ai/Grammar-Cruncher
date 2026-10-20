@@ -63,7 +63,7 @@ const appEnv = (base, hash) => ({
 // FAIL line with its URL and a got: line that echoes the hash back.
 const echo = (url) => ({ url });
 
-// Shaped: just enough of each response for every one of the 13 checks to pass.
+// Shaped: just enough of each response for every one of the 14 checks to pass.
 function shaped(url) {
   const p = url.split("?")[0].replace(/^\/v1\.1/, "");
   const bodies = {
@@ -77,6 +77,7 @@ function shaped(url) {
     "/assignment-student": [{ vocab: { nounlist: [] } }],
     "/assignment-section/1": [{ section: { id: "1" } }],
     "/assignment-student/201": [{ vocab: { nounlist: [] } }],
+    "/assignment-student/105": [{ recycle: 1, recyclemodifier: 6, vocab: { nounlist: [] } }],
   };
   return bodies[p] || {};
 }
@@ -295,7 +296,7 @@ describe("verify.js --apps-dir output and exit codes", () => {
       assert.ok(adminNote >= 0, `no note naming admin and its .env.example:\n${r.all}`);
       assert.ok(studentNote >= 0 && studentNote !== adminNote, `no note naming student and its .env.example:\n${r.all}`);
       assert.ok(r.firstResult > Math.max(adminNote, studentNote), `notes must come before the results:\n${r.all}`);
-      assert.equal(srv.requests.length, 13, "the student half runs from its template too (R2)");
+      assert.equal(srv.requests.length, 14, "the student half runs from its template too (R2)");
       assert.ok(!r.all.includes(A) && !r.all.includes(S), `hash printed (R10):\n${r.all}`);
     } finally { await srv.close(); }
   });
@@ -369,7 +370,7 @@ describe("verify.js --apps-dir output and exit codes", () => {
     } finally { await srv.close(); }
   });
 
-  test("R8: the same 13 calls, URLs, Origin headers and result lines; exit 0 when every call passes", async () => {
+  test("R8: the same 14 calls, URLs, Origin headers and result lines; exit 0 when every call passes", async () => {
     loadVerify();
     const srv = await startServer(shaped);
     try {
@@ -379,7 +380,7 @@ describe("verify.js --apps-dir output and exit codes", () => {
       const r = await runVerify(apps);
       const admin = ["stat", "word", "course", "vocab", "assignment-admin", "assignment-admin/201"]
         .map((p) => `/v1.1/${p}?${A}`).concat(`/v1.1/word/spelling?spelling=Kind&${A}`);
-      const student = ["course", "word", "assignment-student", "assignment-section/1", "assignment-student/201"]
+      const student = ["course", "word", "assignment-student", "assignment-section/1", "assignment-student/201", "assignment-student/105"]
         .map((p) => `/v1.1/${p}?${S}`).concat(`/v1.1/word/spelling?spelling=Kind&${S}`);
       assert.deepEqual(srv.requests, [
         ...admin.map((url) => ({ url, origin: "http://localhost:3000" })),
@@ -389,11 +390,11 @@ describe("verify.js --apps-dir output and exit codes", () => {
         ["admin", "getStats"], ["admin", "getAllWords"], ["admin", "getAllCourses"], ["admin", "getVocabLists"],
         ["admin", "getAllAssignments"], ["admin", "getAssignment(201)"], ["admin", "getSpecificWord(Kind)"],
         ["student", "getAllCourses"], ["student", "getAllWords"], ["student", "getAllAssignments"],
-        ["student", "getSectionAssignments(1)"], ["student", "getAssignment(201)"], ["student", "getSpecificWord(Kind)"],
+        ["student", "getSectionAssignments(1)"], ["student", "getAssignment(201)"], ["student", "getAssignment(105)"], ["student", "getSpecificWord(Kind)"],
       ];
       const urls = [...admin, ...student].map((u) => srv.base + u.split(A).join(PLACEHOLDER).split(S).join(PLACEHOLDER));
       assert.deepEqual(r.results, names.map(([app, name], i) => `PASS  ${app.padEnd(7)} ${name.padEnd(24)} 200  ${urls[i]}`));
-      assert.match(r.stdout, /^13 passed, 0 failed$/m);
+      assert.match(r.stdout, /^14 passed, 0 failed$/m);
       assert.equal(r.code, 0, r.all);
       assert.ok(!r.all.includes(A) && !r.all.includes(S), `hash printed (R10):\n${r.all}`);
     } finally { await srv.close(); }
@@ -425,16 +426,16 @@ test(`R10 [PROPERTY]: no printed line contains either app's REACT_APP_HASH_DEV; 
       const r = await runVerify(apps);
       const ctx = `value ${i} (seed ${R10_SEED}) admin=${JSON.stringify(ha)} student=${JSON.stringify(hs)}\n${r.all}`;
 
-      assert.equal(srv.requests.length, 13, ctx);
+      assert.equal(srv.requests.length, 14, ctx);
       srv.requests.forEach((q, n) => assert.ok(q.url.endsWith(n < 7 ? ha : hs), `request ${n} must send the real hash: ${q.url}\n${ctx}`));
       assert.ok(!r.stdout.includes(ha) && !r.stdout.includes(hs), `stdout contains a hash\n${ctx}`);
       assert.ok(!r.stderr.includes(ha) && !r.stderr.includes(hs), `stderr contains a hash\n${ctx}`);
-      assert.equal(r.results.length, 13, ctx);
+      assert.equal(r.results.length, 14, ctx);
       assert.ok(r.results.every((l) => l.startsWith("FAIL") && l.includes(PLACEHOLDER)), `result line without ${PLACEHOLDER}\n${ctx}`);
       // The indented got: lines. Matched by indent, not by "got:": redaction may
       // legitimately over-redact fixed text (a hash of "o" turns it into g<...>t:).
       const got = r.lines.filter((l) => /^\s+\S/.test(l));
-      assert.equal(got.length, 13, ctx);
+      assert.equal(got.length, 14, ctx);
       assert.ok(got.every((l) => l.includes(PLACEHOLDER)), `got: line without ${PLACEHOLDER}\n${ctx}`);
       assert.equal(r.code, 1, `a failing call must exit 1 (R8)\n${ctx}`);
     }
@@ -459,9 +460,9 @@ describe("review fixes: redaction of cut-off hashes, the catch path, the read ra
     assert.deepEqual(leaks(r), [], `printed lines carry a prefix of a hash (${[A, S].map(tokenPrefix).join(", ")}) (R10)\n${r.all}`);
   };
   const assertAllFail = (r) => {
-    assert.equal(r.results.length, 13, r.all);
+    assert.equal(r.results.length, 14, r.all);
     assert.ok(r.results.every((l) => l.startsWith("FAIL")), `every call must count as FAIL:\n${r.all}`);
-    assert.match(r.stdout, /^0 passed, 13 failed$/m, r.all);
+    assert.match(r.stdout, /^0 passed, 14 failed$/m, r.all);
     assert.equal(r.code, 1, `a failing call must exit 1 (R8)\n${r.all}`);
   };
   const bothApps = (apps, base) => {
@@ -483,7 +484,7 @@ describe("review fixes: redaction of cut-off hashes, the catch path, the read ra
       const apps = tmpDir();
       bothApps(apps, srv.base);
       const r = await runVerify(apps);
-      assert.equal(srv.requests.length, 13, r.all);
+      assert.equal(srv.requests.length, 14, r.all);
       assertNoHashPrefix(r);
       assertAllFail(r);
     } finally { await srv.close(); }
@@ -497,7 +498,7 @@ describe("review fixes: redaction of cut-off hashes, the catch path, the read ra
       const apps = tmpDir();
       bothApps(apps, srv.base);
       const r = await runVerify(apps);
-      assert.equal(srv.requests.length, 13, r.all);
+      assert.equal(srv.requests.length, 14, r.all);
       assertNoHashPrefix(r);
       assertAllFail(r);
     } finally { await srv.close(); }
@@ -521,7 +522,7 @@ describe("review fixes: redaction of cut-off hashes, the catch path, the read ra
   // F3. design.md: "If the read itself throws EACCES, treat it like unreadable and fall
   // back". The preload makes readFileSync throw for any path ending in /.env, after
   // envSource's stat/access checks have passed on a regular, readable file.
-  test("design.md race: an .env that passes stat/access but whose read throws EACCES falls back to .env.example with a note; 13 passed, exit 0", async () => {
+  test("design.md race: an .env that passes stat/access but whose read throws EACCES falls back to .env.example with a note; 14 passed, exit 0", async () => {
     loadVerify();
     const srv = await startServer(shaped);
     try {
@@ -553,9 +554,9 @@ describe("review fixes: redaction of cut-off hashes, the catch path, the read ra
       assert.ok(note("admin") >= 0, `no fallback note naming admin and its .env.example:\n${r.all}`);
       assert.ok(note("student") >= 0 && note("student") !== note("admin"), `no fallback note naming student and its .env.example:\n${r.all}`);
       assert.ok(r.firstResult > Math.max(note("admin"), note("student")), `notes must come before the results:\n${r.all}`);
-      assert.equal(srv.requests.length, 13, r.all);
+      assert.equal(srv.requests.length, 14, r.all);
       srv.requests.forEach((q, n) => assert.ok(q.url.endsWith(n < 7 ? A : S), `request ${n} must use the .env.example hash: ${q.url}\n${r.all}`));
-      assert.match(r.stdout, /^13 passed, 0 failed$/m, r.all);
+      assert.match(r.stdout, /^14 passed, 0 failed$/m, r.all);
       assert.equal(r.code, 0, r.all);
       assert.ok(![A, S, realA, realS].some((h) => r.all.includes(h)), `hash printed (R10):\n${r.all}`);
     } finally { await srv.close(); }
@@ -614,7 +615,7 @@ describe("review round 2: overlapping hashes are fully redacted", () => {
         const r = await runVerify(apps);
         const ctx = `admin=${JSON.stringify(p.admin)} student=${JSON.stringify(p.student)}\n${r.all}`;
 
-        assert.equal(srv.requests.length, 13, ctx);
+        assert.equal(srv.requests.length, 14, ctx);
         srv.requests.forEach((q, n) => assert.ok(q.url.endsWith(n < 7 ? p.admin : p.student), `request ${n} must send the real hash: ${q.url}\n${ctx}`));
 
         const printed = r.all.split("\n");
@@ -624,11 +625,11 @@ describe("review round 2: overlapping hashes are fully redacted", () => {
         assert.deepEqual(fullLines, [], `printed lines carry a full hash (R10)\n${ctx}`);
 
         // Echo server: every call FAILs, its URL (and the echoed one) ending in the hash.
-        assert.equal(r.results.length, 13, ctx);
+        assert.equal(r.results.length, 14, ctx);
         const badResults = r.results.filter((l) => !(l.startsWith("FAIL") && new RegExp(`[?&]${ESC}$`).test(l)));
         assert.deepEqual(badResults, [], `result lines must end in ?${PLACEHOLDER} or &${PLACEHOLDER}\n${ctx}`);
         const got = r.lines.filter((l) => /^\s+got:/.test(l));
-        assert.equal(got.length, 13, ctx);
+        assert.equal(got.length, 14, ctx);
         const badGot = got.filter((l) => !new RegExp(`[?&]${ESC}"\\}$`).test(l));
         assert.deepEqual(badGot, [], `got: lines must echo a URL ending in ${PLACEHOLDER}\n${ctx}`);
         assert.equal(r.code, 1, `a failing call must exit 1 (R8)\n${ctx}`);
