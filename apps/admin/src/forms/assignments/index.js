@@ -10,6 +10,11 @@ import { updateAssignment } from "../../actions/HTTP-requests/putActions";
 import { closeAlert, updateAlert } from "../../actions/components/alertActions";
 import { addAssignment } from "../../actions/HTTP-requests/postActions";
 import { resetAssignmentForm } from "../../actions/forms/assignmentsActions";
+import {
+  recycleAvailable,
+  recycleBodyFields,
+  recycleCountError
+} from "../../utils/recycleUtils";
 import PropTypes from "prop-types";
 import moment from "moment";
 import GeneralInfo from "./GeneralInfo";
@@ -72,7 +77,14 @@ class AssignmentForm extends Component {
           mapping: item.mapping || ""
         };
       }),
-      directions: this.props.directions
+      directions: this.props.directions,
+      // R0/R4: adds nothing while Recycle is unavailable, so the body is today's.
+      ...recycleBodyFields({
+        typeSelection: this.props.assignmentTypeSelection,
+        recycle: this.props.recycle,
+        recycleOrderSelection: this.props.recycleOrderSelection,
+        recycleCounts: this.props.recycleCounts
+      })
     };
 
     if (type === "edit") {
@@ -102,19 +114,30 @@ class AssignmentForm extends Component {
       case 2:
         return <Type />;
       case 3:
-        if (
-          !this.props.assignmentTypeSelection.includes("vocab list") ||
-          this.props.selectedRow.length
-        ) {
-          this.props.closeAlert();
-          return <Positions />;
-        } else {
+        const isVocabList = this.props.assignmentTypeSelection.includes(
+          "vocab list"
+        );
+        if (isVocabList && !this.props.selectedRow.length) {
           this.props.updateAlert({
             message: "Please select a vocab list.",
             type: "warning"
           });
           return this.setState({ step: 2 });
         }
+        // R3: only while Recycle is available (R0) and the type is vocab list.
+        const recycleError =
+          isVocabList && recycleAvailable()
+            ? recycleCountError(this.props.recycle, this.props.recycleCounts)
+            : null;
+        if (recycleError) {
+          this.props.updateAlert({
+            message: recycleError,
+            type: "warning"
+          });
+          return this.setState({ step: 2 });
+        }
+        this.props.closeAlert();
+        return <Positions />;
       case 4:
         return <Publish />;
       default:
@@ -158,6 +181,9 @@ const mapStateToProps = state => ({
   passage: state.assignmentsForm.passage,
   positions: state.assignmentsForm.positions,
   publish: state.assignmentsForm.publish,
+  recycle: state.assignmentsForm.recycle,
+  recycleCounts: state.assignmentsForm.recycleCounts,
+  recycleOrderSelection: state.assignmentsForm.recycleOrderSelection,
   sectionObj: state.assignmentsForm.sectionObj,
   selectedRow: state.assignmentsForm.selectedRow,
   startDate: state.assignmentsForm.startDate,
