@@ -92,7 +92,9 @@ points anything at `grammarcruncher.languages.ufl.edu`.
   suite (`EXTRA_FAST_CMD`).
 - **Existing tests are only added to, never edited, with one exception: T2a.** T2a changes the
   pinned `13`s to `14` (Trevor approved this 2026-10-20). Each assertion stays exact. T1a and T5a
-  add tests to `server.test.js` and `assignmentsReducer.test.js` without touching an existing
+  put their tests in **new** files (`mock-backend/test/recycle-contract.test.js`,
+  `reducers/forms/assignmentsReducer.recycle.test.js`; Trevor, 2026-10-20, after the kit's
+  existing-test guard blocked appending), so no existing test changes; they don't touch an existing
   assertion. `agent-verify diff` will list these files, and the hand-off quotes this paragraph.
 - **No new dependencies.** No `fast-check` and no `@testing-library/react`. Properties are
   exhaustive bounded loops. Shuffled cases use mulberry32, inlined in each test. Copy the lint-clean
@@ -121,7 +123,7 @@ here, and each test-writer pastes it verbatim. Every value is JSON-safe, because
 send it over HTTP.
 
 ```js
-// R10 (vocab-recycle plan.md). Identical in mock-backend/test/server.test.js,
+// R10 (vocab-recycle plan.md). Identical in mock-backend/test/recycle-contract.test.js,
 // apps/admin/src/utils/recycleUtils.test.js and apps/student/src/utils/recycleUtils.test.js.
 const OFF = { recycle: 0, recycleorder: null, recyclenoun: null, recycleverb: null, recyclemodifier: null };
 const on = (recycleorder, recyclenoun, recycleverb, recyclemodifier) =>
@@ -175,7 +177,8 @@ How each app reads the table:
 - **goal:** pin the five-field assignment contract in the mock backend before any code changes.
 - **requirements:** R7, R8, R10, R22 (the backend half), and R9 (unchanged; existing tests already
   cover it).
-- **owns:** `apps/admin/mock-backend/test/server.test.js` (add tests only).
+- **owns:** `apps/admin/mock-backend/test/recycle-contract.test.js` (new; its own server spawn and
+  `api` helper, in `server.test.js`'s style).
 - **deps:** none.
 - **tests to add:**
   - For each R10 row, the five fields equal `normalized` on all three reads:
@@ -384,7 +387,7 @@ How each app reads the table:
 - **requirements:** R0, R3, R4, R5, R6, R10.
 - **owns:**
   - `apps/admin/src/utils/recycleUtils.test.js` (new)
-  - `apps/admin/src/reducers/forms/assignmentsReducer.test.js` (add tests only)
+  - `apps/admin/src/reducers/forms/assignmentsReducer.recycle.test.js` (new)
 - **deps:** none.
 - **API under test** (`apps/admin/src/utils/recycleUtils.js`). `form` is
   `{ typeSelection, recycle, recycleOrderSelection, recycleCounts }`, with the reducer's shapes.
@@ -427,7 +430,7 @@ How each app reads the table:
     round trip.
   - **R3.** `"0"`, `"51"`, `"2.5"`, `"-1"`, `"abc"` and all-blank give the exact messages.
     `" 8 "`, `"50"` and `"1"` with two blanks give `null`. Unchecked with garbage gives `null`.
-- **`assignmentsReducer.test.js` tests:**
+- **`assignmentsReducer.recycle.test.js` tests:**
   - The defaults: `recycle: []`, `recycleOrders: ["list", "shuffle"]`,
     `recycleOrderSelection: ["list"]`, `recycleCounts: { noun: "8", verb: "8", modifier: "8" }`.
   - `UPDATE_ASSIGNMENT_RECYCLE` toggles `[]` and `["on"]`.
@@ -561,8 +564,8 @@ How each app reads the table:
      `14 passed, 0 failed`.
   3. `agent-verify diff`. Its "Needs attention" items go first in the hand-off. Expect it to list:
      - the risk paths `mock-backend/`, `assignmentsReducer.js` and `ConstructSentence.jsx`
-     - modified existing tests: `server.test.js` and `assignmentsReducer.test.js` (additions
-       only), and `verify-env.test.js` (13 → 14, approved)
+     - modified existing tests: only `verify-env.test.js` (13 → 14, approved). T1a and T5a add new
+       test files and change no existing one.
      - no dependency changes
   4. **R0a.** Reseed and start the stack:
      - `scripts/dev.sh stop mock`
