@@ -66,11 +66,37 @@ gc-admin's assignment **Preview** action opens the matching assignment in gc-stu
 | Modules | `m1` Nouns, `m2` Verbs, `m4` Word Order (GER2340), `m3` Complex Sentence Structure (GER5006) |
 | Words | 69 — 18 nouns, 18 verbs, 28 modifiers, 5 articles |
 | Vocab lists | `vl1` Komplexe Sätze, `vl2` Nominative Case, `vl3` Alltag & Uni: TeKaMoLo |
-| Assignments | `104` vocab/assessment **(demo)**, `201` vocab/assessment, `101` vocab/practice, `102` passage, `103` free form **(unpublished)** |
+| Assignments | `104` vocab/assessment **(demo)**, `105` same as 104 with Recycle on, `201` vocab/assessment, `101` vocab/practice, `102` passage, `103` free form **(unpublished)** |
 
 Assignment `104` is the one to **demo**: a first-year TeKaMoLo word-order exercise in
 GER2340/T600 whose six positions cover all six 5W1H faces, so its Export file shows the whole
 ECS mapping. Student URL: `/assignment?c=1&s=1&a=104`.
+
+Assignment `105`, "Mein Alltag (Recycle)", copies 104 (same vocab list `vl3`: 8 nouns, 9 verbs, 21
+modifiers) with Recycle on: list order, 4 nouns, 4 verbs and 6 modifiers per page. Student URL:
+`/assignment?c=1&s=1&a=105`.
+
+> A `data.json` created before assignment 105 existed has no 105 and reads every assignment as
+> Recycle off. Run `npm run mock-backend:reset` to reseed (this discards local edits).
+
+### Assignment fields
+
+Every assignment read (`assignment-admin` list and detail, `assignment-student`,
+`assignment-section`) carries these five Recycle fields. POST and PUT on `assignment-admin` store
+them, normalized by the R10 rule below.
+
+| Field | Values |
+|---|---|
+| `recycle` | `1` (on) or `0` (off) |
+| `recycleorder` | `"list"` or `"shuffle"`; `null` when off |
+| `recyclenoun`, `recycleverb`, `recyclemodifier` | whole number 1 to 50 per page, or `null`; `null` when off |
+
+Settings are on only when `recycle` is `1`, `true` or `"1"`, `recycleorder` is `"list"` or
+`"shuffle"`, each count is `null`, missing or a whole number from 1 to 50 (a JSON integer or a
+string of decimal digits only), and at least one count is a number. Anything else is stored and
+returned as off: `recycle: 0` and `null` in the other four. Records saved before this change read
+as off. A PUT whose body has none of the five keys keeps the stored settings; a PUT with any of
+them normalizes all five from the body alone. A POST with none of them stores off.
 
 Assignment `103` is unpublished **on purpose**: it appears in gc-admin but not in gc-student,
 which is how you exercise the publish toggle end to end.
