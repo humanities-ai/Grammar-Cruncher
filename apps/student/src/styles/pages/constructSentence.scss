@@ -760,6 +760,46 @@
   align-self: center;
 }
 
+// Recycle Vocab: shown only under a basket that pages.
+.cs__basket-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 0.1rem solid $white-30;
+}
+
+.cs__basket-count {
+  margin: 0;
+  font-size: 1.2rem;
+  color: $black-70;
+}
+
+.cs__recycle-btn {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.2rem;
+  padding: 0.3rem 1rem;
+  cursor: pointer;
+  color: $blue-50;
+  background: $white-70;
+  border: 0.15rem solid $blue-50;
+  border-radius: 1.2rem;
+  transition: background-color 60ms ease-in-out;
+
+  &:hover {
+    background: $blue-60;
+  }
+
+  &:focus {
+    outline: none;
+    box-shadow: 0 0 0 0.2rem rgba($blue-50, 0.35);
+  }
+}
+
 .cs__word-btn {
   padding: 0.4rem 1.2rem;
   font-size: 1.4rem;

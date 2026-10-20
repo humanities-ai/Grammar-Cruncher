@@ -9,6 +9,7 @@ import PageTemplate from "../../components/PageTemplate";
 import { updateSentence } from "../../actions/pages/assignmentActions";
 import { getWordInfo, getParadigm, getTranslation, getExamples } from "../../actions/HTTP-requests/getActions";
 import axios from "axios";
+import { readRecycle, basketOrder, basketView, nextPage } from "../../utils/recycleUtils";
 
 const RULE_ENGINE_URL = process.env.REACT_APP_RULE_ENGINE_URL || "http://localhost:8000";
 
@@ -34,11 +35,20 @@ class ConstructSentence extends Component {
       draggingClause: false,  // widens the sentence insertion points
       draggingWord: false,    // widens the staged clause's slots
       editTargetOver: false,  // a locked clause is hovering the Edit Clause button
+
+      // Recycle Vocab: the page each basket shows. Keyed by assignment, and read
+      // as all zeros when the id isn't the current one, so a new assignment
+      // starts on page 0 without a setState during render.
+      recyclePage: { assignmentId: null, wer: 0, was: 0, grabBag: 0 },
     };
     this.draggedWord = null;
     this.dragKind = null;      // "word" | "place-clause" | "move-clause"
     this.movingClauseId = null;
     this.seq = 0;
+    // Recycle Vocab: each basket's order, { assignmentId, wer, was, grabBag }.
+    // An instance field, not state, so componentDidUpdate never sees it, and
+    // built once per assignment so a shuffle is never redrawn by a re-render.
+    this.recycleOrders = null;
   }
 
   // Drafts are held apart from `clauses` on purpose: the derived translation
@@ -129,6 +139,43 @@ class ConstructSentence extends Component {
     return { wer: [], was: [], grabBag, isVocab: false };
   }
 
+  // ── Recycle Vocab ──────────────────────────────────────────────────────────
+  // Paging only changes which basket words are rendered. It touches none of
+  // sentence, clauses, staged or selectedWord, and sends no request.
+
+  // A basket's order, built the first time it renders for this assignment and
+  // then reused, so a shuffled basket keeps one permutation for the visit.
+  // Mutates only the instance field; never calls setState.
+  recycleOrder(key, length, order) {
+    const assignmentId = this.props.assignment.id;
+    if (!this.recycleOrders || this.recycleOrders.assignmentId !== assignmentId) {
+      this.recycleOrders = { assignmentId, wer: null, was: null, grabBag: null };
+    }
+    const existing = this.recycleOrders[key];
+    if (!existing || existing.length !== length) {
+      this.recycleOrders[key] = basketOrder(length, order);
+    }
+    return this.recycleOrders[key];
+  }
+
+  recyclePageFor(key) {
+    const { recyclePage } = this.state;
+    return recyclePage.assignmentId === this.props.assignment.id ? recyclePage[key] : 0;
+  }
+
+  // { words, footer }. Words pass through untouched (same array, no footer)
+  // when recycle is off or this basket doesn't page.
+  visibleBasket(key, words, recycle) {
+    const count = recycle ? recycle.counts[key] : null;
+    if (count == null || words.length <= count) return { words, footer: null };
+    return basketView(
+      words,
+      count,
+      this.recycleOrder(key, words.length, recycle.order),
+      this.recyclePageFor(key)
+    );
+  }
+
   // ── Handlers ───────────────────────────────────────────────────────────────
 
   selectWord = (word) => {
@@ -143,6 +190,17 @@ class ConstructSentence extends Component {
         if (data.translation) this.setState({ wordTranslation: data.translation });
       })
       .catch(() => {});
+  };
+
+  // Advances one basket; the other two keep their pages.
+  handleRecycle = (key, pages) => {
+    const assignmentId = this.props.assignment.id;
+    this.setState(prev => {
+      const base = prev.recyclePage.assignmentId === assignmentId
+        ? prev.recyclePage
+        : { assignmentId, wer: 0, was: 0, grabBag: 0 };
+      return { recyclePage: { ...base, [key]: nextPage(base[key] % pages, pages) } };
+    });
   };
 
   handleDragStart = (word, e) => {
@@ -753,6 +811,29 @@ class ConstructSentence extends Component {
     );
   }
 
+  // Counter and Recycle button under a paging basket. The button suppresses
+  // mousedown, like the staged slots, so a staged draft or chip edit keeps
+  // focus; onClick also covers Enter and Space.
+  renderBasketFooter(key, label, footer) {
+    if (!footer) return null;
+    return (
+      <div className="cs__basket-footer">
+        <p className="cs__basket-count" aria-live="polite">
+          {`Showing ${footer.start}–${footer.end} of ${footer.total}`}
+        </p>
+        <button
+          type="button"
+          className="bold--sm cs__recycle-btn"
+          aria-label={`Recycle ${label} words`}
+          onMouseDown={e => e.preventDefault()}
+          onClick={() => this.handleRecycle(key, footer.pages)}
+        >
+          Recycle Vocab
+        </button>
+      </div>
+    );
+  }
+
   // Slot i sits before token i; the last slot sits after the final token. The
   // text input is rendered at whichever slot holds the caret, so typing and
   // word drops both land at that point rather than only at the end.
@@ -994,6 +1075,11 @@ class ConstructSentence extends Component {
     const positionList = this.getPositionList();
     const sentenceText = this.buildSentenceText();
     const { isVocab } = baskets;
+    // Recycle Vocab (null when off, and always for passage / free form).
+    const recycle = readRecycle(assignment);
+    const werView = this.visibleBasket("wer", baskets.wer, recycle);
+    const wasView = this.visibleBasket("was", baskets.was, recycle);
+    const grabBagView = this.visibleBasket("grabBag", baskets.grabBag, recycle);
 
     return (
       <PageTemplate title="Language Set">
@@ -1280,8 +1366,9 @@ class ConstructSentence extends Component {
                       {baskets.wer.length === 0 && (
                         <span className="cs__basket-empty">&mdash;</span>
                       )}
-                      {baskets.wer.map(word => this.renderWordBtn(word))}
+                      {werView.words.map(word => this.renderWordBtn(word))}
                     </div>
+                    {this.renderBasketFooter("wer", "Wer?", werView.footer)}
                   </div>
 
                   <div className="cs__basket">
@@ -1293,8 +1380,9 @@ class ConstructSentence extends Component {
                       {baskets.was.length === 0 && (
                         <span className="cs__basket-empty">&mdash;</span>
                       )}
-                      {baskets.was.map(word => this.renderWordBtn(word))}
+                      {wasView.words.map(word => this.renderWordBtn(word))}
                     </div>
+                    {this.renderBasketFooter("was", "Was?", wasView.footer)}
                   </div>
                 </React.Fragment>
               )}
@@ -1307,8 +1395,13 @@ class ConstructSentence extends Component {
                   {baskets.grabBag.length === 0 && (
                     <span className="cs__basket-empty">&mdash;</span>
                   )}
-                  {baskets.grabBag.map(word => this.renderWordBtn(word))}
+                  {grabBagView.words.map(word => this.renderWordBtn(word))}
                 </div>
+                {this.renderBasketFooter(
+                  "grabBag",
+                  isVocab ? "Modifiers" : "Words",
+                  grabBagView.footer
+                )}
               </div>
             </div>
           </main>
