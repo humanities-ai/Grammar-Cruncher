@@ -17,7 +17,7 @@ npm run mock-backend:verify    # contract check against a running server
 
 `mock-backend:verify` is the regression guard. It re-implements `apiParser()`, reads both
 apps' `.env` files (or the `.env.example` beside each when `.env` is missing or unreadable, with a
-`note:` line), calls all 13 endpoints the apps actually use, and asserts the
+`note:` line), calls all 14 endpoints the apps actually use, and asserts the
 response shape each consumer depends on — so a changed URL, `.env` value or payload shape
 fails loudly instead of showing up as an empty list in the UI. It skips the student half
 gracefully if `apps/student` has neither file, exits 1 if admin has neither, if an `.env.example`
