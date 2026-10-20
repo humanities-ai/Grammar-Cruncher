@@ -25,6 +25,9 @@ const {
   UPDATE_ASSIGNMENT_TYPE,
   UPDATE_ASSIGNMENT_NAME,
   UPDATE_ASSIGNMENT_PUBLISH,
+  UPDATE_ASSIGNMENT_RECYCLE,
+  UPDATE_ASSIGNMENT_RECYCLE_ORDER,
+  UPDATE_ASSIGNMENT_RECYCLE_COUNT,
 } = AssignmentsFormActions;
 
 const DEFAULT_POSITIONS = [
@@ -58,6 +61,10 @@ const initialState = {
   submitted: false,
   name: "",
   publish: [],
+  recycle: [],
+  recycleOrders: ["list", "shuffle"],
+  recycleOrderSelection: ["list"],
+  recycleCounts: { noun: "8", verb: "8", modifier: "8" },
 };
 
 export default function (state = initialState, action) {
@@ -99,6 +106,9 @@ export default function (state = initialState, action) {
         submitted: false,
         name: "",
         publish: [],
+        recycle: [],
+        recycleOrderSelection: ["list"],
+        recycleCounts: { noun: "8", verb: "8", modifier: "8" },
       };
     case UPDATE_ASSIGNMENT_COURSE_OBJ:
       return {
@@ -141,6 +151,11 @@ export default function (state = initialState, action) {
         redirect: false,
         name: action.payload.name,
         publish: action.payload.publish,
+        recycle: action.payload.recycle || [],
+        recycleOrderSelection: action.payload.recycleOrderSelection || ["list"],
+        recycleCounts: action.payload.recycleCounts
+          ? { ...action.payload.recycleCounts }
+          : { noun: "8", verb: "8", modifier: "8" },
       };
     case UPDATE_ASSIGNMENT_GRADE_TYPE:
       return {
@@ -247,6 +262,24 @@ export default function (state = initialState, action) {
       return {
         ...state,
         publish: state.publish.length ? [] : [action.payload],
+      };
+    case UPDATE_ASSIGNMENT_RECYCLE:
+      return {
+        ...state,
+        recycle: state.recycle.length ? [] : [action.payload],
+      };
+    case UPDATE_ASSIGNMENT_RECYCLE_ORDER:
+      return {
+        ...state,
+        recycleOrderSelection: [action.payload],
+      };
+    case UPDATE_ASSIGNMENT_RECYCLE_COUNT:
+      return {
+        ...state,
+        recycleCounts: {
+          ...state.recycleCounts,
+          [action.payload.basket]: action.payload.value,
+        },
       };
     default:
       return state;
