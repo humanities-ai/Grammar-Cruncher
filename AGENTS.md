@@ -113,14 +113,44 @@ exactly `localhost:3000` and `:3001`. Admin uses the first two; student all four
 ### Testing
 `agent-verify fast` runs each affected app's lint + Jest (admin 187, student 113) and always the mock
 backend's `node:test` suite (117: 15 server, 28 for `verify.js`, 74 recycle contract; via `EXTRA_FAST_CMD`); `agent-verify e2e` runs
-`scripts/contract.sh` (14 live calls). Pure logic and API contracts only: **no component tests**
-(React 16.8 would need `@testing-library/react` v11/v12; not installed), **no browser e2e**, and
+`scripts/contract.sh` (14 live calls), then the browser suite below. **No component tests**
+(React 16.8 would need `@testing-library/react` v11/v12; not installed), and
 **the Rule Engine has no tests** (and no `pyproject.toml`, so agent-verify doesn't see it). Unit
 tests and `verify.js` read each app's `.env`, or its `.env.example` when `.env` is missing or
 hidden; `REACT_APP_HASH_DEV` must stay non-empty
 (`httpUtils.test.js` asserts production URLs omit it). Admin lint gates on errors only
 and is warning-clean; student lint runs with `--max-warnings 0`, so any warning fails it. Under
 `CI=true` (GitHub, agent-verify) CRA 5 also turns warnings into **build errors**.
+
+**Browser e2e** (`e2e/`, workspace `gc-e2e`, Playwright + headless Chromium; spec
+`docs/specs/browser-e2e/`). **Run `npm run test:e2e` (or `agent-verify e2e`) before calling a UI
+change done**, and add or extend a spec in `e2e/tests/` for the journey you changed.
+- `npm run test:e2e` starts its own stack and stops it afterwards. Already-running servers on these
+  ports are reused:
+
+  | Service | e2e port | dev port (`scripts/dev.sh`) |
+  |---|---|---|
+  | mock backend | 3102, scratch data `e2e/.data/mock.json`, reseeded when started | 3002 |
+  | admin | 3100 (`/admin`) | 3000 |
+  | student | 3101 | 3001 |
+
+  The Rule Engine is never started (both apps degrade). The first compile takes about a minute.
+- Projects: `setup` (checks the mock serves the seed), then `student` and `admin` (each with its own
+  `baseURL`). The cross-app flow (admin adds a course → the student picker lists it) lives in
+  `admin`. One test: `npm run test:e2e -- --project=student -g "deep link"`. Server output:
+  `E2E_SERVER_LOGS=1`.
+- **No test accounts, `storageState` or `.env.test`.** Neither app has a login, and the suite reads
+  only each app's `.env.example`. When auth exists, the setup project is where per-role logins go
+  (design.md, "Later: auth").
+- On failure: trace + screenshot in `e2e/test-results/`, HTML report in `e2e/playwright-report/`
+  (`npx playwright show-trace <zip>`). To view the report from a laptop, run
+  `cd e2e && npx playwright show-report --host "$(tailscale ip -4)"` (port 9323). Never use
+  `--host 0.0.0.0` (see "Never").
+- **Exploring.** The Playwright MCP (user-scope `playwright`, headless) drives a real browser
+  interactively. Use it to explore or debug a flow, then turn a useful flow into a spec here. It
+  runs outside Claude Code's sandbox, so it sees only servers started outside it: the dev stack on
+  3000/3001 (`scripts/dev.sh start`), not ones a sandboxed command started. Point it only at
+  localhost, never at `grammarcruncher.languages.ufl.edu`.
 
 CI (GitHub Actions, path-filtered): `admin.yml` (lint, tests, mock tests, build), `student.yml`
 (lint, tests, build), `contract.yml` (contract check), `verify.yml` (gitleaks). Jobs install one
