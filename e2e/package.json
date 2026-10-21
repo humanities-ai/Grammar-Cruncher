@@ -1,0 +1,13 @@
+{
+  "name": "gc-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser end-to-end tests for both apps (Playwright, headless Chromium)",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1"
+  }
+}
