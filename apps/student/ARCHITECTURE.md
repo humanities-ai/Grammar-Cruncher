@@ -292,6 +292,12 @@ offline.
     verblist:     [ { id, spelling } ],
     modifierlist: [ { id, spelling } ],
   },
+  // Vocab Recycle (docs/specs/vocab-recycle). Missing on assignments saved before it.
+  recycle: 0 | 1,
+  recycleorder: "list" | "shuffle" | null,
+  recyclenoun: 1–50 | null,       // page size of Wer?;  null = show the whole basket
+  recycleverb: 1–50 | null,       // page size of Was?
+  recyclemodifier: 1–50 | null,   // page size of Modifiers
 }
 ```
 
@@ -306,6 +312,16 @@ Two fields drive most of the UI's branching:
 **`position[].mapping`** is the 5W1H tag (`WHO`, `WHAT`, `WHERE`, `WHEN`, `HOW`, `WHY`) the
 instructor assigned in `gc-admin`. It is displayed as a badge on each slot and is the key
 used to group text in the export payload.
+
+**The recycle fields** are instructor settings, read once by `readRecycle(assignment)` in
+`utils/recycleUtils.js`. The rule (R10) is shared word for word with the admin form and the
+mock backend, each of which keeps its own copy: the settings are **on** only when `recycle` is
+`1`, `true` or `"1"`; `recycleorder` is `"list"` or `"shuffle"`; each count is `null`, missing,
+or a whole number from 1 to 50 (a JSON integer, or a string of digits only — `"8"` counts,
+`" 8"`, `"8.0"`, `"+8"` and `""` don't); and at least one count is a number. Anything else is
+**off**, silently. `readRecycle` also returns `null` whenever `vocab` is falsy, so passage and
+free-form assignments never recycle. Off means today's baskets exactly, so the app needs no
+flag: production students see no change until admin starts sending the fields.
 
 ---
 
@@ -480,6 +496,42 @@ The headers carry English glosses from the PM sketch — *Wer? (Actors)*, *Was? 
 Otherwise the passage string is split on whitespace, `{braced}` tokens and bare punctuation
 are dropped, duplicates removed, and everything lands in a single full-width **Words**
 basket.
+
+**Recycle Vocab.** When `readRecycle()` is on (§6) and a basket has a count N and more than N
+words, `visibleBasket(key, words, recycle)` shows one *page* of it: N words (the last page may
+be short), then a footer with "Showing a–b of P" and a **Recycle Vocab** button. Each press
+shows that basket's next page, wrapping to the first; the other two baskets keep theirs. A
+basket with a `null` N, or N or fewer words, gets back the very same array and no footer — it
+is never reordered, even under `shuffle`. `buildBaskets()` is unchanged; the paging rules live
+in `utils/recycleUtils.js` (`basketView`, `pageView`, `nextPage`, `basketOrder`), and
+`visibleBasket` is a thin wrapper that supplies the order and page.
+
+- **The page is state, keyed by assignment.** `recyclePage: { assignmentId, wer, was,
+  grabBag }`. `recyclePageFor()` reads it as all zeros whenever `assignmentId` isn't the
+  current assignment's, and `handleRecycle` writes the current id back. That is how a new
+  assignment starts on page 0 without a reset: the orders are built during render, and
+  resetting the page there would mean a `setState` in render.
+- **The order is a lazy instance field.** `this.recycleOrders = { assignmentId, wer, was,
+  grabBag }`, built by `recycleOrder()` the first time each basket renders for an assignment id
+  (and rebuilt if the basket's length changes). It can't be computed in `buildBaskets()`,
+  which runs on every render and would reshuffle a `shuffle` basket each time — the student
+  would see repeats and miss words. One permutation per visit is what guarantees every word
+  shows exactly once per cycle.
+- **Neither touches `componentDidUpdate`'s inputs.** That method refires translation and
+  examples when `sentence` or `clauses` changes. Recycle changes neither: `recyclePage` is a
+  separate key the method doesn't compare, and `recycleOrders` isn't state at all. So a press
+  only changes which words are rendered — no DeepL or Claude call, no backend request, and the
+  sentence, staged clause and export are untouched. Keep paging out of those two values.
+- **The button suppresses `mousedown`** (`onMouseDown={e => e.preventDefault()}`), the same
+  trick as the staged slots, so a student mid-way through a staged draft or chip edit keeps
+  focus and the draft. `onClick` does the work, so Enter and Space work too. The button's
+  `aria-label` names its basket ("Recycle Wer? words"), and the counter is
+  `aria-live="polite"`.
+- **Recycle hides nothing.** The app still receives the whole list; Word Info keeps showing a
+  selected word after it pages out, because `selectedWord` doesn't depend on what is visible.
+- Seeded assignment **105** (`/assignment?c=1&s=1&a=105`; 104's list, paged 4 / 4 / 6) pages
+  all three baskets, with the 21 modifiers wrapping on a short last page. A `data.json` from
+  before it needs `npm run mock-backend:reset -w gc-admin`.
 
 **Selecting a word** (`selectWord`) fires three requests at once: `getWordInfo`,
 `getParadigm`, and a direct `/translate` call for the single word (kept in local state as
@@ -656,6 +708,12 @@ source lines — but it also removes the only keyboard-accessible dragging imple
     `../../assets/…`; the older loader resolved from the entry file and masked the error.
 15. **Sass intercepts `min()` and `max()`** as its own functions, and they cannot mix units —
     `max-width: min(34rem, 100%)` fails to compile. Restructure, or interpolate the CSS.
+16. **Bad recycle settings fail silently to "off"** (§6). A count of `51` or an order of
+    `"random"` shows the whole basket with no error anywhere. The rule has three copies (here,
+    admin's `recycleUtils.js`, `mock-backend/server.js`); change all three, and the
+    `R10_CASES` table each one's tests copy, together.
+17. **Recycle paging is component state and resets on unmount or refresh**, like everything
+    else here (§7). A shuffled basket gets a new order on every visit, by design.
 
 ---
 

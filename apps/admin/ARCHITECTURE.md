@@ -60,6 +60,15 @@ shows up in the student app. It serves `gc-student` too. Start it with `npm run 
 | `REACT_APP_DEV_HARDSET` | `"true"` forces the dev API even in a production build |
 | `REACT_APP_RULE_ENGINE_URL` | Rule Engine base URL (default `http://localhost:8000`) |
 | `REACT_APP_STUDENT_URL` | Student app origin, used by the assignment **Preview** action |
+| `REACT_APP_RECYCLE_VOCAB` | Vocab Recycle in the assignment wizard (§7). Leave it unset: see below |
+
+`REACT_APP_RECYCLE_VOCAB` is read by `recycleAvailable()` in `utils/recycleUtils.js`. `"true"`
+or `"false"` wins outright. Unset or empty, Recycle is on exactly when the build talks to the
+dev API — `NODE_ENV === "development"` or `REACT_APP_DEV_HARDSET === "true"`, the same test
+`apiParser` uses to pick the host — so the dev stack (which writes to the mock, which stores the
+fields) shows it, and every production build hides it. Keep it that way until the real backend
+stores the five fields; then set `"true"` in the production build. Turned on early, the setting
+either vanishes on the next edit or the save fails, depending on the backend.
 
 ---
 
@@ -162,7 +171,7 @@ are live.
 | `header` | `components/headerReducer.js` | `pageTitle`, `primaryBtn` |
 | `menuBTN` | `components/menuBTNReducer.js` | Mobile menu open/closed |
 
-Action types live in `actions/types.js` (243 lines) as namespaced objects that consumers
+Action types live in `actions/types.js` (246 lines) as namespaced objects that consumers
 destructure. `actions/` and `reducers/` are parallel trees: `components/`, `forms/`,
 `HTTP-requests/`.
 
@@ -297,8 +306,21 @@ need `posid`.
   passage,                       // for "passage" / "free form"
   directions,
   position: [ { description, punctuation, mapping } ],
+  // Vocab Recycle — only while recycleAvailable() (§1); otherwise none of these keys is sent.
+  recycle: 0 | 1,
+  recycleorder: "list" | "shuffle" | null,
+  recyclenoun, recycleverb, recyclemodifier,   // 1–50, or null = show that basket whole
 }
 ```
+
+The recycle fields are the per-basket page sizes for the student's **Wer? / Was? / Modifiers**
+baskets. Anything short of a complete, valid setting is sent, and read back, as the off form
+(`recycle: 0`, four `null`s); `normalizeRecycle()` is the rule, shared with the student app and
+the mock backend (see the student `ARCHITECTURE.md` §6). A non-`vocab list` assignment, or an
+unchecked box, always saves the off form. **While the flag is off the request body is exactly
+what it was before Recycle existed** — `recycleBodyFields()` returns `{}` — and the mock keeps
+an assignment's stored settings when a PUT carries none of the five keys, so a flag-off save
+does not switch Recycle off.
 
 **Positions** are the sentence slots the student fills. `reducers/forms/assignmentsReducer.js`
 seeds six 5W1H defaults:
@@ -379,10 +401,40 @@ The list editor also has its own **Bulk Add** (§8), separate from the dictionar
 4  Publish       publish checkbox + start/due dates (react-dates)
 ```
 
-Two guards live inside `renderStep()` and bounce the user back with a warning alert: step 1
-requires course + module + section, and step 3 requires a selected vocab list when the type is
-`vocab list`. `published` is submitted as `publish.length` — the checkbox is stored as an
+Guards inside `renderStep()` bounce the user back with a warning alert: step 1 requires
+course + module + section, and step 3 requires a selected vocab list when the type is
+`vocab list` (plus the Recycle check below). `published` is submitted as `publish.length` — the checkbox is stored as an
 array, so its length is the 0/1 the API expects.
+
+**Recycle Vocab** (only while `recycleAvailable()`, §1). For `vocab list` assignments,
+`Vocab.jsx` (step 2's vocab-list picker, headed "Step 3 of 5") renders a block below the
+`DataTable`: a **Recycle Vocab** checkbox and, once checked, three count fields — **Wer?
+(nouns)**, **Was? (verbs)**, **Modifiers**, each prefilled `8`, hint "Leave blank to show the
+whole basket" — and an **Order** radio, *From the vocab list* or *Shuffled*. It isn't rendered
+while `VocabPreview` is showing. The reducer keys follow the options/selection idiom:
+
+```js
+recycle: [],                                   // checkbox: on = ["on"], so a boolean by length
+recycleOrders: ["list", "shuffle"],            // the options
+recycleOrderSelection: ["list"],
+recycleCounts: { noun: "8", verb: "8", modifier: "8" },   // raw input strings; "" = show all
+```
+
+All but `recycleOrders` are reset in `RESET_ASSIGNMENT_FORM` and replaced in
+`UPDATE_ASSIGNMENT_FORM`, or one assignment's settings would carry into the next.
+`CheckboxInput` and `RadioInput` render each option's value as its label, so `Vocab.jsx` maps
+the labels to and from `list` / `shuffle`.
+
+The count fields are **text inputs, not `type="number"`**, on purpose: `FormContainer` calls
+`form.reportValidity()` before it lets a step advance, and a number input's own `min`/`max`
+would block the step with the browser's tooltip instead of the app's alert. As text, every bad
+value reaches the step-3 guard, right after the vocab-list check:
+`recycleCountError()` rejects a count that isn't blank or a whole number from 1 to 50, or all
+three blank, with a warning alert naming the field and the range, and bounces back to step 2 —
+the same way as "Please select a vocab list." On submit, `handleSubmit` spreads
+`recycleBodyFields(…)` into the body (§6). `EditAssignment.jsx` spreads
+`recycleFormFromAssignment(assignment)` into the form payload, so invalid or missing saved
+settings open unchecked with the defaults; that is harmless with the flag off.
 
 The list page (`/admin/assignments`) adds a **Preview** row action that opens
 `{REACT_APP_STUDENT_URL}/assignment?c=…&s=…&a=…` in a new tab — the student app's real
