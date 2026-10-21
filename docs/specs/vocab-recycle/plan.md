@@ -485,7 +485,7 @@ How each app reads the table:
 - **work:**
   - **`Vocab.jsx`**, when `recycleAvailable()`, shows a block below the `DataTable` with:
     - a `CheckboxInput` labelled "Recycle Vocab"
-    - when it's checked: three `SingleInput`s, `type="number"`, `min=1`, `max=50`, labelled
+    - when it's checked: three `SingleInput`s, `inputType="text"` (see design.md), labelled
       "Wer? (nouns)", "Was? (verbs)" and "Modifiers", with the hint "Leave blank to show the whole
       basket"
     - a `RadioInput` with "From the vocab list" (`list`) and "Shuffled" (`shuffle`)

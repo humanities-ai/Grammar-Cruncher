@@ -74,8 +74,9 @@ Phase 2 keeps the source separate from the order. A later `recyclesource: "list"
   `RESET_ASSIGNMENT_FORM` and `UPDATE_ASSIGNMENT_FORM`. All three are needed, or editing one
   assignment carries its settings into the next.
 - `src/forms/assignments/Vocab.jsx`: when `recycleAvailable()`, a "Recycle Vocab" block below the
-  `DataTable`. It uses `CheckboxInput`, three `SingleInput`s (`type="number"`, `min=1`, `max=50`) and
-  `RadioInput`, from the design system (see their styleguidist docs for props). It isn't rendered
+  `DataTable`. It uses `CheckboxInput`, three `SingleInput`s (`inputType="text"`, so the R3 alert is the
+  only error a teacher sees; a number input's browser validity bubble pre-empts it, and `SingleInput`
+  has no `min`/`max` props) and `RadioInput`, from the design system (see their styleguidist docs for props). It isn't rendered
   while `VocabPreview` is showing.
 - `src/forms/assignments/index.js`: when `recycleAvailable()`, `handleSubmit` spreads
   `recyclePayload(...)` into `obj`, and `renderStep` case 3 adds the `recycleCountError` check next to
