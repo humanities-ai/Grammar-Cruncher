@@ -75,6 +75,7 @@ const calls = [
   ["student", "getAllAssignments",     (p) => p("assignment-student"),                           (d) => Array.isArray(d)],
   ["student", "getSectionAssignments(1)", (p) => p("assignment-section", { param2: "1" }),        (d) => Array.isArray(d) && d.every((a) => a.section.id === "1")],
   ["student", "getAssignment(201)",    (p) => p("assignment-student", { param2: "201" }),        (d) => Array.isArray(d) && d[0] && d[0].vocab && Array.isArray(d[0].vocab.nounlist)],
+  ["student", "getAssignment(105)",    (p) => p("assignment-student", { param2: "105" }),        (d) => Array.isArray(d) && d[0] && d[0].recycle === 1 && typeof d[0].recyclemodifier === "number"],
   ["student", "getSpecificWord(Kind)", (p) => p("word", { param2: "spelling?spelling=Kind", devParam: "&" }), (d) => Array.isArray(d.noun)],
 ];
 

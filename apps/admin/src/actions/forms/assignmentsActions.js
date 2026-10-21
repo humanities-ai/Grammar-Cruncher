@@ -24,7 +24,10 @@ const {
   UPDATE_ASSIGNMENT_SUBMITTED,
   UPDATE_ASSIGNMENT_TYPE,
   UPDATE_ASSIGNMENT_NAME,
-  UPDATE_ASSIGNMENT_PUBLISH
+  UPDATE_ASSIGNMENT_PUBLISH,
+  UPDATE_ASSIGNMENT_RECYCLE,
+  UPDATE_ASSIGNMENT_RECYCLE_ORDER,
+  UPDATE_ASSIGNMENT_RECYCLE_COUNT
 } = AssignmentsFormActions;
 
 export const addAssignmentPosition = () => ({
@@ -150,4 +153,19 @@ export const updateAssignmentName = payload => ({
 export const updateAssignmentPublish = payload => ({
   type: UPDATE_ASSIGNMENT_PUBLISH,
   payload
+});
+
+export const updateAssignmentRecycle = payload => ({
+  type: UPDATE_ASSIGNMENT_RECYCLE,
+  payload
+});
+
+export const updateAssignmentRecycleOrder = payload => ({
+  type: UPDATE_ASSIGNMENT_RECYCLE_ORDER,
+  payload
+});
+
+export const updateAssignmentRecycleCount = (basket, value) => ({
+  type: UPDATE_ASSIGNMENT_RECYCLE_COUNT,
+  payload: { basket, value }
 });

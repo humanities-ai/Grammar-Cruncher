@@ -133,6 +133,11 @@ const ref = (key, pos) => {
   return { posid: w.id, spelling: w.spelling, pos: pos || w.pos };
 };
 
+// Recycle settings (R10): the off form every assignment without Recycle writes out.
+const RECYCLE_OFF = {
+  recycle: 0, recycleorder: null, recyclenoun: null, recycleverb: null, recyclemodifier: null,
+};
+
 module.exports = () => ({
   courses: [
     { id: "1", name: "GER2340" },
@@ -197,6 +202,7 @@ module.exports = () => ({
       // The demo assignment -- see the header. Assessment, so the student app
       // shows Export (the ECS file) rather than copy-to-clipboard.
       id: "104",
+      ...RECYCLE_OFF,
       name: "Mein Alltag: Wortstellung mit TeKaMoLo",
       type: "vocab list",
       grade: "assessment",
@@ -219,7 +225,38 @@ module.exports = () => ({
       ],
     },
     {
+      // 104 with Recycle on (R7, R22): same vocab list, so the student sees all
+      // 8 nouns, 9 verbs and 21 modifiers, paged 4 / 4 / 6 in list order.
+      id: "105",
+      recycle: 1,
+      recycleorder: "list",
+      recyclenoun: 4,
+      recycleverb: 4,
+      recyclemodifier: 6,
+      name: "Mein Alltag (Recycle)",
+      type: "vocab list",
+      grade: "assessment",
+      published: 1,
+      start: NOW - 1 * DAY,
+      due: NOW + 6 * DAY,
+      moduleid: "m4",
+      sectionid: "1",
+      vocabid: "vl3",
+      passage: null,
+      directions:
+        "Describe a day in your life. Build one German sentence with a subject, a conjugated verb, and one phrase each for when, why, how and where — in that order: TEmporal, KAusal, MOdal, LOkal (TeKaMoLo). Words appear in their base form, so conjugate the verb to match your subject and add an article to the noun; use Word Info to check your forms. Remember that the conjugated verb always comes second. Example: 'Die Studentin fährt morgen wegen der Prüfung mit dem Bus zur Uni.' Finished early? Add a clause, such as 'weil sie viel lernen muss.'",
+      position: [
+        { description: "Subjekt (Wer?)",           punctuation: "none",   mapping: "WHO" },
+        { description: "Verb, konjugiert (Was?)",  punctuation: "none",   mapping: "WHAT" },
+        { description: "Temporal (Wann?)",         punctuation: "none",   mapping: "WHEN" },
+        { description: "Kausal (Warum?)",          punctuation: "none",   mapping: "WHY" },
+        { description: "Modal (Wie?)",             punctuation: "none",   mapping: "HOW" },
+        { description: "Lokal (Wo? / Wohin?)",     punctuation: "period", mapping: "WHERE" },
+      ],
+    },
+    {
       id: "201",
+      ...RECYCLE_OFF,
       name: "Komplexe Sätze: Subjekt, Verb, Objekt & Adverbiale",
       type: "vocab list",
       grade: "assessment",
@@ -241,6 +278,7 @@ module.exports = () => ({
     },
     {
       id: "101",
+      ...RECYCLE_OFF,
       name: "Nominative Case: der/die/das",
       type: "vocab list",
       grade: "practice",
@@ -260,6 +298,7 @@ module.exports = () => ({
     },
     {
       id: "102",
+      ...RECYCLE_OFF,
       name: "Accusative Case Practice",
       type: "passage",
       grade: "assessment",
@@ -282,6 +321,7 @@ module.exports = () => ({
       // Deliberately unpublished: it appears in gc-admin but NOT in gc-student,
       // which is how you exercise the publish toggle end to end.
       id: "103",
+      ...RECYCLE_OFF,
       name: "Verb Conjugation: sein & haben",
       type: "free form",
       grade: "practice",

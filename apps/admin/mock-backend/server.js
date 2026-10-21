@@ -97,6 +97,37 @@ const vocabShape = (v) => ({
   modifierlist: v.modifierlist || [],
 });
 
+// R10: recycle settings are on only when every rule holds; anything else is the
+// off form. Whole numbers are JSON integers or strings of decimal digits.
+const RECYCLE_KEYS = ["recycle", "recycleorder", "recyclenoun", "recycleverb", "recyclemodifier"];
+const RECYCLE_OFF = {
+  recycle: 0, recycleorder: null, recyclenoun: null, recycleverb: null, recyclemodifier: null,
+};
+
+function recycleCount(v) {
+  if (v === null || v === undefined) return { ok: true, n: null };
+  let n;
+  if (typeof v === "number" && Number.isInteger(v)) n = v;
+  else if (typeof v === "string" && /^[0-9]+$/.test(v)) n = Number(v);
+  else return { ok: false };
+  return n >= 1 && n <= 50 ? { ok: true, n } : { ok: false };
+}
+
+function recycleFields(x) {
+  const src = x || {};
+  if (!(src.recycle === 1 || src.recycle === true || src.recycle === "1")) return { ...RECYCLE_OFF };
+  if (src.recycleorder !== "list" && src.recycleorder !== "shuffle") return { ...RECYCLE_OFF };
+  const counts = [src.recyclenoun, src.recycleverb, src.recyclemodifier].map(recycleCount);
+  if (counts.some((c) => !c.ok) || counts.every((c) => c.n === null)) return { ...RECYCLE_OFF };
+  return {
+    recycle: 1,
+    recycleorder: src.recycleorder,
+    recyclenoun: counts[0].n,
+    recycleverb: counts[1].n,
+    recyclemodifier: counts[2].n,
+  };
+}
+
 // Shared by the admin list, the admin detail and the student views.
 function assignmentBase(a) {
   const mod = moduleById(a.moduleid);
@@ -111,6 +142,7 @@ function assignmentBase(a) {
     start: a.start,
     due: a.due,
     vocabid: a.vocabid,
+    ...recycleFields(a),
     course: course ? { id: course.id, name: course.name } : null,
     module: mod ? { id: mod.id, name: mod.name } : null,
     section: sec ? { id: sec.id, name: sec.name } : null,
@@ -453,7 +485,12 @@ async function route(method, resource, p2, p3, q, body, res) {
       if (method === "PUT") {
         const i = db.assignments.findIndex((x) => x.id === String(p2));
         if (i === -1) throw notFound(`no assignment ${p2}`);
-        db.assignments[i] = { ...db.assignments[i], ...normalizeAssignment(body), id: String(p2) };
+        const next = normalizeAssignment(body);
+        // A body with none of the five recycle keys keeps the stored settings.
+        if (!RECYCLE_KEYS.some((k) => Object.prototype.hasOwnProperty.call(body, k))) {
+          RECYCLE_KEYS.forEach((k) => delete next[k]);
+        }
+        db.assignments[i] = { ...db.assignments[i], ...next, id: String(p2) };
         save();
         return assignmentDetail(db.assignments[i]);
       }
@@ -515,6 +552,7 @@ function normalizeAssignment(body) {
       punctuation: p.punctuation || "none",
       mapping: p.mapping || "",
     })),
+    ...recycleFields(body),
   };
 }
 

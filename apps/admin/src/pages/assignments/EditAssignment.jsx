@@ -6,6 +6,7 @@ import PageTemplate from "../../components/PageTemplate";
 import AssignmentForm from "../../forms/assignments";
 import moment from "moment";
 import { isEmpty } from "../../utils/objUtils";
+import { recycleFormFromAssignment } from "../../utils/recycleUtils";
 
 class EditAssignment extends Component {
   state = { redirect: false };
@@ -43,7 +44,9 @@ class EditAssignment extends Component {
       selectedRow: [assignment.vocabid],
       startDate: assignment.start && moment.unix(assignment.start / 1000),
       name: assignment.name,
-      publish: assignment.published ? ["on"] : []
+      publish: assignment.published ? ["on"] : [],
+      // R5: the saved recycle settings, or the defaults. Harmless with the flag off.
+      ...recycleFormFromAssignment(assignment)
     };
 
     return this.props.updateAssignmentForm(obj);

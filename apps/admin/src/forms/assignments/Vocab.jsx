@@ -1,10 +1,33 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
-import { updateAssignmentSelectedRow } from "../../actions/forms/assignmentsActions";
+import {
+  updateAssignmentRecycle,
+  updateAssignmentRecycleCount,
+  updateAssignmentRecycleOrder,
+  updateAssignmentSelectedRow
+} from "../../actions/forms/assignmentsActions";
+import CheckboxInput from "../../components/CheckboxInput";
 import DataTable from "../../components/DataTable";
+import RadioInput from "../../components/RadioInput";
+import SingleInput from "../../components/SingleInput";
 import { sortDataTable } from "../../utils/dataTableUtils";
 import { classFilter } from "../../utils/searchFilterUtils";
 import VocabPreview from "../../components/VocabPreview";
+import { recycleAvailable } from "../../utils/recycleUtils";
+
+// Vocab Recycle (docs/specs/vocab-recycle, R1-R2). CheckboxInput and RadioInput
+// render each option's value as its label, so the labels are mapped to and
+// from the reducer's values here.
+const RECYCLE_LABEL = "Recycle Vocab";
+const RECYCLE_ORDER_LABELS = {
+  list: "From the vocab list",
+  shuffle: "Shuffled"
+};
+const RECYCLE_BASKETS = [
+  ["noun", "Wer? (nouns)"],
+  ["verb", "Was? (verbs)"],
+  ["modifier", "Modifiers"]
+];
 
 class Vocab extends Component {
   state = {
@@ -37,6 +60,19 @@ class Vocab extends Component {
       previewList: item
     });
 
+  handleRecycle = () => this.props.updateAssignmentRecycle("on");
+
+  handleRecycleCount = basket => e =>
+    this.props.updateAssignmentRecycleCount(basket, e.target.value);
+
+  handleRecycleOrder = label => {
+    const order = Object.keys(RECYCLE_ORDER_LABELS).filter(
+      key => RECYCLE_ORDER_LABELS[key] === label
+    )[0];
+
+    return order && this.props.updateAssignmentRecycleOrder(order);
+  };
+
   handleRowSelection = id => this.props.updateAssignmentSelectedRow(id);
 
   handleSort = item => {
@@ -49,6 +85,53 @@ class Vocab extends Component {
       sortDirection: sortObj.sortDirection
     });
   };
+
+  renderRecycle() {
+    const {
+      recycle,
+      recycleCounts,
+      recycleOrders,
+      recycleOrderSelection
+    } = this.props;
+
+    return (
+      <div className="mt-50">
+        <CheckboxInput
+          controlChange={this.handleRecycle}
+          legend="Student baskets"
+          name="recycle"
+          options={[RECYCLE_LABEL]}
+          selectedOptions={recycle.length ? [RECYCLE_LABEL] : []}
+        />
+        {recycle.length > 0 && (
+          <div className="inset mt-25">
+            <p className="reg--md mb-25">
+              Leave blank to show the whole basket
+            </p>
+            {RECYCLE_BASKETS.map(basket => (
+              <SingleInput
+                content={recycleCounts[basket[0]]}
+                controlChange={this.handleRecycleCount(basket[0])}
+                inputType="text"
+                key={basket[0]}
+                label={basket[1]}
+                name={`recycle-${basket[0]}`}
+              />
+            ))}
+            <RadioInput
+              controlChange={this.handleRecycleOrder}
+              legend="Order"
+              name="recycleorder"
+              options={recycleOrders.map(order => RECYCLE_ORDER_LABELS[order])}
+              selectedOptions={recycleOrderSelection.map(
+                order => RECYCLE_ORDER_LABELS[order]
+              )}
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
 
   render() {
     if (this.state.preview) {
@@ -76,6 +159,7 @@ class Vocab extends Component {
           sortDirection={this.state.sortDirection}
           sortedCol={this.state.sortedCol}
         />
+        {recycleAvailable() && this.renderRecycle()}
       </React.Fragment>
     );
   }
@@ -84,11 +168,20 @@ class Vocab extends Component {
 const mapStateToProps = state => ({
   courseObj: state.assignmentsForm.courseObj,
   moduleObj: state.assignmentsForm.moduleObj,
+  recycle: state.assignmentsForm.recycle,
+  recycleCounts: state.assignmentsForm.recycleCounts,
+  recycleOrders: state.assignmentsForm.recycleOrders,
+  recycleOrderSelection: state.assignmentsForm.recycleOrderSelection,
   selectedRow: state.assignmentsForm.selectedRow,
   vocabLists: state.get.allVocab
 });
 
 const mapDispatchToProps = dispatch => ({
+  updateAssignmentRecycle: value => dispatch(updateAssignmentRecycle(value)),
+  updateAssignmentRecycleCount: (basket, value) =>
+    dispatch(updateAssignmentRecycleCount(basket, value)),
+  updateAssignmentRecycleOrder: value =>
+    dispatch(updateAssignmentRecycleOrder(value)),
   updateAssignmentSelectedRow: value =>
     dispatch(updateAssignmentSelectedRow(value))
 });
