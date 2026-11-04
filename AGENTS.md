@@ -23,8 +23,8 @@ say "there are no test files" (§13 admin, §12 student) — there are; and the 
 
 ## Layout
 npm-workspaces monorepo. The apps were separate repos (`humanities-ai/gc-admin`, `gc-student`)
-until 2026-10-18; their histories are rewritten under `apps/`; `scripts/` and `demo/` came from
-`apps/admin` (use `git log --follow`).
+until 2026-10-18; their histories are rewritten under `apps/`; `scripts/` came from `apps/admin`
+(use `git log --follow`).
 
 | Path | Owns |
 |---|---|
@@ -32,7 +32,6 @@ until 2026-10-18; their histories are rewritten under `apps/`; `scripts/` and `d
 | `apps/student` (`gc-student`) | Student app. Also `rule-engine/`: FastAPI + spaCy German NLP service **both** apps use (:8000). |
 | `packages/` | Shared code. **Empty** — nothing is extracted; the apps keep drifted copies of the same files (`httpUtils.js`, `AutoComplete/`, `PartOfSpeech/`, SCSS partials). A fix to one copy does not reach the other. |
 | `scripts/` | `dev.sh` (whole stack, loopback only), `ci.sh` (CI locally), `contract.sh` (mock-backend contract check). |
-| `demo/` | Docker bundle: both apps, mock backend and Rule Engine behind one loopback port. |
 
 Neither app imports the other. The real cross-app contracts are the backend API (pinned by
 `mock-backend/verify.js`), the Rule Engine's four endpoints, and the ECS export.
@@ -168,8 +167,7 @@ workspace (`npm ci -w gc-<app>`) and copy `.env.example` to `.env`. None needs s
   `.env.example` holds the public build-time `REACT_APP_*` values; `REACT_APP_HASH_DEV` (dev API
   token) is a placeholder the mock ignores. `rule-engine/.env` holds `DEEPL_API_KEY` and
   `ANTHROPIC_API_KEY` (without them `/translate` and `/examples` return empty); `load_dotenv()`
-  resolves against the cwd, so start uvicorn from `rule-engine/`. `demo/keys.env` holds the demo's
-  keys. Agents never read any of these. Inside Claude Code's sandbox they're unreadable anyway, so
+  resolves against the cwd, so start uvicorn from `rule-engine/`. Agents never read any of these. Inside Claude Code's sandbox they're unreadable anyway, so
   agent-verify exports the `.env.example` values instead (`ENV_FALLBACK_FROM` in `.kit/verify.env`),
   and `verify.js` (the contract check) does the same itself, printing a `note:` line.
 - Run the stack with `scripts/dev.sh start|status|stop [svc]|logs <svc>` (mock 3002, rules 8000,

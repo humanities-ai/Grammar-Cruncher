@@ -8,12 +8,11 @@ A University of Florida German-language learning tool, in two apps that share on
 | [`apps/student`](apps/student/README.md) | Student sentence-builder — read-only against the backend. Also holds the Rule Engine (`apps/student/rule-engine`, FastAPI + spaCy). | `ARCHITECTURE.md`, `ABOUT-THE-STUDENT-APP.md` |
 | [`packages/`](packages/README.md) | Shared code. Empty for now. | |
 | [`scripts/`](scripts/) | `dev.sh` (run the whole stack) and `ci.sh` (run CI locally). | |
-| [`demo/`](demo/README.md) | Docker bundle: both apps, mock backend and Rule Engine behind one port. | |
 
 This repository merges the former `humanities-ai/gc-admin` and `humanities-ai/gc-student`
 repos (branch `feature-gc-2.0-ui`). Their full histories are here, rewritten under
 `apps/admin` and `apps/student`, so `git log` and `git blame` on any file reach its original
-commits. `scripts/` and `demo/` were moved out of `apps/admin`; use `git log --follow` there.
+commits. `scripts/` was moved out of `apps/admin`; use `git log --follow` there.
 
 ## Setup
 

@@ -41,9 +41,6 @@ prod.env
 # dev.sh runtime state (pids + logs)
 /.dev
 
-# demo bundle API keys
-/demo/keys.env
-
 # rule engine
 /apps/student/rule-engine/__pycache__
 /apps/student/rule-engine/venv/
