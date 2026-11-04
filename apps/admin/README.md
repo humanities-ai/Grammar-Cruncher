@@ -35,7 +35,7 @@ Bring the whole stack up with one command, from the repo root:
 | Instructor app | **http://localhost:3000/admin** | `apps/admin` (this app) |
 | Student app | http://localhost:3001 | `apps/student` |
 | Mock backend | http://localhost:3002 | `apps/admin/mock-backend/` |
-| Rule Engine | http://localhost:8000 | `apps/student/rule-engine` |
+| Rule Engine | http://localhost:8000 | `services/rule-engine` |
 
 `scripts/dev.sh` also takes `stop`, `restart`, `status`, and `logs <service> [-f]`, and accepts
 individual service names (`mock`, `rules`, `admin`, `student`). It binds everything to
@@ -84,23 +84,8 @@ project in itself.
 
 ## Rule Engine (optional)
 
-Powers dictionary autofill and bulk import. The app degrades to manual entry when it is down.
-It lives in `apps/student`:
-
-```bash
-cd apps/student/rule-engine                # from the repo root
-python -m venv venv                        # needs a Python that has pip — see note below
-./venv/bin/pip install -r requirements.txt # pulls the de_core_news_md spaCy model
-./venv/bin/uvicorn main:app --port 8000
-```
-
-`/translate` and `/examples` additionally need `DEEPL_API_KEY` and `ANTHROPIC_API_KEY` in
-`rule-engine/.env` (copy `rule-engine/.env.example`); without them those two endpoints return
-empty results and the rest still works.
-
-> On Ubuntu 24.04 the system `python3` ships without `ensurepip` and has no `pip`, so
-> `python3 -m venv` produces a venv you cannot install into. Use a version-managed Python
-> (`mise use python@3.12`, `pyenv`, conda) — those carry their own pip.
+Powers dictionary autofill and bulk import; the app degrades to manual entry when it is down.
+Setup, running, keys and CORS are in [`services/rule-engine/README.md`](../../services/rule-engine/README.md).
 
 ---
 

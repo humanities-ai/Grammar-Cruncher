@@ -42,5 +42,8 @@ prod.env
 /.dev
 
 # rule engine
-/apps/student/rule-engine/__pycache__
-/apps/student/rule-engine/venv/
+/services/rule-engine/.venv/
+/services/rule-engine/**/__pycache__/
+/services/rule-engine/.pytest_cache/
+/services/rule-engine/.ruff_cache/
+/services/rule-engine/.hypothesis/

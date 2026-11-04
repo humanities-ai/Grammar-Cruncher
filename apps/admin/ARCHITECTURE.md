@@ -5,7 +5,7 @@ learning tool. Instructors build a grammatical dictionary of German words, group
 into vocabulary lists, and publish assignments that students complete in `gc-student`.
 
 - **Stack:** Create React App 3.0.1 · React 16.8 (class components) · Redux + redux-thunk · axios · SCSS · react-styleguidist
-- **Companion apps:** `apps/student` (student app) · `apps/student/rule-engine/` (FastAPI German NLP service)
+- **Companion apps:** `apps/student` (student app) · `services/rule-engine/` (FastAPI German NLP service)
 - **Entry point:** `src/index.js` → `src/routes/index.js`
 - **Size:** ~17,300 lines of JS/JSX — roughly twice the student app
 
@@ -30,9 +30,8 @@ npm run mock-backend             # :3002 — lives in this repo, see mock-backen
 # Optional — the component styleguide:
 npx react-styleguidist server    # docs from src/components/*/*.md
 
-# Optional but needed for dictionary autofill and bulk import:
-cd ../student/rule-engine
-./venv/bin/uvicorn main:app --port 8000
+# Optional but needed for dictionary autofill and bulk import: the Rule Engine,
+# see ../../services/rule-engine/README.md
 ```
 
 `NODE_OPTIONS=--openssl-legacy-provider` is baked into every npm script (webpack 4 under CRA 3

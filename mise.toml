@@ -3,7 +3,7 @@
 # node 20: apps/admin is on react-scripts 3.0.1 (webpack 4) and apps/student on
 #   5.0.1 (webpack 5). 20 LTS is the newest line both run on, and every npm
 #   script already sets NODE_OPTIONS=--openssl-legacy-provider for webpack 4.
-# python 3.12: for apps/student/rule-engine. mise installs a precompiled
+# python 3.12: for services/rule-engine. mise installs a precompiled
 #   standalone build, which ships its own pip -- Ubuntu 24.04's system python3
 #   has no ensurepip and no pip.
 

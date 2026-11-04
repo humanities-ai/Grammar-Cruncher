@@ -22,7 +22,7 @@ Report a finding only with evidence: a failing test, a repro, or an exact trace.
    `apps/student/ARCHITECTURE.md` §7 (mousedown-preventDefault, index corrections, always-rendered
    drop zones, atomic `handleLockClause`) are findings unless the spec asks for them.
 7. **Loopback and CORS.** Any bind wider than `127.0.0.1`, or a CORS origin beyond
-   `localhost:3000/3001` in `rule-engine/main.py`.
+   `localhost:3000/3001` in `services/rule-engine/main.py`.
 8. **Dependency tree.** Lockfile changes that hoist packages to the root `node_modules`, or that
    move either app's react-scripts/webpack/jest/eslint/babel versions, break the admin build.
 9. **Paid calls.** New Rule Engine calls per keystroke/drop multiply DeepL and Claude Haiku cost;
