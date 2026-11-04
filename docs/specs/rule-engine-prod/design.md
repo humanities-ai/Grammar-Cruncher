@@ -3,13 +3,14 @@
 ## Location (R0)
 `git mv apps/student/rule-engine services/rule-engine` goes in a commit of its own that changes
 nothing else, so `git log --follow` and blame follow the files. Path references are updated in the
-next commit. The gitignored `venv/` doesn't move: it's rebuilt at the new path (T1), because venvs
-hard-code their absolute path in their scripts.
+next commit. The gitignored `venv/` doesn't move. It's rebuilt at the new path as `.venv/` (T1), for two reasons:
+venvs hard-code their absolute path in their scripts, and `.venv/` is the only name agent-verify's
+Python step finds (decision 6).
 
 | Reference | Today | After |
 |---|---|---|
 | `scripts/dev.sh` | `$STUDENT/rule-engine` | `$ROOT/services/rule-engine`; the "venv missing" hint points at its README |
-| `.gitignore` | `/apps/student/rule-engine/{__pycache__,venv/}` | `/services/rule-engine/{__pycache__,venv/,.pytest_cache/}` |
+| `.gitignore` | `/apps/student/rule-engine/{__pycache__,venv/}` | `/services/rule-engine/{__pycache__,.venv/,.pytest_cache/,.ruff_cache/}` |
 | `.kit/verify.env` `RISK_PATHS` | `^apps/student/rule-engine/` | `^services/rule-engine/` |
 | `mise.toml` comment | `apps/student/rule-engine` | `services/rule-engine` |
 | CI | none (it was covered only by `student.yml`'s path filter) | `.github/workflows/rules.yml`: path filter `services/rule-engine/**`; Python from `mise.toml`; `pip install --require-hashes`; unit tests, then `pytest -m model` |
@@ -142,7 +143,8 @@ Not needed. The only state is a per-process counter and a cache, and neither has
 invariants beyond what the unit tests pin.
 
 ## Testing approach
-- `tests/unit` (in `agent-verify fast`, via `EXTRA_FAST_CMD`): settings and R14 refusals; CORS
+- `tests/unit` (in `agent-verify fast`: its own Python step runs ruff and pytest in
+  `services/rule-engine/` whenever a change touches it; not through `EXTRA_FAST_CMD`, decision 6): settings and R14 refusals; CORS
   allow-list (R3); docs off in production (R4); length limits with a stub that fails the test if
   called (R5); error bodies carry no exception text (R6); a caplog check that no query text appears
   (R7); the rate limiter, including a property that no identity ever gets more than the limit in a
@@ -152,5 +154,6 @@ invariants beyond what the unit tests pin.
 - `tests/model` (`pytest -m model`, about 7 s and 650 MB): `/healthz` lifecycle, real tokens for
   R15's shapes, and a property over generated strings (letters, umlauts, ß, punctuation, empty after
   strip) that `/word-info` and `/paradigm` return 200 with the documented shape or a 422, never a
-  500. It runs in CI and in `agent-verify full`, not in fast.
+  500. It runs in CI (`rules.yml`) and by hand with `pytest -m model`. agent-verify has no
+  full-only Python hook, and a conftest hook skips `model` tests unless `-m` names them.
 - No test calls DeepL, Anthropic or Wiktionary.
