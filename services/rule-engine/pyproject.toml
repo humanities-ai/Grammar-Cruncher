@@ -1,0 +1,27 @@
+# The Rule Engine is a service, not a package. This file exists so agent-verify finds it and runs
+# ruff and pytest here (decision 6 in docs/specs/rule-engine-prod/requirements.md). The dependencies
+# live in the hash-checked lock, requirements.txt (compiled from requirements.in), not in this table.
+[project]
+name = "gc-rule-engine"
+version = "0.1.0"
+description = "Grammar Cruncher Rule Engine: FastAPI + spaCy German linguistics service"
+requires-python = "==3.12.*"
+dependencies = []
+
+# agent-verify runs `uv run --directory services/rule-engine ...`. managed = false makes uv use the
+# .venv as it is: it never syncs it and never writes a uv.lock.
+[tool.uv]
+managed = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "model: loads the real de_core_news_md model (skipped unless -m names model)",
+    # agent-verify passes -m "not e2e", and --strict-markers rejects a marker nothing registers.
+    # No test uses it: browser e2e lives in the repo's e2e/ workspace.
+    "e2e: reserved for agent-verify's -m \"not e2e\"; the Rule Engine has no e2e tests",
+]

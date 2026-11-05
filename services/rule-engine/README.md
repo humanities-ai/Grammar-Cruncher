@@ -20,12 +20,28 @@ their own pip.
 ```bash
 cd services/rule-engine                      # from the repo root
 python -m venv .venv
-./.venv/bin/pip install -r requirements.txt  # pulls the de_core_news_md spaCy model wheel
+./.venv/bin/pip install --require-hashes -r requirements.txt -r requirements-dev.txt
 cp .env.example .env                         # optional: keys for /translate and /examples
 ```
 
+`requirements.txt` is a hash-checked lock (it includes the pinned `de_core_news_md` spaCy model
+wheel), and `--require-hashes` makes pip refuse anything not in it. `requirements-dev.txt` adds the
+test tools (pytest, pytest-asyncio, hypothesis); a runtime-only install can leave it out.
+
 The venv is `.venv/` (gitignored) and is built per checkout: venvs hard-code their absolute path,
-so a venv can't be moved or shared between worktrees.
+so a venv can't be moved or shared between worktrees. With `uv` the equivalent is:
+
+```bash
+uv venv .venv --python "$(mise which python)"
+uv pip install --python .venv/bin/python --require-hashes -r requirements.txt -r requirements-dev.txt
+```
+
+### Changing dependencies
+
+Edit `requirements.in` (runtime) or `requirements-dev.in` (tests), then recompile. The command that
+produced each lock is in its header. The runtime lock is compiled with `--universal` and, when
+bumping, a `-c` constraints file (the freeze of a known-good venv) so versions move only on
+purpose. Never edit a `requirements*.txt` by hand.
 
 ## Run
 
@@ -63,4 +79,12 @@ All four are GET.
 
 ## Tests
 
-None yet. The test harness arrives with the hash-checked lock (spec `docs/specs/rule-engine-prod/`).
+```bash
+./.venv/bin/pytest -m "not model"    # unit tests: no model load, no network, no .env
+./.venv/bin/pytest -m model          # the model-loaded suite (650 MB); skipped unless named
+```
+
+`tests/conftest.py` clears every Rule Engine environment variable, stubs `load_dotenv`, fails any
+inet socket connect, and skips `model` tests unless `-m` names `model`. `agent-verify fast` runs
+ruff and pytest here whenever a change touches this directory. The CI job is
+`.github/workflows/rules.yml`.
