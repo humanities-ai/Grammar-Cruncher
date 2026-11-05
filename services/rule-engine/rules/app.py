@@ -1,6 +1,7 @@
 """The FastAPI app. `create_app` builds it; the lifespan loads and closes everything heavy."""
 
 import contextlib
+import logging
 import os
 
 import anthropic
@@ -9,18 +10,25 @@ import httpx
 import spacy
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from rules import upstreams, wiktionary
 from rules.grammar import POS_LABELS, analyse_token, noun_paradigm
+from rules.settings import Settings, SettingsError
 
-ANTHROPIC_MODEL = "claude-haiku-4-5-20251001"
+log = logging.getLogger(__name__)
 
 
-def create_app(*, nlp=None, nouns=None, http=None, claude=None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, nlp=None, nouns=None, http=None, claude=None) -> FastAPI:
     """Build the app. Injected objects are used as they are and never closed here; anything not
-    injected is created in the lifespan and closed at shutdown (R12)."""
-    deepl_api_key = os.getenv("DEEPL_API_KEY")
-    anthropic_api_key = os.getenv("ANTHROPIC_API_KEY")
+    injected is created in the lifespan and closed at shutdown (R12). Without `settings`, they come
+    from the process environment, and an unsafe setup raises SettingsError (R14)."""
+    if settings is None:
+        try:
+            settings = Settings.from_env(os.environ)
+        except SettingsError as exc:
+            log.error("refusing to start: %s", exc)
+            raise
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -30,8 +38,8 @@ def create_app(*, nlp=None, nouns=None, http=None, claude=None) -> FastAPI:
         if http is None:
             owned_http = httpx.AsyncClient(timeout=8.0)
         app.state.http = http if http is not None else owned_http
-        if claude is None and anthropic_api_key:
-            owned_claude = anthropic.AsyncAnthropic(api_key=anthropic_api_key)
+        if claude is None and settings.anthropic_api_key:
+            owned_claude = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
         app.state.claude = claude if claude is not None else owned_claude
         app.state.ready = True
         try:
@@ -43,15 +51,26 @@ def create_app(*, nlp=None, nouns=None, http=None, claude=None) -> FastAPI:
             if owned_claude is not None:
                 await owned_claude.close()
 
-    app = FastAPI(title="GC Rule Engine", lifespan=lifespan)
+    app = FastAPI(
+        title="GC Rule Engine",
+        lifespan=lifespan,
+        docs_url=None if settings.production else "/docs",
+        redoc_url=None if settings.production else "/redoc",
+        openapi_url=None if settings.production else "/openapi.json",
+    )
     app.state.ready = False
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:3000", "http://localhost:3001"],
-        allow_methods=["GET", "POST"],
+        allow_origins=list(settings.cors_origins),
+        allow_methods=["GET"],
         allow_headers=["*"],
     )
+
+    @app.get("/healthz")
+    async def healthz():
+        ok = bool(app.state.ready)
+        return JSONResponse({"ok": ok}, status_code=200 if ok else 503)
 
     @app.get("/paradigm")
     async def paradigm(spelling: str = Query(..., min_length=1)):
@@ -81,10 +100,10 @@ def create_app(*, nlp=None, nouns=None, http=None, claude=None) -> FastAPI:
 
     @app.get("/examples")
     async def examples(text: str = Query(..., min_length=1)):
-        return await upstreams.examples(text, claude=app.state.claude, model=ANTHROPIC_MODEL)
+        return await upstreams.examples(text, claude=app.state.claude, model=settings.anthropic_model)
 
     @app.get("/translate")
     async def translate(text: str = Query(..., min_length=1)):
-        return await upstreams.translate(text, http=app.state.http, api_key=deepl_api_key)
+        return await upstreams.translate(text, http=app.state.http, api_key=settings.deepl_api_key)
 
     return app

@@ -70,7 +70,7 @@ probe() {
   local p; p=$(port_of "$1")
   case "$1" in
     mock)  curl -sf --max-time 3 "http://127.0.0.1:$p/v1.1/stat?hash=x" >/dev/null ;;
-    rules) curl -sf --max-time 3 "http://127.0.0.1:$p/word-info?spelling=Haus" >/dev/null ;;
+    rules) curl -sf --max-time 3 "http://127.0.0.1:$p/healthz" >/dev/null ;;
     *)     curl -sf --max-time 3 -o /dev/null "http://127.0.0.1:$p/" ;;
   esac
 }
