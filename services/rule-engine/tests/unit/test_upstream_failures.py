@@ -1,7 +1,10 @@
-"""R6 and R15 for the three upstreams (plan.md, T1.2; requirements.md R6 and decision 7).
+"""R6 and R15 for the three upstreams (plan.md, T1.2 and T4.1; requirements.md R6, decision 7).
 
 - A named failure (httpx transport or status error, an Anthropic SDK error, JSON decode, a body of
-  the wrong shape) keeps today's degraded response.
+  the wrong shape) keeps its degraded shape, now with a fixed code (T4.1):
+  `translate_unavailable`, `examples_unavailable`, `wiktionary_unavailable`.
+- No exception text reaches a response: a sentinel placed in a named failure's message (or in the
+  upstream's error body) appears in no body (T4.1).
 - Anything else is FastAPI's generic 500, with no exception text in the body.
 - Two traps are shape failures, so they degrade: a Wiktionary answer with no page, and a Claude
   answer whose first block isn't text.
@@ -23,6 +26,8 @@ from fakes import (
 )
 
 SENTINEL = "sentinel-7f3a-unnamed-failure"
+# Placed in named failures' messages and upstream error bodies; R6 keeps it out of every response.
+NAMED_SENTINEL = "sentinel-c41e-named-failure-text"
 DEEPL_KEY = "synthetic-deepl-key:fx"
 CLAUDE_KEY = "synthetic-anthropic-key"
 TEXT = "Das Kind spielt"
@@ -42,7 +47,9 @@ SYNTHETIC_WIKITEXT = """== spielen ({{Sprache|Deutsch}}) ==
 
 
 def connect_error(request):
-    return httpx.ConnectError("synthetic connect failure", request=request)
+    return httpx.ConnectError(
+        f"synthetic connect failure {NAMED_SENTINEL}", request=request
+    )
 
 
 # Outside both named tuples. AttributeError is here on purpose: the non-text-block trap must be a
@@ -80,7 +87,8 @@ def assert_translate_degraded(resp):
     body = resp.json()
     assert set(body) == {"translation", "error"}
     assert body["translation"] is None
-    assert isinstance(body["error"], str)  # T4.1 pins the fixed code
+    assert body["error"] == "translate_unavailable"  # R6's fixed code (T4.1)
+    assert NAMED_SENTINEL not in resp.text
 
 
 def test_translate_control_success(translate, fake_http):
@@ -158,6 +166,7 @@ def wiki_pages(pages):
 def assert_wiktionary_degraded(resp):
     assert resp.status_code == 200
     assert resp.json() == {"error": "wiktionary_unavailable"}
+    assert NAMED_SENTINEL not in resp.text
 
 
 GOOD_PAGE = {
@@ -249,9 +258,9 @@ def assert_examples_degraded(resp):
     body = resp.json()
     assert body["examples"] == []
     assert body["query"] == TEXT
-    assert set(body) <= {"examples", "query", "error"}
-    if "error" in body:
-        assert isinstance(body["error"], str)  # T4.1 pins `examples_unavailable`
+    assert set(body) == {"examples", "query", "error"}
+    assert body["error"] == "examples_unavailable"  # R6's fixed code (T4.1)
+    assert NAMED_SENTINEL not in resp.text
 
 
 def test_examples_control_success(examples, fake_claude):
@@ -316,3 +325,78 @@ def test_examples_non_text_first_block_trap_degrades(examples, fake_claude):
 def test_examples_unnamed_failure_is_generic_500(examples, fake_claude, exc_type):
     fake_claude.fail(exc_type(SENTINEL))
     assert_generic_500(examples())
+
+
+# ── R6: no exception text in any failure body (T4.1) ─────────────────────────
+#
+# Each case puts NAMED_SENTINEL where a careless handler would copy it into the response: the
+# exception's message, or the upstream's error body. The assert_*_degraded helpers check the fixed
+# code and that the sentinel is absent.
+
+
+def read_timeout(request):
+    return httpx.ReadTimeout(
+        f"synthetic read timeout {NAMED_SENTINEL}", request=request
+    )
+
+
+HTTP_SENTINEL_CASES = [
+    pytest.param(lambda h: h.fail(connect_error), id="connect-error"),
+    pytest.param(lambda h: h.fail(read_timeout), id="read-timeout"),
+    pytest.param(
+        lambda h: h.respond(503, json={"message": NAMED_SENTINEL}), id="status-503-body"
+    ),
+    pytest.param(
+        lambda h: h.respond(text=f"<html>{NAMED_SENTINEL}</html>"), id="non-json-body"
+    ),
+    pytest.param(
+        lambda h: h.respond(json={"message": NAMED_SENTINEL}), id="wrong-shape-body"
+    ),
+]
+
+
+@pytest.mark.parametrize("arrange", HTTP_SENTINEL_CASES)
+def test_translate_failure_body_carries_no_exception_text(
+    translate, fake_http, arrange
+):
+    arrange(fake_http)
+    assert_translate_degraded(translate())
+
+
+@pytest.mark.parametrize("arrange", HTTP_SENTINEL_CASES)
+def test_wiktionary_failure_body_carries_no_exception_text(
+    verb_paradigm, fake_http, arrange
+):
+    arrange(fake_http)
+    assert_wiktionary_degraded(verb_paradigm())
+
+
+@pytest.mark.parametrize(
+    "make_result",
+    [
+        lambda: anthropic.APIConnectionError(
+            message=NAMED_SENTINEL, request=claude_request()
+        ),
+        lambda: anthropic.APIStatusError(
+            NAMED_SENTINEL,
+            response=claude_response(529),
+            body={"error": NAMED_SENTINEL},
+        ),
+        lambda: anthropic.RateLimitError(
+            NAMED_SENTINEL,
+            response=claude_response(429),
+            body={"error": NAMED_SENTINEL},
+        ),
+        lambda: claude_message(text_block(f"not json {NAMED_SENTINEL}")),
+    ],
+    ids=["connection", "status-529", "rate-limit-429", "non-json-text"],
+)
+def test_examples_failure_body_carries_no_exception_text(
+    examples, fake_claude, make_result
+):
+    result = make_result()
+    if isinstance(result, BaseException):
+        fake_claude.fail(result)
+    else:
+        fake_claude.reply(result)
+    assert_examples_degraded(examples())
