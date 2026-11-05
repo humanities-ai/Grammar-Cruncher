@@ -1,0 +1,90 @@
+"""The FastAPI app. `create_app` builds it; the lifespan loads and closes everything heavy."""
+
+import contextlib
+import os
+
+import anthropic
+import german_nouns.lookup
+import httpx
+import spacy
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+
+from rules import upstreams, wiktionary
+from rules.grammar import POS_LABELS, analyse_token, noun_paradigm
+
+ANTHROPIC_MODEL = "claude-haiku-4-5-20251001"
+
+
+def create_app(*, nlp=None, nouns=None, http=None, claude=None) -> FastAPI:
+    """Build the app. Injected objects are used as they are and never closed here; anything not
+    injected is created in the lifespan and closed at shutdown (R12)."""
+    deepl_api_key = os.getenv("DEEPL_API_KEY")
+    anthropic_api_key = os.getenv("ANTHROPIC_API_KEY")
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app: FastAPI):
+        owned_http = owned_claude = None
+        app.state.nlp = nlp if nlp is not None else spacy.load("de_core_news_md")
+        app.state.nouns = nouns if nouns is not None else german_nouns.lookup.Nouns()
+        if http is None:
+            owned_http = httpx.AsyncClient(timeout=8.0)
+        app.state.http = http if http is not None else owned_http
+        if claude is None and anthropic_api_key:
+            owned_claude = anthropic.AsyncAnthropic(api_key=anthropic_api_key)
+        app.state.claude = claude if claude is not None else owned_claude
+        app.state.ready = True
+        try:
+            yield
+        finally:
+            app.state.ready = False
+            if owned_http is not None:
+                await owned_http.aclose()
+            if owned_claude is not None:
+                await owned_claude.close()
+
+    app = FastAPI(title="GC Rule Engine", lifespan=lifespan)
+    app.state.ready = False
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:3000", "http://localhost:3001"],
+        allow_methods=["GET", "POST"],
+        allow_headers=["*"],
+    )
+
+    @app.get("/paradigm")
+    async def paradigm(spelling: str = Query(..., min_length=1)):
+        doc = app.state.nlp(spelling.strip())
+        tokens = [t for t in doc if t.pos_ != "PUNCT" and t.text.strip()]
+        if not tokens:
+            raise HTTPException(status_code=422, detail="No analysable tokens found.")
+
+        tok   = tokens[0]
+        pos   = tok.pos_
+        lemma = tok.lemma_
+
+        if pos in ("VERB", "AUX"):
+            return await wiktionary.fetch_verb(lemma, http=app.state.http)
+        elif pos == "NOUN":
+            return noun_paradigm(lemma, nouns=app.state.nouns)
+        else:
+            return {"type": "unsupported", "lemma": lemma, "pos": POS_LABELS.get(pos, pos)}
+
+    @app.get("/word-info")
+    def word_info(spelling: str = Query(..., min_length=1)):
+        doc = app.state.nlp(spelling)
+        tokens = [analyse_token(t) for t in doc if t.pos_ != "PUNCT" and t.text.strip()]
+        if not tokens:
+            raise HTTPException(status_code=422, detail="No analysable tokens found.")
+        return {"spelling": spelling, "tokens": tokens}
+
+    @app.get("/examples")
+    async def examples(text: str = Query(..., min_length=1)):
+        return await upstreams.examples(text, claude=app.state.claude, model=ANTHROPIC_MODEL)
+
+    @app.get("/translate")
+    async def translate(text: str = Query(..., min_length=1)):
+        return await upstreams.translate(text, http=app.state.http, api_key=deepl_api_key)
+
+    return app
