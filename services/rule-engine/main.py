@@ -1,18 +1,25 @@
+import json
 import os
 import re
-import json
 import urllib.parse
+
 import anthropic
 from dotenv import load_dotenv
-from fastapi import FastAPI, Query, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 
 load_dotenv()
-from fastapi.middleware.cors import CORSMiddleware
 import httpx
 import spacy
+from fastapi.middleware.cors import CORSMiddleware
 from german_nouns.lookup import Nouns
 
 app = FastAPI(title="GC Rule Engine")
+
+# Upstream failures that degrade to a fallback shape; anything else is a bug and
+# propagates to FastAPI's generic 500. ValueError covers JSON decoding; KeyError,
+# IndexError and TypeError cover upstream bodies of the wrong shape.
+HTTP_FAILURES = (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError)
+CLAUDE_FAILURES = (anthropic.APIError, ValueError, KeyError, IndexError, TypeError)
 
 app.add_middleware(
     CORSMiddleware,
@@ -92,10 +99,13 @@ async def fetch_verb_wiktionary(lemma: str) -> dict:
     try:
         async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": WIKIMEDIA_USER_AGENT}) as client:
             r = await client.get(url)
+            r.raise_for_status()
             data = r.json()
-        page = next(iter(data["query"]["pages"].values()))
+        page = next(iter(data["query"]["pages"].values()), None)
+        if page is None:
+            return {"error": "wiktionary_unavailable"}
         wikitext = page["revisions"][0]["slots"]["main"]["*"]
-    except Exception:
+    except HTTP_FAILURES:
         return {"error": "wiktionary_unavailable"}
 
     match = re.search(r"{{Deutsch Verb Übersicht(.*?)^}}", wikitext, re.DOTALL | re.MULTILINE)
@@ -240,18 +250,20 @@ async def fetch_examples_haiku(query: str) -> dict:
             ),
             messages=[{"role": "user", "content": prompt}],
         )
-        text = message.content[0].text.strip()
+        block = message.content[0]
+        if block.type != "text":
+            return {"examples": [], "query": query}
+        text = block.text.strip()
         # Strip markdown code fences if the model wraps output
         if text.startswith("```"):
             text = text.split("```")[1]
-            if text.startswith("json"):
-                text = text[4:]
+            text = text.removeprefix("json")
             text = text.strip()
         examples = json.loads(text)
         if isinstance(examples, list):
             return {"examples": examples, "query": query}
-    except Exception:
-        pass
+    except CLAUDE_FAILURES:
+        return {"examples": [], "query": query}
 
     return {"examples": [], "query": query}
 
@@ -305,7 +317,8 @@ async def translate(text: str = Query(..., min_length=1)):
                     "target_lang": "EN",
                 },
             )
+            r.raise_for_status()
             result = r.json()
             return {"translation": result["translations"][0]["text"], "error": None}
-    except Exception as e:
+    except HTTP_FAILURES as e:
         return {"translation": None, "error": str(e)}
