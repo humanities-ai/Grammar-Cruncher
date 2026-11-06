@@ -458,11 +458,16 @@ def test_lifespan_loads_once_and_shares_one_http_client(
                 client.get("/word-info", params={"spelling": "Kind"}).status_code == 200
             )
 
-    assert len(fake_http.requests) == 4
+    # Two DeepL calls, and one Wiktionary call: R9 (T5.1) caches `spielen` after the first.
+    assert sorted(r.url.host for r in fake_http.requests) == [
+        "api-free.deepl.com",
+        "api-free.deepl.com",
+        "de.wiktionary.org",
+    ]
     assert fake_spacy.loads == ["de_core_news_md"]
     assert len(nouns_built) == 1
     assert len(tracked_clients["http"]) == 1, (
-        f"{len(tracked_clients['http'])} httpx.AsyncClient instances for 4 upstream calls; "
+        f"{len(tracked_clients['http'])} httpx.AsyncClient instances for 3 upstream calls; "
         "R12 wants one, opened at startup"
     )
     assert all(c.is_closed for c in tracked_clients["http"]), "not closed at shutdown"

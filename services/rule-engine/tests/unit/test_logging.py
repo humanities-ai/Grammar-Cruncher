@@ -83,7 +83,7 @@ def _fresh_modules(load_main):
 @pytest.fixture(autouse=True)
 def _restore_logger_state():
     """Logger levels and `disabled` are process-global; put back what the app changes."""
-    names = ["uvicorn.access", "httpx", "httpcore", "rules.upstream"]
+    names = ["uvicorn.access", "httpx", "httpcore", "httpx2", "rules.upstream"]
     saved = {
         n: (logging.getLogger(n).level, logging.getLogger(n).disabled) for n in names
     }
@@ -388,6 +388,31 @@ def test_log_upstream_failure_names_the_concrete_class(caplog):
     (record,) = [r for r in caplog.records if r.name == "rules.upstream"]
     assert json.loads(record.getMessage())["error"] == "KeyError"
     assert EXC_SENTINEL not in haystack(record)
+
+
+# ── the HTTP client loggers ──────────────────────────────────────────────────
+
+# Each logs every request URL at INFO. httpx and httpcore carry the Wiktionary lemma; anthropic
+# 1.3.0 sends through httpx2, which logs the same way. The fake Claude client never reaches httpx2,
+# so only this test notices if it drops out of `rules.app.QUIET_LOGGERS`.
+CLIENT_LOGGERS = ("httpx", "httpcore", "httpx2")
+
+
+def test_http_client_loggers_are_quiet_after_create_app(fake_nlp, fake_nouns):
+    for name in CLIENT_LOGGERS:
+        logging.getLogger(name).setLevel(logging.DEBUG)
+        logging.getLogger(name).disabled = False
+    settings = importlib.import_module("rules.settings").Settings.from_env({})
+    importlib.import_module("rules.app").create_app(
+        settings, nlp=fake_nlp, nouns=fake_nouns, http=httpx.AsyncClient(timeout=8.0)
+    )
+    loud = [
+        (name, logging.getLevelName(logging.getLogger(name).getEffectiveLevel()))
+        for name in CLIENT_LOGGERS
+        if not logging.getLogger(name).disabled
+        and logging.getLogger(name).getEffectiveLevel() < logging.WARNING
+    ]
+    assert loud == [], f"these loggers would write request URLs at INFO: {loud}"
 
 
 # ── the access log ───────────────────────────────────────────────────────────
