@@ -2,26 +2,53 @@
 
 import re
 import urllib.parse
+from collections import OrderedDict
 
 from rules.grammar import _past_forms, _present_plural
 from rules.upstreams import HTTP_FAILURES, UpstreamShapeError, log_upstream_failure
 
-# Wikimedia's robot policy (https://w.wiki/4wJS) rejects generic user agents with
-# a 403, so this must identify the app and carry a contact address.
-WIKIMEDIA_USER_AGENT = (
-    "GrammarCruncher/1.0 "
-    "(https://grammarcruncher.languages.ufl.edu; webmaster@ufl.edu) httpx"
-)
+
+def user_agent(contact: str) -> str:
+    """Wikimedia's robot policy (https://w.wiki/4wJS) rejects generic user agents with a 403, so
+    this identifies the app and carries a contact address (`WIKIMEDIA_CONTACT`)."""
+    return f"GrammarCruncher/1.0 (https://grammarcruncher.languages.ufl.edu; {contact}) httpx"
 
 
-async def fetch_verb(lemma: str, *, http) -> dict:
+class WiktionaryCache:
+    """A bounded least-recently-used cache of parsed results by lemma (R9).
+
+    In-process, like the rate limiter (one uvicorn worker). Only `fetch_verb` writes to it, and
+    only results of a page that was fetched; a failed fetch is never stored.
+    """
+
+    def __init__(self, maxsize: int = 4096):
+        self._maxsize = maxsize
+        self._entries: OrderedDict[str, dict] = OrderedDict()
+
+    def get(self, lemma: str) -> dict | None:
+        entry = self._entries.get(lemma)
+        if entry is not None:
+            self._entries.move_to_end(lemma)
+        return entry
+
+    def put(self, lemma: str, result: dict) -> None:
+        self._entries[lemma] = result
+        self._entries.move_to_end(lemma)
+        while len(self._entries) > self._maxsize:
+            self._entries.popitem(last=False)
+
+
+async def fetch_verb(lemma: str, *, http, contact: str, cache: WiktionaryCache) -> dict:
+    cached = cache.get(lemma)
+    if cached is not None:
+        return cached
     url = (
         "https://de.wiktionary.org/w/api.php"
         f"?action=query&prop=revisions&rvprop=content&rvslots=main"
         f"&titles={urllib.parse.quote(lemma)}&format=json"
     )
     try:
-        r = await http.get(url, headers={"User-Agent": WIKIMEDIA_USER_AGENT})
+        r = await http.get(url, headers={"User-Agent": user_agent(contact)})
         r.raise_for_status()
         data = r.json()
         page = next(iter(data["query"]["pages"].values()), None)
@@ -32,6 +59,13 @@ async def fetch_verb(lemma: str, *, http) -> dict:
         log_upstream_failure("paradigm", "wiktionary", exc)
         return {"error": "wiktionary_unavailable"}
 
+    result = parse_conjugation(wikitext, lemma)
+    cache.put(lemma, result)
+    return result
+
+
+def parse_conjugation(wikitext: str, lemma: str) -> dict:
+    """The verb shape from a page's conjugation template, or a fixed error code. Pure."""
     match = re.search(r"{{Deutsch Verb Übersicht(.*?)^}}", wikitext, re.DOTALL | re.MULTILINE)
     if not match:
         return {"error": "no_conjugation_template"}

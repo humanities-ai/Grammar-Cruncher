@@ -8,12 +8,13 @@ import anthropic
 import german_nouns.lookup
 import httpx
 import spacy
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from rules import upstreams, wiktionary
 from rules.grammar import POS_LABELS, analyse_token, noun_paradigm
+from rules.ratelimit import FixedWindowLimiter
 from rules.settings import Settings, SettingsError
 
 log = logging.getLogger(__name__)
@@ -25,7 +26,9 @@ log = logging.getLogger(__name__)
 QUIET_LOGGERS = ("httpx", "httpcore", "httpx2")
 
 
-def create_app(settings: Settings | None = None, *, nlp=None, nouns=None, http=None, claude=None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, *, nlp=None, nouns=None, http=None, claude=None, limiter=None
+) -> FastAPI:
     """Build the app. Injected objects are used as they are and never closed here; anything not
     injected is created in the lifespan and closed at shutdown (R12). Without `settings`, they come
     from the process environment, and an unsafe setup raises SettingsError (R14)."""
@@ -35,6 +38,10 @@ def create_app(settings: Settings | None = None, *, nlp=None, nouns=None, http=N
         except SettingsError as exc:
             log.error("refusing to start: %s", exc)
             raise
+
+    if limiter is None:
+        limiter = FixedWindowLimiter(settings.rate_limit_per_min)
+    verb_cache = wiktionary.WiktionaryCache()
 
     for name in QUIET_LOGGERS:
         logging.getLogger(name).setLevel(logging.WARNING)
@@ -79,6 +86,23 @@ def create_app(settings: Settings | None = None, *, nlp=None, nouns=None, http=N
         allow_headers=["*"],
     )
 
+    def paid_gate(request: Request) -> Response | None:
+        """R8: in production, count this call against its identity, or say why it can't go on.
+
+        Called from inside the paid handlers, so it runs after query validation (a 422 never
+        counts) and before any upstream call. It reads the identity from a header the proxy sets
+        (`settings.identity_header`); nothing here can tell a spoofed one, which is why the service
+        must be reachable only through that proxy. The identity is never logged.
+        """
+        if not settings.production:
+            return None
+        identity = request.headers.get(settings.identity_header, "").strip()
+        if not identity:
+            return Response(status_code=401)
+        if not limiter.allow(identity):
+            return JSONResponse(status_code=429, content={"error": "rate_limited"})
+        return None
+
     @app.get("/healthz")
     async def healthz():
         ok = bool(app.state.ready)
@@ -96,7 +120,9 @@ def create_app(settings: Settings | None = None, *, nlp=None, nouns=None, http=N
         lemma = tok.lemma_
 
         if pos in ("VERB", "AUX"):
-            return await wiktionary.fetch_verb(lemma, http=app.state.http)
+            return await wiktionary.fetch_verb(
+                lemma, http=app.state.http, contact=settings.wikimedia_contact, cache=verb_cache
+            )
         elif pos == "NOUN":
             return noun_paradigm(lemma, nouns=app.state.nouns)
         else:
@@ -111,11 +137,15 @@ def create_app(settings: Settings | None = None, *, nlp=None, nouns=None, http=N
         return {"spelling": spelling, "tokens": tokens}
 
     @app.get("/examples")
-    async def examples(text: str = Query(..., min_length=1, max_length=settings.max_text_len)):
+    async def examples(request: Request, text: str = Query(..., min_length=1, max_length=settings.max_text_len)):
+        if (refused := paid_gate(request)) is not None:
+            return refused
         return await upstreams.examples(text, claude=app.state.claude, model=settings.anthropic_model)
 
     @app.get("/translate")
-    async def translate(text: str = Query(..., min_length=1, max_length=settings.max_text_len)):
+    async def translate(request: Request, text: str = Query(..., min_length=1, max_length=settings.max_text_len)):
+        if (refused := paid_gate(request)) is not None:
+            return refused
         return await upstreams.translate(text, http=app.state.http, api_key=settings.deepl_api_key)
 
     return app
