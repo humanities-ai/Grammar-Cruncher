@@ -50,7 +50,7 @@ scripts/dev.sh start                    # dev.sh and ci.sh create a missing .env
 npm test | npm run lint | npm run build # both apps (builds sequential); npm run ci = scripts/ci.sh [--quick]
 npm run <script> -w gc-admin            # one app (or -w gc-student); e.g. test:mock, mock-backend:verify
 cd apps/admin && npx react-styleguidist server            # live component docs
-cd services/rule-engine && python -m venv .venv && ./.venv/bin/pip install -r requirements.txt
+cd services/rule-engine && python -m venv .venv && ./.venv/bin/pip install --require-hashes -r requirements.txt -r requirements-dev.txt
 ./.venv/bin/uvicorn main:app --port 8000 # from services/rule-engine/ (cwd matters for its .env)
 ```
 
@@ -107,15 +107,20 @@ Haiku call; `getExamples` has a sequence guard, `getTranslation` doesn't.
 
 **Rule Engine** (`services/rule-engine/main.py`, runbook in its `README.md`): `/word-info` (spaCy `de_core_news_md`),
 `/paradigm` (german-nouns; verbs scraped from de.wiktionary; `{type: "unsupported"}` otherwise),
-`/translate` (DeepL), `/examples` (Claude Haiku, three A1–B1 continuations). CORS allow-list is
-exactly `localhost:3000` and `:3001`. Admin uses the first two; student all four.
+`/translate` (DeepL), `/examples` (Claude Haiku, three A1–B1 continuations), plus `/healthz`. All GET.
+CORS comes from `CORS_ORIGINS` (`rules/settings.py`): unset means `localhost:3000` and `:3001` in
+development, and production requires it set and empty. Production also needs the identity header on
+`/translate` and `/examples` (401) and rate-limits them per identity (429). One uvicorn worker only:
+the limiter and the Wiktionary cache are in-process. Admin uses the first two; student all four.
 
 ### Testing
 `agent-verify fast` runs each affected app's lint + Jest (admin 187, student 113) and always the mock
 backend's `node:test` suite (117: 15 server, 28 for `verify.js`, 74 recycle contract; via `EXTRA_FAST_CMD`); `agent-verify e2e` runs
 `scripts/contract.sh` (14 live calls), then the browser suite below. **No component tests**
 (React 16.8 would need `@testing-library/react` v11/v12; not installed), and
-**the Rule Engine has no tests** (and no `pyproject.toml`, so agent-verify doesn't see it). Unit
+the Rule Engine has a pytest suite in `services/rule-engine/tests/` (331 unit, 14 model). agent-verify's
+Python step runs the unit suite when a change touches that directory (it is not in `EXTRA_FAST_CMD`);
+the model suite (real spaCy model, ~650 MB; `pytest -m model`) runs in `rules.yml` and by hand. Unit
 tests and `verify.js` read each app's `.env`, or its `.env.example` when `.env` is missing or
 hidden; `REACT_APP_HASH_DEV` must stay non-empty
 (`httpUtils.test.js` asserts production URLs omit it). Admin lint gates on errors only
@@ -153,7 +158,8 @@ change done**, and add or extend a spec in `e2e/tests/` for the journey you chan
   localhost, never at `grammarcruncher.languages.ufl.edu`.
 
 CI (GitHub Actions, path-filtered): `admin.yml` (lint, tests, mock tests, build), `student.yml`
-(lint, tests, build), `contract.yml` (contract check), `verify.yml` (gitleaks). Jobs install one
+(lint, tests, build), `rules.yml` (Rule Engine unit and model suites), `contract.yml` (contract
+check), `verify.yml` (gitleaks). The JS jobs install one
 workspace (`npm ci -w gc-<app>`) and copy `.env.example` to `.env`. None needs secrets.
 
 ## Data and environments
@@ -167,8 +173,10 @@ workspace (`npm ci -w gc-<app>`) and copy `.env.example` to `.env`. None needs s
 - `.env` files are never committed (`.gitignore`; purged from imported history). Each app's
   `.env.example` holds the public build-time `REACT_APP_*` values; `REACT_APP_HASH_DEV` (dev API
   token) is a placeholder the mock ignores. `services/rule-engine/.env` holds `DEEPL_API_KEY` and
-  `ANTHROPIC_API_KEY` (without them `/translate` and `/examples` return empty); `load_dotenv()`
-  resolves against the cwd, so start uvicorn from `services/rule-engine/`. Agents never read any of these. Inside Claude Code's sandbox they're unreadable anyway, so
+  `ANTHROPIC_API_KEY` (without them `/translate` and `/examples` answer `no_key`); it also reads
+  `RULES_ENV`, `CORS_ORIGINS`, `ANTHROPIC_MODEL`, `MAX_SPELLING_LEN`, `MAX_TEXT_LEN`,
+  `RATE_LIMIT_PER_MIN`, `IDENTITY_HEADER` and `WIKIMEDIA_CONTACT` (defaults and the refuse-to-start
+  rules: the service's `README.md`); `load_dotenv()` resolves against the cwd, so start uvicorn from `services/rule-engine/`. Agents never read any of these. Inside Claude Code's sandbox they're unreadable anyway, so
   agent-verify exports the `.env.example` values instead (`ENV_FALLBACK_FROM` in `.kit/verify.env`),
   and `verify.js` (the contract check) does the same itself, printing a `note:` line.
 - Run the stack with `scripts/dev.sh start|status|stop [svc]|logs <svc>` (mock 3002, rules 8000,

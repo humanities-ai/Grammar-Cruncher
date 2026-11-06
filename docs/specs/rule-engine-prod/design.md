@@ -86,8 +86,9 @@ lands there too, and that's acceptable for a dictionary entry.
 
 ### Structured outputs (R11)
 `messages.create(..., output_config={"format": {"type": "json_schema", "schema": ...}})`, with the
-schema as an object `{ examples: [{de, en}] }`, minItems and maxItems 3, `additionalProperties:
-false`. A root array is avoided because JSON-schema output formats expect an object at the root.
+schema as an object `{ examples: [{de, en}] }`, `additionalProperties: false`. The schema carries no
+count: the Claude API accepts array `minItems` only as 0 or 1 and has no `maxItems`, so
+`rules/upstreams.py` enforces exactly three (plan OQ9). A root array is avoided because JSON-schema output formats expect an object at the root.
 Check `stop_reason` before reading content: `refusal` or `max_tokens` gives `examples_unavailable`.
 The task confirms that the pinned `anthropic` (1.3.0) exposes `output_config` on `messages.create`
 (or `messages.parse`), against the SDK's own docs, before writing it, and doesn't guess.
