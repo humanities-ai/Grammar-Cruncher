@@ -4,7 +4,7 @@ import re
 import urllib.parse
 
 from rules.grammar import _past_forms, _present_plural
-from rules.upstreams import HTTP_FAILURES
+from rules.upstreams import HTTP_FAILURES, UpstreamShapeError, log_upstream_failure
 
 # Wikimedia's robot policy (https://w.wiki/4wJS) rejects generic user agents with
 # a 403, so this must identify the app and carry a contact address.
@@ -26,9 +26,10 @@ async def fetch_verb(lemma: str, *, http) -> dict:
         data = r.json()
         page = next(iter(data["query"]["pages"].values()), None)
         if page is None:
-            return {"error": "wiktionary_unavailable"}
+            raise UpstreamShapeError("no page in the answer")
         wikitext = page["revisions"][0]["slots"]["main"]["*"]
-    except HTTP_FAILURES:
+    except HTTP_FAILURES as exc:
+        log_upstream_failure("paradigm", "wiktionary", exc)
         return {"error": "wiktionary_unavailable"}
 
     match = re.search(r"{{Deutsch Verb Übersicht(.*?)^}}", wikitext, re.DOTALL | re.MULTILINE)

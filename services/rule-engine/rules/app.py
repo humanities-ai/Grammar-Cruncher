@@ -18,6 +18,12 @@ from rules.settings import Settings, SettingsError
 
 log = logging.getLogger(__name__)
 
+# These log each outbound request's full URL at INFO, and that URL carries the student's text (the
+# Wiktionary lemma). Failures are logged by `upstreams.log_upstream_failure` instead (R7).
+# `httpx2` is not a typo: anthropic 1.3.0 sends through httpx2, which has its own loggers and
+# logs every request at INFO the same way.
+QUIET_LOGGERS = ("httpx", "httpcore", "httpx2")
+
 
 def create_app(settings: Settings | None = None, *, nlp=None, nouns=None, http=None, claude=None) -> FastAPI:
     """Build the app. Injected objects are used as they are and never closed here; anything not
@@ -30,8 +36,14 @@ def create_app(settings: Settings | None = None, *, nlp=None, nouns=None, http=N
             log.error("refusing to start: %s", exc)
             raise
 
+    for name in QUIET_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
+
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
+        # uvicorn's access log writes every query string. dev.sh passes --no-access-log; this keeps
+        # an image CMD that forgets the flag from logging student text (R7).
+        logging.getLogger("uvicorn.access").disabled = True
         owned_http = owned_claude = None
         app.state.nlp = nlp if nlp is not None else spacy.load("de_core_news_md")
         app.state.nouns = nouns if nouns is not None else german_nouns.lookup.Nouns()
@@ -73,7 +85,7 @@ def create_app(settings: Settings | None = None, *, nlp=None, nouns=None, http=N
         return JSONResponse({"ok": ok}, status_code=200 if ok else 503)
 
     @app.get("/paradigm")
-    async def paradigm(spelling: str = Query(..., min_length=1)):
+    async def paradigm(spelling: str = Query(..., min_length=1, max_length=settings.max_spelling_len)):
         doc = app.state.nlp(spelling.strip())
         tokens = [t for t in doc if t.pos_ != "PUNCT" and t.text.strip()]
         if not tokens:
@@ -91,7 +103,7 @@ def create_app(settings: Settings | None = None, *, nlp=None, nouns=None, http=N
             return {"type": "unsupported", "lemma": lemma, "pos": POS_LABELS.get(pos, pos)}
 
     @app.get("/word-info")
-    def word_info(spelling: str = Query(..., min_length=1)):
+    def word_info(spelling: str = Query(..., min_length=1, max_length=settings.max_spelling_len)):
         doc = app.state.nlp(spelling)
         tokens = [analyse_token(t) for t in doc if t.pos_ != "PUNCT" and t.text.strip()]
         if not tokens:
@@ -99,11 +111,11 @@ def create_app(settings: Settings | None = None, *, nlp=None, nouns=None, http=N
         return {"spelling": spelling, "tokens": tokens}
 
     @app.get("/examples")
-    async def examples(text: str = Query(..., min_length=1)):
+    async def examples(text: str = Query(..., min_length=1, max_length=settings.max_text_len)):
         return await upstreams.examples(text, claude=app.state.claude, model=settings.anthropic_model)
 
     @app.get("/translate")
-    async def translate(text: str = Query(..., min_length=1)):
+    async def translate(text: str = Query(..., min_length=1, max_length=settings.max_text_len)):
         return await upstreams.translate(text, http=app.state.http, api_key=settings.deepl_api_key)
 
     return app

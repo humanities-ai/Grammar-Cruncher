@@ -93,7 +93,7 @@ launch() {
         echo "  ! rule-engine venv missing — see services/rule-engine/README.md; skipping"; return 1
       fi
       ( cd "$RULES" \
-        && exec ./.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 ) >"$log" 2>&1 &
+        && exec ./.venv/bin/uvicorn main:app --no-access-log --host 127.0.0.1 --port 8000 ) >"$log" 2>&1 &
       ;;
     admin)
       seed_env "$ADMIN"

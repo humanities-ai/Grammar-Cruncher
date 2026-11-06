@@ -1,15 +1,40 @@
 """The two keyed upstreams, DeepL and Claude. Each takes its client as a parameter (R12)."""
 
 import json
+import logging
+from datetime import UTC, datetime
 
 import anthropic
 import httpx
+
+failure_log = logging.getLogger("rules.upstream")
 
 # Upstream failures that degrade to a fallback shape; anything else is a bug and
 # propagates to FastAPI's generic 500. ValueError covers JSON decoding; KeyError,
 # IndexError and TypeError cover upstream bodies of the wrong shape.
 HTTP_FAILURES = (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError)
 CLAUDE_FAILURES = (anthropic.APIError, ValueError, KeyError, IndexError, TypeError)
+
+
+class UpstreamShapeError(ValueError):
+    """An upstream answered, but not with the shape we need (no page, non-text block, not a list).
+    A ValueError, so it is one of the named failures; only its class name is ever logged."""
+
+
+def log_upstream_failure(endpoint: str, upstream: str, exc: BaseException) -> None:
+    """Write one JSON line for a named upstream failure (R7). The fields are fixed: the time, the
+    endpoint, the upstream and the exception's class name. Never the exception text, its traceback
+    or anything from the request, because those can carry what the student typed."""
+    failure_log.warning(
+        json.dumps(
+            {
+                "time": datetime.now(UTC).isoformat(timespec="seconds"),
+                "endpoint": endpoint,
+                "upstream": upstream,
+                "error": type(exc).__name__,
+            }
+        )
+    )
 
 
 async def examples(text: str, *, claude, model: str) -> dict:
@@ -38,7 +63,7 @@ async def examples(text: str, *, claude, model: str) -> dict:
         )
         block = message.content[0]
         if block.type != "text":
-            return {"examples": [], "query": query}
+            raise UpstreamShapeError("first content block is not text")
         raw = block.text.strip()
         # Strip markdown code fences if the model wraps output
         if raw.startswith("```"):
@@ -46,12 +71,13 @@ async def examples(text: str, *, claude, model: str) -> dict:
             raw = raw.removeprefix("json")
             raw = raw.strip()
         parsed = json.loads(raw)
-        if isinstance(parsed, list):
-            return {"examples": parsed, "query": query}
-    except CLAUDE_FAILURES:
-        return {"examples": [], "query": query}
+        if not isinstance(parsed, list):
+            raise UpstreamShapeError("answer is not a JSON list")
+    except CLAUDE_FAILURES as exc:
+        log_upstream_failure("examples", "claude", exc)
+        return {"examples": [], "query": query, "error": "examples_unavailable"}
 
-    return {"examples": [], "query": query}
+    return {"examples": parsed, "query": query}
 
 
 async def translate(text: str, *, http, api_key: str | None) -> dict:
@@ -71,5 +97,6 @@ async def translate(text: str, *, http, api_key: str | None) -> dict:
         r.raise_for_status()
         result = r.json()
         return {"translation": result["translations"][0]["text"], "error": None}
-    except HTTP_FAILURES as e:
-        return {"translation": None, "error": str(e)}
+    except HTTP_FAILURES as exc:
+        log_upstream_failure("translate", "deepl", exc)
+        return {"translation": None, "error": "translate_unavailable"}
