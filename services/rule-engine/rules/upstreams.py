@@ -37,6 +37,49 @@ def log_upstream_failure(endpoint: str, upstream: str, exc: BaseException) -> No
     )
 
 
+EXAMPLE_COUNT = 3
+
+# The answer's shape, sent as the structured-output schema (R11). The API accepts array `minItems`
+# only as 0 or 1 and has no `maxItems`, so the schema carries no count; `_check_examples` enforces
+# exactly EXAMPLE_COUNT on the answer.
+EXAMPLES_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "examples": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"de": {"type": "string"}, "en": {"type": "string"}},
+                "required": ["de", "en"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["examples"],
+    "additionalProperties": False,
+}
+
+
+def _check_examples(parsed: object) -> list[dict]:
+    """The `examples` list of a schema-shaped answer, or UpstreamShapeError. Exact: a root object
+    whose only key is `examples`, a list of EXAMPLE_COUNT items, each an object whose only keys are
+    `de` and `en`, both strings."""
+    if not isinstance(parsed, dict) or set(parsed) != {"examples"}:
+        raise UpstreamShapeError("answer is not an object with exactly the key examples")
+    items = parsed["examples"]
+    if not isinstance(items, list) or len(items) != EXAMPLE_COUNT:
+        raise UpstreamShapeError("examples is not a list of three items")
+    for item in items:
+        if (
+            not isinstance(item, dict)
+            or set(item) != {"de", "en"}
+            or not isinstance(item["de"], str)
+            or not isinstance(item["en"], str)
+        ):
+            raise UpstreamShapeError("an example is not exactly a de string and an en string")
+    return items
+
+
 async def examples(text: str, *, claude, model: str) -> dict:
     query = text
     if claude is None:
@@ -44,11 +87,11 @@ async def examples(text: str, *, claude, model: str) -> dict:
 
     prompt = (
         f'A student is building a German sentence. They have constructed the beginning: "{query}"\n\n'
-        "Write 3 example sentences that begin with exactly that phrase (preserve the capitalization as given). "
+        f"Write exactly {EXAMPLE_COUNT} example sentences that begin with exactly that phrase "
+        "(preserve the capitalization as given). "
         "Keep vocabulary and grammar simple — A1 to B1 level at most. Each sentence should be 6–14 words long "
-        "and sound like natural everyday German.\n\n"
-        "Respond with only a JSON array, no explanation or markdown:\n"
-        '[{"de": "...", "en": "..."}, {"de": "...", "en": "..."}, {"de": "...", "en": "..."}]'
+        "and sound like natural everyday German. For each, give the German sentence (de) and its English "
+        "translation (en)."
     )
 
     try:
@@ -60,24 +103,20 @@ async def examples(text: str, *, claude, model: str) -> dict:
                 "Generate short, natural, grammatically correct German example sentences."
             ),
             messages=[{"role": "user", "content": prompt}],
+            output_config={"format": {"type": "json_schema", "schema": EXAMPLES_SCHEMA}},
         )
+        # stop_reason first: a refusal or a truncated answer is not trusted even if it parses.
+        if message.stop_reason != "end_turn":
+            raise UpstreamShapeError("answer did not end normally")
         block = message.content[0]
         if block.type != "text":
             raise UpstreamShapeError("first content block is not text")
-        raw = block.text.strip()
-        # Strip markdown code fences if the model wraps output
-        if raw.startswith("```"):
-            raw = raw.split("```")[1]
-            raw = raw.removeprefix("json")
-            raw = raw.strip()
-        parsed = json.loads(raw)
-        if not isinstance(parsed, list):
-            raise UpstreamShapeError("answer is not a JSON list")
+        found = _check_examples(json.loads(block.text))
     except CLAUDE_FAILURES as exc:
         log_upstream_failure("examples", "claude", exc)
         return {"examples": [], "query": query, "error": "examples_unavailable"}
 
-    return {"examples": parsed, "query": query}
+    return {"examples": found, "query": query}
 
 
 async def translate(text: str, *, http, api_key: str | None) -> dict:
