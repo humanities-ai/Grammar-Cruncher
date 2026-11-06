@@ -48,7 +48,7 @@ from fakes import (
     text_block,
 )
 from fastapi.testclient import TestClient
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 CLAUDE_KEY = "synthetic-anthropic-key"
@@ -356,7 +356,12 @@ def test_property_success_exactly_when_three_pairs():
         async def create(self, **kwargs):
             return claude_message(examples_text_block(self.answer))
 
+    # Under CI=true Hypothesis derandomizes, and a fixed seed may never draw exactly three pairs, so
+    # the boundary cases are always run explicitly.
     @settings(max_examples=60, deadline=None)
+    @example(answer=pairs(3))
+    @example(answer=pairs(2))
+    @example(answer=pairs(4))
     @given(answer=st.lists(PAIR, min_size=0, max_size=6))
     def check(answer):
         body = asyncio.run(
