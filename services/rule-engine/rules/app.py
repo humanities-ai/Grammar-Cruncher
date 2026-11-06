@@ -58,7 +58,9 @@ def create_app(
             owned_http = httpx.AsyncClient(timeout=8.0)
         app.state.http = http if http is not None else owned_http
         if claude is None and settings.anthropic_api_key:
-            owned_claude = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
+            owned_claude = anthropic.AsyncAnthropic(
+                api_key=settings.anthropic_api_key, timeout=8.0, max_retries=0
+            )
         app.state.claude = claude if claude is not None else owned_claude
         app.state.ready = True
         try:

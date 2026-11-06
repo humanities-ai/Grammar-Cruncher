@@ -111,7 +111,8 @@ abuse damping, not billing.
 - **DeepL or Anthropic down, slow or out of quota:** 8 s timeout, then the `*_unavailable` error
   code, logged once per failure. The student app shows no feedback, as it does today without keys.
 - **Wiktionary down or throttling:** `wiktionary_unavailable`, and the failure isn't cached, so the
-  next request retries. Cached lemmas keep working.
+  next request retries. Cached lemmas keep working. A lemma with no Wiktionary page is not an
+  outage: it answers `not_found` and is cached, with no failure log line (Trevor, 2026-11-06).
 - **Out of memory:** one worker of about 650 MB. Compose sets `mem_limit: 1g` (vm-deploy D4). Two
   workers would need about 1.3 GB, which is why R13 says one.
 - **A student floods the paid endpoints:** R8 caps it per identity. The real ceiling on spend is

@@ -490,6 +490,23 @@ def test_lifespan_shares_one_claude_client(
     assert all(c.closed for c in tracked_clients["claude"]), "not closed at shutdown"
 
 
+def test_lifespan_claude_client_fails_within_the_8s_budget(
+    monkeypatch, load_main, fake_claude
+):
+    """design.md "Failure modes": a slow Anthropic gives the `*_unavailable` code after 8 s, like
+    DeepL. The SDK defaults (600 s, two retries) would hold a request for up to 1800 s."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", CLAUDE_KEY)
+    main = load_main()
+    with TestClient(main.app):
+        pass
+    [kwargs] = fake_claude.clients
+    assert "timeout" in kwargs, "the owned Claude client uses the SDK's 600 s timeout"
+    assert httpx.Timeout(kwargs["timeout"]) == httpx.Timeout(8.0)
+    assert kwargs.get("max_retries") == 0, (
+        f"max_retries={kwargs.get('max_retries')!r}: the SDK default of 2 retries multiplies the budget"
+    )
+
+
 def test_lifespan_builds_no_claude_client_without_a_key(
     load_main, fake_claude, tracked_clients
 ):

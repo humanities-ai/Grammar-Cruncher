@@ -21,6 +21,8 @@ recording transport (tests/unit/conftest.py). All data is synthetic.
 """
 
 import importlib
+import json
+import logging
 
 import anthropic
 import httpx
@@ -283,6 +285,57 @@ async def test_default_cache_holds_4096_lemmas(fake_http):
         assert len(fake_http.requests) == 4098, "the cache holds more than 4,096 lemmas"
 
 
+MALFORMED_BODIES = [
+    pytest.param({"query": {"pages": []}}, id="pages-is-a-list"),
+    pytest.param(
+        {"query": {"pages": {"1": {"revisions": [{"slots": {"main": {"*": 5}}}]}}}},
+        id="wikitext-is-not-a-string",
+    ),
+]
+
+
+@pytest.mark.parametrize("body", MALFORMED_BODIES)
+async def test_malformed_200_body_degrades_logs_once_and_is_not_cached(
+    fake_http, caplog, body
+):
+    """A 200 whose JSON has the wrong shape is a named failure (R6): the fixed error code, one
+    `rules.upstream` line, nothing stored, and a later good answer is fetched afresh."""
+    cache = wiktionary().WiktionaryCache()
+    fake_http.respond(json=body)
+    with caplog.at_level(logging.WARNING, logger="rules.upstream"):
+        assert await fetch("spielen", cache=cache) == UNAVAILABLE
+    failures = [r for r in caplog.records if r.name == "rules.upstream"]
+    assert len(failures) == 1, [r.getMessage() for r in failures]
+    assert json.loads(failures[0].getMessage())["error"] == "UpstreamShapeError"
+    assert cache.get("spielen") is None, "the failure was cached"
+
+    fake_http.respond(json=wiki_json(SPIELEN_WIKITEXT))
+    assert await fetch("spielen", cache=cache) == SPIELEN
+    assert titles(fake_http) == ["spielen", "spielen"]
+
+
+MISSING_PAGE = {
+    "query": {"pages": {"-1": {"ns": 0, "title": "spielen", "missing": ""}}}
+}
+NOT_FOUND = {"error": "not_found"}
+
+
+async def test_missing_page_is_a_cached_not_found_with_no_failure_log(
+    fake_http, caplog
+):
+    """MediaWiki answers a title with no page 200 and a `missing` marker. That is a fetched
+    answer, not an outage: `not_found`, cached like `no_conjugation_template`, nothing logged."""
+    cache = wiktionary().WiktionaryCache()
+    fake_http.respond(json=MISSING_PAGE)
+    with caplog.at_level(logging.WARNING, logger="rules.upstream"):
+        first = await fetch("spielen", cache=cache)
+        second = await fetch("spielen", cache=cache)
+    assert first == second == NOT_FOUND
+    assert titles(fake_http) == ["spielen"], "the second call was not served from cache"
+    assert [r for r in caplog.records if r.name == "rules.upstream"] == []
+    assert cache.get("spielen") == NOT_FOUND
+
+
 # ── through the app ──────────────────────────────────────────────────────────
 
 
@@ -352,3 +405,16 @@ def test_paradigm_retries_after_a_failure(paradigm_client, fake_http):
     assert second.json() == SPIELEN
     assert third.json() == SPIELEN
     assert titles(fake_http) == ["spielen", "spielen"]
+
+
+def test_paradigm_for_a_verb_with_no_wiktionary_page_is_not_found(
+    paradigm_client, fake_http
+):
+    fake_http.respond(json=MISSING_PAGE)
+    with paradigm_client({}) as client:
+        responses = [
+            client.get("/paradigm", params={"spelling": "spielt"}) for _ in range(2)
+        ]
+    assert [r.status_code for r in responses] == [200, 200]
+    assert [r.json() for r in responses] == [NOT_FOUND, NOT_FOUND]
+    assert titles(fake_http) == ["spielen"]

@@ -148,7 +148,7 @@ these fixed strings, and the only trace is the log line described under "Logging
 | `wiktionary_unavailable` | `/paradigm` (verbs) | de.wiktionary could not be reached or answered an unusable body. Not cached, so the next call retries. |
 | `no_conjugation_template` | `/paradigm` (verbs) | The page was fetched but has no `Deutsch Verb Übersicht` template. Cached. |
 | `incomplete_template` | `/paradigm` (verbs) | The template lacks a present or past `ich`/`du`/`er` form. Cached. |
-| `not_found` | `/paradigm` (nouns) | `german-nouns` has no entry for the lemma. |
+| `not_found` | `/paradigm` | Nouns: `german-nouns` has no entry for the lemma. Verbs: de.wiktionary has no page for the lemma (a fetched answer, not an outage). The verb case is cached. |
 
 The `/paradigm` codes come back as `{error: ...}` alone. `/translate` answers `error: null` on
 success.

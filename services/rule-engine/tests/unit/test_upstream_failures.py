@@ -214,10 +214,9 @@ def test_wiktionary_non_json_body_degrades(verb_paradigm, fake_http):
         {},
         {"query": None},
         {"query": {}},
-        wiki_pages({"-1": {"title": "spielen", "missing": ""}}),
         wiki_pages({"4242": {"title": "spielen", "revisions": []}}),
     ],
-    ids=["no-query", "null-query", "no-pages", "no-revisions", "empty-revisions"],
+    ids=["no-query", "null-query", "no-pages", "empty-revisions"],
 )
 def test_wiktionary_wrong_shape_degrades(verb_paradigm, fake_http, body):
     fake_http.respond(json=body)

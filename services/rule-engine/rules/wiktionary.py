@@ -51,15 +51,26 @@ async def fetch_verb(lemma: str, *, http, contact: str, cache: WiktionaryCache) 
         r = await http.get(url, headers={"User-Agent": user_agent(contact)})
         r.raise_for_status()
         data = r.json()
-        page = next(iter(data["query"]["pages"].values()), None)
+        pages = data["query"]["pages"]
+        if not isinstance(pages, dict):
+            raise UpstreamShapeError("pages is not an object")
+        page = next(iter(pages.values()), None)
         if page is None:
             raise UpstreamShapeError("no page in the answer")
-        wikitext = page["revisions"][0]["slots"]["main"]["*"]
+        if not isinstance(page, dict):
+            raise UpstreamShapeError("page is not an object")
+        # MediaWiki answers a title with no page 200 and `{"-1": {"missing": ""}}`. That is a
+        # fetched answer, not an outage, so it is cached like `no_conjugation_template`.
+        wikitext = None
+        if "missing" not in page:
+            wikitext = page["revisions"][0]["slots"]["main"]["*"]
+            if not isinstance(wikitext, str):
+                raise UpstreamShapeError("wikitext is not a string")
     except HTTP_FAILURES as exc:
         log_upstream_failure("paradigm", "wiktionary", exc)
         return {"error": "wiktionary_unavailable"}
 
-    result = parse_conjugation(wikitext, lemma)
+    result = {"error": "not_found"} if wikitext is None else parse_conjugation(wikitext, lemma)
     cache.put(lemma, result)
     return result
 
