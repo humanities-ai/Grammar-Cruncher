@@ -12,12 +12,11 @@ Every upstream is faked (tests/unit/conftest.py) and every string is synthetic.
 """
 
 import importlib
-import json
 
 import anthropic
 import httpx
 import pytest
-from fakes import FakeMorph, FakeToken, claude_message, text_block
+from fakes import FakeMorph, FakeToken, claude_message, examples_text_block
 from fastapi.testclient import TestClient
 
 DEEPL_KEY = "synthetic-deepl-key:fx"
@@ -52,7 +51,7 @@ def stubs(fake_nlp, fake_http, fake_claude):
     def allow_text() -> None:
         fake_http.respond(json={"translations": [{"text": "synthetic translation"}]})
         pairs = [{"de": f"Synthetisch {i}.", "en": f"Synthetic {i}."} for i in range(3)]
-        fake_claude.reply(claude_message(text_block(json.dumps(pairs))))
+        fake_claude.reply(claude_message(examples_text_block(pairs)))
 
     def assert_untouched() -> None:
         assert fake_nlp.calls == [], f"spaCy ran on over-long input: {fake_nlp.calls!r}"

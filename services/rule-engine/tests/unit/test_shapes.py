@@ -22,7 +22,7 @@ import urllib.parse
 
 import httpx
 import pytest
-from fakes import FakeMorph, FakeToken, claude_message, text_block
+from fakes import FakeMorph, FakeToken, claude_message, examples_text_block
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -389,7 +389,7 @@ def three_pairs(query: str) -> list[dict]:
 def test_examples_success_shape(monkeypatch, rule_engine, fake_claude):
     monkeypatch.setenv("ANTHROPIC_API_KEY", CLAUDE_KEY)
     query = "Das Kind spielt"
-    fake_claude.reply(claude_message(text_block(json.dumps(three_pairs(query)))))
+    fake_claude.reply(claude_message(examples_text_block(three_pairs(query))))
     with rule_engine() as client:
         resp = client.get("/examples", params={"text": query})
 
@@ -634,7 +634,7 @@ def test_property_examples_success_shape_for_any_text(
         @PROPERTY
         @given(text=FREE_TEXT)
         def check(text):
-            fake_claude.reply(claude_message(text_block(json.dumps(three_pairs(text)))))
+            fake_claude.reply(claude_message(examples_text_block(three_pairs(text))))
             resp = client.get("/examples", params={"text": text})
             assert resp.status_code == 200
             assert resp.json() == {"examples": three_pairs(text), "query": text}

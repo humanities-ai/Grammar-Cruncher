@@ -4,6 +4,7 @@ Test modules import helpers from here (`from fakes import ...`), never from conf
 All data is synthetic.
 """
 
+import json
 from dataclasses import dataclass, field
 
 import httpx
@@ -168,15 +169,16 @@ def make_async_client_class(recorder: FakeHTTP):
 # ── anthropic ────────────────────────────────────────────────────────────────
 
 
-def claude_message(*blocks) -> Message:
-    """A real `anthropic.types.Message` with the given content blocks."""
+def claude_message(*blocks, stop_reason: str = "end_turn") -> Message:
+    """A real `anthropic.types.Message` with the given content blocks and `stop_reason` (one of
+    anthropic 1.3.0's `StopReason` literals; pydantic rejects anything else)."""
     return Message(
         id="msg_synthetic",
         type="message",
         role="assistant",
         model="claude-haiku-4-5-20251001",
         content=list(blocks),
-        stop_reason="end_turn",
+        stop_reason=stop_reason,
         stop_sequence=None,
         usage=Usage(input_tokens=1, output_tokens=1),
     )
@@ -184,6 +186,12 @@ def claude_message(*blocks) -> Message:
 
 def text_block(text: str) -> TextBlock:
     return TextBlock(type="text", text=text)
+
+
+def examples_text_block(pairs: list[dict]) -> TextBlock:
+    """What Claude returns for `/examples` under R11's structured output: a text block holding the
+    schema's root object, `{"examples": [{de, en}, ...]}`, as raw JSON (no fences)."""
+    return text_block(json.dumps({"examples": pairs}, ensure_ascii=False))
 
 
 def tool_use_block() -> ToolUseBlock:

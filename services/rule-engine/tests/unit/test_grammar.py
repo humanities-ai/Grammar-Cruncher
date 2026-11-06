@@ -13,7 +13,6 @@ Every upstream is faked (tests/unit/conftest.py); all data is synthetic.
 """
 
 import importlib
-import json
 
 import anthropic
 import german_nouns.lookup
@@ -24,9 +23,9 @@ from fakes import (
     FakeNouns,
     FakeToken,
     claude_message,
+    examples_text_block,
     make_anthropic_class,
     make_async_client_class,
-    text_block,
 )
 from fastapi.testclient import TestClient
 
@@ -477,7 +476,7 @@ def test_lifespan_shares_one_claude_client(
     monkeypatch, load_main, fake_claude, tracked_clients
 ):
     monkeypatch.setenv("ANTHROPIC_API_KEY", CLAUDE_KEY)
-    fake_claude.reply(claude_message(text_block(json.dumps(three_pairs()))))
+    fake_claude.reply(claude_message(examples_text_block(three_pairs())))
     main = load_main()
     with TestClient(main.app) as client:
         for _ in range(2):
@@ -511,7 +510,7 @@ def test_create_app_uses_injected_objects_as_they_are(
     monkeypatch.setenv("ANTHROPIC_API_KEY", CLAUDE_KEY)
     fake_spacy.fail_on_load = True
     fake_http.respond(json={"translations": [{"text": "The child plays"}]})
-    fake_claude.reply(claude_message(text_block(json.dumps(three_pairs()))))
+    fake_claude.reply(claude_message(examples_text_block(three_pairs())))
     http = httpx.AsyncClient(timeout=8.0)  # the seam's recording client
     claude = anthropic.AsyncAnthropic(api_key=CLAUDE_KEY)  # the seam's fake
     nouns = FakeNouns(

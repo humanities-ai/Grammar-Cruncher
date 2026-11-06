@@ -34,6 +34,7 @@ from fakes import (
     claude_message,
     claude_request,
     claude_response,
+    examples_text_block,
     text_block,
     tool_use_block,
 )
@@ -206,7 +207,7 @@ def test_success_logs_no_query_text_and_nothing_per_request(
     caplog, client, fake_http, fake_claude, route, params, how
 ):
     if how == "ok-claude":
-        fake_claude.reply(claude_message(text_block(json.dumps(PAIRS))))
+        fake_claude.reply(claude_message(examples_text_block(PAIRS)))
     elif how is not None:
         arrange_http(fake_http, how)
     resp, records = run(caplog, client, route, params)
@@ -291,7 +292,7 @@ CLAUDE_FAILURE_CASES = [
         id="non-json-text",
     ),
     pytest.param(
-        lambda: claude_message(tool_use_block(), text_block(json.dumps(PAIRS))),
+        lambda: claude_message(tool_use_block(), examples_text_block(PAIRS)),
         None,
         id="non-text-block",
     ),

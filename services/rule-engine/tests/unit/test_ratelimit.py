@@ -27,14 +27,13 @@ Upstreams are the conftest seams; their default handlers fail the test if called
 import gc
 import importlib
 import inspect
-import json
 import time
 import types
 
 import anthropic
 import httpx
 import pytest
-from fakes import claude_message, text_block
+from fakes import claude_message, examples_text_block
 from fastapi.testclient import TestClient
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -251,7 +250,7 @@ def answering(fake_http, fake_claude):
 
     def arm():
         fake_http.respond(json={"translations": [{"text": "synthetic translation"}]})
-        fake_claude.reply(claude_message(text_block(json.dumps(PAIRS))))
+        fake_claude.reply(claude_message(examples_text_block(PAIRS)))
 
     arm()
     return lambda: len(fake_http.requests) + len(fake_claude.calls)

@@ -16,13 +16,12 @@ Upstreams are T1.2's seams (tests/unit/conftest.py); every key and origin is syn
 """
 
 import importlib
-import json
 import logging
 
 import anthropic
 import httpx
 import pytest
-from fakes import claude_message, text_block
+from fakes import claude_message, examples_text_block
 from fastapi.testclient import TestClient
 
 DEV_ORIGINS = ("http://localhost:3000", "http://localhost:3001")
@@ -186,7 +185,7 @@ def test_anthropic_key_in_settings_builds_the_client(build, fake_claude):
 
 
 def text_block_json():
-    return text_block(json.dumps(three_pairs()))
+    return examples_text_block(three_pairs())
 
 
 @pytest.mark.parametrize(

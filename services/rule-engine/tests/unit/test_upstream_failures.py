@@ -12,7 +12,6 @@
 Every upstream is faked (tests/unit/conftest.py). Keys and texts are synthetic.
 """
 
-import json
 
 import anthropic
 import httpx
@@ -21,6 +20,7 @@ from fakes import (
     claude_message,
     claude_request,
     claude_response,
+    examples_text_block,
     text_block,
     tool_use_block,
 )
@@ -268,7 +268,7 @@ def test_examples_control_success(examples, fake_claude):
         {"de": f"{TEXT} heute {i}.", "en": f"The child plays today {i}."}
         for i in range(3)
     ]
-    fake_claude.reply(claude_message(text_block(json.dumps(pairs))))
+    fake_claude.reply(claude_message(examples_text_block(pairs)))
     resp = examples()
     assert resp.status_code == 200
     assert resp.json() == {"examples": pairs, "query": TEXT}
@@ -317,7 +317,7 @@ def test_examples_non_text_first_block_trap_degrades(examples, fake_claude):
     """`content[0].text` raises AttributeError on a tool_use block. The code must check the
     block's type, not catch AttributeError, and degrade (plan.md, traps)."""
     pairs = [{"de": f"{TEXT}.", "en": "The child plays."}] * 3
-    fake_claude.reply(claude_message(tool_use_block(), text_block(json.dumps(pairs))))
+    fake_claude.reply(claude_message(tool_use_block(), examples_text_block(pairs)))
     assert_examples_degraded(examples())
 
 
