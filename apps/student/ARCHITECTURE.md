@@ -6,7 +6,7 @@ built in `gc-admin`, and construct German sentences by dragging vocabulary words
 labeled sentence positions, with live grammar lookup, translation, and example sentences.
 
 - **Stack:** Create React App 3.0.1 · React 16.8 (class components) · Redux + redux-thunk · axios · SCSS
-- **Companion apps:** `gc-admin` (instructor authoring tool) · `rule-engine/` (FastAPI German NLP service, lives in this repo)
+- **Companion apps:** `gc-admin` (instructor authoring tool) · `services/rule-engine/` (FastAPI German NLP service, lives in this repo)
 - **Entry point:** `src/index.js` → `src/routes/index.js`
 
 **Program context.** Grammar Cruncher (GC) is one half of **TDP — True Digital Poesis**. The
@@ -24,10 +24,8 @@ npm ci             # at the repo root (npm workspaces), then from apps/student:
 cp .env.example .env   # .env is not committed
 npm start          # http://localhost:3001 (PORT is hard-coded in the start script)
 
-# In a second terminal — required for word info, translation and examples:
-cd rule-engine
-pip install -r requirements.txt      # pulls the de_core_news_md spaCy model wheel
-uvicorn main:app --port 8000
+# Required for word info, translation and examples: the Rule Engine,
+# see ../../services/rule-engine/README.md
 ```
 
 `NODE_OPTIONS=--openssl-legacy-provider` is baked into every npm script; webpack 4 (CRA 3)
@@ -47,8 +45,8 @@ courses and assignments. Without it the course dropdown is empty and no assignme
 | `REACT_APP_DEV_HARDSET` | `"true"` forces the dev API even in a production build |
 | `REACT_APP_RULE_ENGINE_URL` | Rule Engine base URL (default `http://localhost:8000`) |
 
-`rule-engine/.env` separately holds `DEEPL_API_KEY` and `ANTHROPIC_API_KEY` (template:
-`rule-engine/.env.example`). It was committed to the old gc-student repo before its ignore
+`services/rule-engine/.env` separately holds `DEEPL_API_KEY` and `ANTHROPIC_API_KEY` (template:
+`services/rule-engine/.env.example`). It was committed to the old gc-student repo before its ignore
 rule landed, so **those keys are in that repo's history and should be rotated**. The
 monorepo's imported history has every `.env` file removed.
 
@@ -760,7 +758,5 @@ For local development the backend is the mock backend that ships inside **apps/a
 `apps/admin/mock-backend/README.md` for the route table). Both apps' `.env.example` already
 point `REACT_APP_BASE_API_DEV` at that port, so no configuration is needed.
 
-The Rule Engine runs from a gitignored venv at `rule-engine/venv`. Ubuntu's system `python3`
-ships without `ensurepip` and has no `pip`, so the venv is built from a `mise`-managed
-precompiled Python (which carries its own pip) rather than the system interpreter. Details in
-the root `CLAUDE.md`.
+The Rule Engine's venv, Python and run instructions are in
+[`services/rule-engine/README.md`](../../services/rule-engine/README.md).

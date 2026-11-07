@@ -5,7 +5,8 @@ A University of Florida German-language learning tool, in two apps that share on
 | Path | App | Docs |
 |---|---|---|
 | [`apps/admin`](apps/admin/README.md) | Instructor authoring app — the **only writer** in the system. Also holds the local mock backend (`apps/admin/mock-backend`). | `ARCHITECTURE.md`, `ABOUT-THE-INSTRUCTOR-APP.md` |
-| [`apps/student`](apps/student/README.md) | Student sentence-builder — read-only against the backend. Also holds the Rule Engine (`apps/student/rule-engine`, FastAPI + spaCy). | `ARCHITECTURE.md`, `ABOUT-THE-STUDENT-APP.md` |
+| [`apps/student`](apps/student/README.md) | Student sentence-builder — read-only against the backend. | `ARCHITECTURE.md`, `ABOUT-THE-STUDENT-APP.md` |
+| [`services/rule-engine`](services/rule-engine/README.md) | Rule Engine: FastAPI + spaCy German NLP service that both apps call. | `README.md` |
 | [`packages/`](packages/README.md) | Shared code. Empty for now. | |
 | [`scripts/`](scripts/) | `dev.sh` (run the whole stack) and `ci.sh` (run CI locally). | |
 
@@ -28,7 +29,7 @@ scripts/dev.sh start                              # mock :3002, rules :8000, adm
 `scripts/dev.sh` and `scripts/ci.sh` create a missing `.env` from `.env.example` themselves.
 The examples hold the values the old repos committed, except `REACT_APP_HASH_DEV`, the dev API
 token, which is a placeholder (the mock backend ignores it). The Rule Engine's keys go in
-`apps/student/rule-engine/.env` — see its `.env.example`.
+`services/rule-engine/.env` — see its `.env.example`.
 
 ## Commands (from the root)
 

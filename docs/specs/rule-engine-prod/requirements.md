@@ -20,7 +20,14 @@ None blocking.
 4. **Wiktionary contact: keep `webmaster@ufl.edu` for now** as the `WIKIMEDIA_CONTACT` default (R9).
    Production doesn't have to override it.
 5. **The access log is off** (R7).
-6. Trevor rotates the DeepL and Anthropic keys and sets spend limits while working with UF IT
+6. **The venv is `services/rule-engine/.venv/`**, and the Rule Engine's tests and lint run through
+   agent-verify's own Python step, which runs only when a change touches `services/rule-engine/`.
+   They aren't chained into `EXTRA_FAST_CMD`, so a checkout or worktree that doesn't touch the Rule
+   Engine never needs the 650 MB environment (2026-11-04, plan review).
+7. **Lint: catch named errors, no suppressions.** ruff rejects today's blind `except Exception`
+   blocks and the silent `except: pass`. Handlers catch named failures instead (R6), with no `noqa`
+   comments (2026-11-04, plan review).
+8. Trevor rotates the DeepL and Anthropic keys and sets spend limits while working with UF IT
    (design.md, production actions).
 
 Inherited from vm-deploy (2026-10-28): the site is public behind Shibboleth, and the proxy routes
@@ -139,7 +146,10 @@ and Bulk Add this is. Neither talks to it directly.
   (A sentence in the builder is well under 300 characters. The limits are env-configurable.)
 - R6. IF an upstream call (DeepL, Claude, Wiktionary) fails THEN THE response SHALL carry a fixed
   error code (`translate_unavailable`, `examples_unavailable`, `wiktionary_unavailable`) and no
-  exception text. The detail SHALL go to the server log.
+  exception text. The detail SHALL go to the server log. Handlers SHALL catch the named failures
+  (httpx transport and status errors, Anthropic SDK errors, JSON decode, missing keys or indexes in
+  an upstream body), not every exception (decision 7). Anything else becomes FastAPI's generic 500,
+  which also carries no exception text.
 - R15. [PROPERTY] For any input, each endpoint's success and degraded responses SHALL keep the keys
   the apps read today:
   - `/word-info`: `{ spelling, tokens: [{ text, lemma, pos, features }] }`

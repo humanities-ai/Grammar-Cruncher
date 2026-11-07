@@ -1,0 +1,58 @@
+name: rules
+
+# Tests for services/rule-engine. Python comes from mise.toml (the same pin as local dev), and the
+# install is the hash-checked lock, so CI resolves exactly what the container image will.
+# Neither suite makes a network call. The unit suite loads no model; the model suite (tests/model)
+# loads the real de_core_news_md once, stubs only Wiktionary, and runs Hypothesis derandomized
+# because CI=true is set on GitHub runners.
+on:
+  push:
+    branches: [main, master, feature-gc-2.0-ui]
+    paths:
+      - 'services/rule-engine/**'
+      - 'mise.toml'
+      - '.github/workflows/rules.yml'
+  pull_request:
+    paths:
+      - 'services/rule-engine/**'
+      - 'mise.toml'
+      - '.github/workflows/rules.yml'
+  workflow_dispatch:
+
+# A newer push to the same branch supersedes an in-flight run of this workflow.
+# The workflow name is part of the group so the per-app workflows do not cancel
+# each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: install · test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: services/rule-engine
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Installs only python from mise.toml; the Node pin in that file is not needed here.
+      - uses: jdx/mise-action@v2
+        with:
+          install_args: python
+
+      # --require-hashes rejects any package that is not in the lock with a matching hash.
+      - name: Install
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --require-hashes -r requirements.txt -r requirements-dev.txt
+
+      - name: Unit tests
+        run: .venv/bin/pytest -m "not model"
+
+      # The real model, from the lock's hash-pinned wheel: about 7 s to load and 650 MB (R16).
+      - name: Model tests
+        run: .venv/bin/pytest -m model

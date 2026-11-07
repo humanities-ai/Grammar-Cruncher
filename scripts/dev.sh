@@ -33,6 +33,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(dirname "$SCRIPT_DIR")"
 ADMIN="$ROOT/apps/admin"
 STUDENT="$ROOT/apps/student"
+RULES="$ROOT/services/rule-engine"
 
 RUN="$ROOT/.dev"
 LOGS="$RUN/logs"
@@ -69,7 +70,7 @@ probe() {
   local p; p=$(port_of "$1")
   case "$1" in
     mock)  curl -sf --max-time 3 "http://127.0.0.1:$p/v1.1/stat?hash=x" >/dev/null ;;
-    rules) curl -sf --max-time 3 "http://127.0.0.1:$p/word-info?spelling=Haus" >/dev/null ;;
+    rules) curl -sf --max-time 3 "http://127.0.0.1:$p/healthz" >/dev/null ;;
     *)     curl -sf --max-time 3 -o /dev/null "http://127.0.0.1:$p/" ;;
   esac
 }
@@ -88,11 +89,11 @@ launch() {
       ( cd "$ADMIN" && exec node mock-backend/server.js --host 127.0.0.1 ) >"$log" 2>&1 &
       ;;
     rules)
-      if [[ ! -x "$STUDENT/rule-engine/venv/bin/uvicorn" ]]; then
-        echo "  ! rule-engine venv missing — see apps/student/ARCHITECTURE.md; skipping"; return 1
+      if [[ ! -x "$RULES/.venv/bin/uvicorn" ]]; then
+        echo "  ! rule-engine venv missing — see services/rule-engine/README.md; skipping"; return 1
       fi
-      ( cd "$STUDENT/rule-engine" \
-        && exec ./venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 ) >"$log" 2>&1 &
+      ( cd "$RULES" \
+        && exec ./.venv/bin/uvicorn main:app --no-access-log --host 127.0.0.1 --port 8000 ) >"$log" 2>&1 &
       ;;
     admin)
       seed_env "$ADMIN"

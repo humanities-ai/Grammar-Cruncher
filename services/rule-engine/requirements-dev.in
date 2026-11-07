@@ -1,0 +1,7 @@
+# Test tooling, layered on the runtime lock: -c keeps every shared package at its locked version.
+# requirements-dev.txt is compiled from this file. Install both locks together:
+#   pip install --require-hashes -r requirements.txt -r requirements-dev.txt
+-c requirements.txt
+pytest
+pytest-asyncio
+hypothesis

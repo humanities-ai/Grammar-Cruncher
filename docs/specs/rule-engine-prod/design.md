@@ -3,13 +3,14 @@
 ## Location (R0)
 `git mv apps/student/rule-engine services/rule-engine` goes in a commit of its own that changes
 nothing else, so `git log --follow` and blame follow the files. Path references are updated in the
-next commit. The gitignored `venv/` doesn't move: it's rebuilt at the new path (T1), because venvs
-hard-code their absolute path in their scripts.
+next commit. The gitignored `venv/` doesn't move. It's rebuilt at the new path as `.venv/` (T1), for two reasons:
+venvs hard-code their absolute path in their scripts, and `.venv/` is the only name agent-verify's
+Python step finds (decision 6).
 
 | Reference | Today | After |
 |---|---|---|
 | `scripts/dev.sh` | `$STUDENT/rule-engine` | `$ROOT/services/rule-engine`; the "venv missing" hint points at its README |
-| `.gitignore` | `/apps/student/rule-engine/{__pycache__,venv/}` | `/services/rule-engine/{__pycache__,venv/,.pytest_cache/}` |
+| `.gitignore` | `/apps/student/rule-engine/{__pycache__,venv/}` | `/services/rule-engine/{__pycache__,.venv/,.pytest_cache/,.ruff_cache/}` |
 | `.kit/verify.env` `RISK_PATHS` | `^apps/student/rule-engine/` | `^services/rule-engine/` |
 | `mise.toml` comment | `apps/student/rule-engine` | `services/rule-engine` |
 | CI | none (it was covered only by `student.yml`'s path filter) | `.github/workflows/rules.yml`: path filter `services/rule-engine/**`; Python from `mise.toml`; `pip install --require-hashes`; unit tests, then `pytest -m model` |
@@ -85,8 +86,9 @@ lands there too, and that's acceptable for a dictionary entry.
 
 ### Structured outputs (R11)
 `messages.create(..., output_config={"format": {"type": "json_schema", "schema": ...}})`, with the
-schema as an object `{ examples: [{de, en}] }`, minItems and maxItems 3, `additionalProperties:
-false`. A root array is avoided because JSON-schema output formats expect an object at the root.
+schema as an object `{ examples: [{de, en}] }`, `additionalProperties: false`. The schema carries no
+count: the Claude API accepts array `minItems` only as 0 or 1 and has no `maxItems`, so
+`rules/upstreams.py` enforces exactly three (plan OQ9). A root array is avoided because JSON-schema output formats expect an object at the root.
 Check `stop_reason` before reading content: `refusal` or `max_tokens` gives `examples_unavailable`.
 The task confirms that the pinned `anthropic` (1.3.0) exposes `output_config` on `messages.create`
 (or `messages.parse`), against the SDK's own docs, before writing it, and doesn't guess.
@@ -109,7 +111,8 @@ abuse damping, not billing.
 - **DeepL or Anthropic down, slow or out of quota:** 8 s timeout, then the `*_unavailable` error
   code, logged once per failure. The student app shows no feedback, as it does today without keys.
 - **Wiktionary down or throttling:** `wiktionary_unavailable`, and the failure isn't cached, so the
-  next request retries. Cached lemmas keep working.
+  next request retries. Cached lemmas keep working. A lemma with no Wiktionary page is not an
+  outage: it answers `not_found` and is cached, with no failure log line (Trevor, 2026-11-06).
 - **Out of memory:** one worker of about 650 MB. Compose sets `mem_limit: 1g` (vm-deploy D4). Two
   workers would need about 1.3 GB, which is why R13 says one.
 - **A student floods the paid endpoints:** R8 caps it per identity. The real ceiling on spend is
@@ -142,7 +145,8 @@ Not needed. The only state is a per-process counter and a cache, and neither has
 invariants beyond what the unit tests pin.
 
 ## Testing approach
-- `tests/unit` (in `agent-verify fast`, via `EXTRA_FAST_CMD`): settings and R14 refusals; CORS
+- `tests/unit` (in `agent-verify fast`: its own Python step runs ruff and pytest in
+  `services/rule-engine/` whenever a change touches it; not through `EXTRA_FAST_CMD`, decision 6): settings and R14 refusals; CORS
   allow-list (R3); docs off in production (R4); length limits with a stub that fails the test if
   called (R5); error bodies carry no exception text (R6); a caplog check that no query text appears
   (R7); the rate limiter, including a property that no identity ever gets more than the limit in a
@@ -152,5 +156,6 @@ invariants beyond what the unit tests pin.
 - `tests/model` (`pytest -m model`, about 7 s and 650 MB): `/healthz` lifecycle, real tokens for
   R15's shapes, and a property over generated strings (letters, umlauts, ß, punctuation, empty after
   strip) that `/word-info` and `/paradigm` return 200 with the documented shape or a 422, never a
-  500. It runs in CI and in `agent-verify full`, not in fast.
+  500. It runs in CI (`rules.yml`) and by hand with `pytest -m model`. agent-verify has no
+  full-only Python hook, and a conftest hook skips `model` tests unless `-m` names them.
 - No test calls DeepL, Anthropic or Wiktionary.

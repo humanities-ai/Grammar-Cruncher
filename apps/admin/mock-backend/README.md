@@ -44,7 +44,7 @@ cd apps/admin   && npm start               # terminal 2  :3000/admin
 cd apps/student && npm start               # terminal 3  :3001
 ```
 
-The Rule Engine (`apps/student/rule-engine`) is separate and optional — it handles linguistics,
+The Rule Engine (`services/rule-engine`) is separate and optional — it handles linguistics,
 never content. Both apps degrade gracefully when it is down.
 
 ## What it stores

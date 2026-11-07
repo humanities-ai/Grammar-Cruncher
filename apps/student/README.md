@@ -9,8 +9,8 @@ example sentences.
 This app is **read-only** against the backend. It never POSTs, PUTs or DELETEs; everything it
 shows was authored in `apps/admin`.
 
-This directory also contains the **Rule Engine** (`rule-engine/`), the FastAPI + spaCy service that
-both apps use for German linguistics.
+Both apps use the **Rule Engine** ([`services/rule-engine/`](../../services/rule-engine/README.md)),
+a FastAPI + spaCy service, for German linguistics.
 
 > **Deep documentation lives in [`ARCHITECTURE.md`](ARCHITECTURE.md).** Read it before any
 > non-trivial change — especially §7 on `ConstructSentence.jsx`, which documents several
@@ -41,7 +41,7 @@ root:
 | Student app | **http://localhost:3001** | `apps/student` (this app) |
 | Instructor app | http://localhost:3000/admin | `apps/admin` |
 | Mock backend | http://localhost:3002 | `apps/admin/mock-backend` |
-| Rule Engine | http://localhost:8000 | `apps/student/rule-engine/` |
+| Rule Engine | http://localhost:8000 | `services/rule-engine/` |
 
 ### Or start things individually
 
@@ -78,33 +78,9 @@ app but not here — that is how you exercise the publish toggle end to end.
 
 ## Rule Engine
 
-Lives in this app's directory and serves both apps. Optional — both degrade gracefully when it is down,
-but the student app loses word info, declension/conjugation tables, translation and examples.
-
-```bash
-cd rule-engine
-python -m venv venv                         # needs a Python that has pip — see note below
-./venv/bin/pip install -r requirements.txt  # pulls the de_core_news_md spaCy model
-./venv/bin/uvicorn main:app --port 8000
-```
-
-| Endpoint | Source |
-|---|---|
-| `/word-info` | spaCy `de_core_news_md`, POS and morphology relabeled into English teaching terms |
-| `/paradigm` | noun declension from `german-nouns`; verb conjugation scraped from de.wiktionary |
-| `/translate` | DeepL DE→EN |
-| `/examples` | Claude Haiku — three A1–B1 sentences continuing the student's partial sentence |
-
-`/translate` and `/examples` need `DEEPL_API_KEY` and `ANTHROPIC_API_KEY` in `rule-engine/.env`
-(copy `rule-engine/.env.example`). Without them those two return empty results and everything else still works.
-
-CORS is allow-listed to `http://localhost:3000` and `http://localhost:3001`. **A new client
-origin must be added in `rule-engine/main.py`** — this is why serving the apps from a machine's
-IP rather than over an SSH tunnel silently breaks the linguistics panels.
-
-> On Ubuntu 24.04 the system `python3` ships without `ensurepip` and has no `pip`, so
-> `python3 -m venv` produces a venv you cannot install into. Use a version-managed Python
-> (`mise use python@3.12`, `pyenv`, conda) — those carry their own pip.
+Optional: the student app loses word info, declension/conjugation tables, translation and examples
+when it is down. Setup, running, keys, CORS and the endpoint table are in
+[`services/rule-engine/README.md`](../../services/rule-engine/README.md).
 
 Note it is the heaviest service in the stack: the spaCy model holds roughly 600MB resident.
 On a small machine, `scripts/dev.sh stop rules` is the quickest way to free real memory.

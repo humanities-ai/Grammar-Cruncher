@@ -25,12 +25,13 @@ hasn't happened when T0 starts, stop and ask rather than editing `demo/`.
   - Write `requirements.in` from today's `requirements.txt`, and compile `requirements.txt` and
     `requirements-dev.txt` with hashes.
   - Add `pyproject.toml` (pytest config and the `model` marker) and one trivial unit test.
-  - Wire `cd services/rule-engine && ./venv/bin/pytest -m "not model"` into `EXTRA_FAST_CMD` in
-    `.kit/verify.env`, next to the mock backend suite.
+  - Make agent-verify's own Python step find it: `.venv/`, and a `pyproject.toml` it accepts
+    (decision 6). Don't add it to `EXTRA_FAST_CMD`. Make today's code ruff-clean by catching named
+    errors (decision 7), and pin that change with tests.
   - Add `.github/workflows/rules.yml`: path filter `services/rule-engine/**` and the workflow file;
     install with hashes; unit tests (the model suite is added in T7).
   - Owns `requirements.in`, `requirements*.txt`, `pyproject.toml`, `tests/unit/test_smoke.py`,
-    `.kit/verify.env`, `.github/workflows/rules.yml`.
+    `.github/workflows/rules.yml`, `main.py` (the narrowed catches).
   - Verify: a fresh venv installs with `pip install --require-hashes -r requirements.txt`;
     `agent-verify fast` shows the pytest line. Trevor's push runs `rules.yml`, and agents don't push.
 - [ ] **T2. Split for testability, no behaviour change** (R12, R15).
@@ -72,7 +73,7 @@ hasn't happened when T0 starts, stop and ask rather than editing `demo/`.
   - Write `tests/model/`: the `/healthz` lifecycle, real tokens, and a generated-string property
     that never returns a 500. Add `pytest -m model` to `rules.yml`.
   - Owns `tests/model/`, `.github/workflows/rules.yml`.
-  - Verify: `./venv/bin/pytest -m model` (about 7 s, 650 MB; run it with `dev.sh stop rules` first
+  - Verify: `./.venv/bin/pytest -m model` (about 7 s, 650 MB; run it with `dev.sh stop rules` first
     on a small box).
 - [ ] **T8. Docs.**
   - Update `services/rule-engine/README.md` (env vars, tests, endpoint table) and AGENTS.md's
