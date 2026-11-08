@@ -2,8 +2,8 @@
 # gc-update: poll the registry and move the gc stack to new image digests.
 # Contract: docs/specs/vm-deploy/plan.md ("The updater's contract"). Runs as root from a systemd timer.
 #
-# Implemented here (D1.2): lock, config, running-digest reading, the check path.
-# Not yet (replaced by D1.4 and D1.6): the update and rollback path, and the re-apply recovery.
+# Implemented: lock, config, running-digest reading, the check path, update and rollback (D1.4).
+# Not yet (D1.6): the re-apply recovery and the image prune.
 set -euo pipefail
 umask 077
 
@@ -144,7 +144,133 @@ if ((HAVE_CURRENT)); then
   ((same == 0)) || die 0 noop tag="$TAG"
 fi
 
-# --- 6 to 13. Update, health, rollback --------------------------------------------------------
-# D1.4 replaces this: pull, labels, bad.revision, dump, previous.digests, override, up, health,
-# current.digests, rollback. D1.6 adds the prune.
-die 1 not-implemented step=update tag="$TAG"
+# --- Helpers shared by the update, the rollback and (D1.6) the re-apply recovery ---------------
+REV_RE='^[0-9a-f]{7,64}$'
+
+# write_atomic <file> <content>: temp file in the same directory, sync, then mv.
+write_atomic() {
+  local file=$1 content=$2 tmp
+  mkdir -p -m 0700 "$STATE_DIR"
+  tmp=$(mktemp "$STATE_DIR/.tmp.XXXXXX")
+  printf '%s\n' "$content" >"$tmp"
+  sync "$tmp" 2>/dev/null || sync
+  mv -f "$tmp" "$file"
+}
+
+# digests_text <array name>: the three "svc sha256:..." lines, without a trailing newline.
+digests_text() {
+  local -n _d=$1
+  printf '%s\n%s\n%s' "web ${_d[web]}" "api ${_d[api]}" "rules ${_d[rules]}"
+}
+
+# write_override <array name of digests>: digests.override.yml, replacing only each service's image.
+write_override() {
+  local -n _o=$1
+  local svc text='services:' nl=$'\n'
+  for svc in "${SERVICES[@]}"; do
+    text+="${nl}  ${svc}:${nl}    image: \"$(repo_of "$svc")@${_o[$svc]}\""
+  done
+  write_atomic "$STATE_DIR/digests.override.yml" "$text"
+}
+
+compose_up() {
+  docker compose -p gc -f "$COMPOSE_FILE" -f "$STATE_DIR/digests.override.yml" up -d web api rules >/dev/null
+}
+
+# service_healthy <svc> <expected ref>: exactly one container, on that image, with status healthy.
+service_healthy() {
+  local svc=$1 ref=$2 ids image status
+  ids=$(docker ps -a --filter label=com.docker.compose.project=gc \
+    --filter "label=com.docker.compose.service=$svc" --format '{{.ID}}' 2>/dev/null) || return 1
+  [[ -n $ids && $ids != *$'\n'* ]] || return 1
+  image=$(docker inspect --format '{{.Config.Image}}' "$ids" 2>/dev/null) || return 1
+  [[ $image == "$ref" ]] || return 1
+  status=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$ids" 2>/dev/null) || return 1
+  [[ $status == healthy ]]
+}
+
+now_ms() {
+  local n
+  n=$(date +%s%N)
+  printf '%s' "$((n / 1000000))"
+}
+
+# wait_healthy <array name of digests>: polls until every service is healthy or the deadline.
+wait_healthy() {
+  local -n _w=$1
+  local deadline svc ok left nap
+  deadline=$(($(now_ms) + $(awk -v s="$HEALTH_TIMEOUT" 'BEGIN { printf "%d", s * 1000 }')))
+  while :; do
+    ok=1
+    for svc in "${SERVICES[@]}"; do
+      service_healthy "$svc" "$(repo_of "$svc")@${_w[$svc]}" || ok=0
+    done
+    ((ok == 0)) || return 0
+    left=$((deadline - $(now_ms)))
+    ((left > 0)) || return 1
+    nap=$(awk -v ms="$left" -v p="$HEALTH_POLL" 'BEGIN { s = ms / 1000; if (p + 0 < s) s = p + 0; printf "%.3f", s }')
+    sleep "$nap"
+  done
+}
+
+# --- 6. Pull by digest (R10.1) ----------------------------------------------------------------
+pull_failed=0
+for svc in "${SERVICES[@]}"; do
+  docker pull -q "$(repo_of "$svc")@${REMOTE[$svc]}" >/dev/null 2>&1 || pull_failed=1
+done
+((pull_failed == 0)) || die 0 pull-failed tag="$TAG"
+
+# --- 7. Revision labels (R10.2). A label is untrusted: only a whole-value match passes. -------
+REVISION=
+label_ok=1
+for svc in "${SERVICES[@]}"; do
+  label=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' \
+    "$(repo_of "$svc")@${REMOTE[$svc]}" 2>/dev/null) || label=
+  if [[ $label =~ $REV_RE ]] && { [[ -z $REVISION ]] || [[ $label == "$REVISION" ]]; }; then
+    REVISION=$label
+  else
+    label_ok=0
+  fi
+done
+((label_ok)) || die 0 label-mismatch tag="$TAG"
+
+# --- 8. Known-bad revision (R11) --------------------------------------------------------------
+if [[ -f $STATE_DIR/bad.revision ]]; then
+  bad=
+  read -r bad <"$STATE_DIR/bad.revision" || true
+  [[ $bad != "$REVISION" ]] || die 0 skip-bad-revision revision="$REVISION" note="delete-bad.revision-to-retry"
+fi
+
+# --- 9. Pre-update dump (R10.3) ---------------------------------------------------------------
+"$BACKUP_CMD" --pre-update "$REVISION" >/dev/null || die 1 dump-failed revision="$REVISION"
+
+# --- 10. Rollback point (R10.4), before any container is touched ------------------------------
+HAVE_ROLLBACK_POINT=0
+if ((HAVE_CURRENT)); then
+  write_atomic "$STATE_DIR/previous.digests" "$(digests_text CURRENT)"
+  HAVE_ROLLBACK_POINT=1
+fi
+
+# --- 11. Deploy and wait (R10.5, R10.6) -------------------------------------------------------
+write_override REMOTE
+healthy=0
+if compose_up && wait_healthy REMOTE; then
+  healthy=1
+fi
+
+# --- 12. Healthy ------------------------------------------------------------------------------
+if ((healthy)); then
+  write_atomic "$STATE_DIR/current.digests" "$(digests_text REMOTE)"
+  rm -f "$STATE_DIR/bad.revision"
+  # D1.6 adds the prune here.
+  die 0 updated revision="$REVISION" tag="$TAG"
+fi
+
+# --- 13. Not healthy: bad.revision first, then roll back to current (never restore a dump) ----
+write_atomic "$STATE_DIR/bad.revision" "$REVISION"
+((HAVE_ROLLBACK_POINT)) || die 1 no-rollback-point revision="$REVISION"
+write_override CURRENT
+if compose_up && wait_healthy CURRENT; then
+  die 1 rolled-back revision="$REVISION"
+fi
+die 1 rollback-failed revision="$REVISION"
