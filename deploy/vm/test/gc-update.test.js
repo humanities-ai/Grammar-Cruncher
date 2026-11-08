@@ -21,13 +21,23 @@
 //   fail           { <kind>: true | [nth, ...] | "argv substring" }  force a failure of that kind
 //   blockAt        { kind, nth, applyServices, stopServices }  log the call; for `up`, apply those services
 //                                                    and stop these; write world.blockMarker; hang until killed
+//   upNoise        "<text>"                          every `up` writes this to stdout and stderr, pass or fail
+//   upExit         { nth, code }                     the nth `up` exits with that code and changes nothing
+//   diskFullAfterUp true                             a successful `up` fills the disk (world.setDiskFull)
 // Kinds: imagetools buildxVersion ps inspectImage inspectHealth pull imageInspect up imageLs imageRm
 // backup. `nth` counts calls of that kind across the whole log, so across ticks. `image ls` must name
 // one of the three repositories: anything else is an unknown call, which fails the run.
 //
 // The call log (world.calls()) is one ordered list across docker and the fake tools. Each entry is
 // { tool, kind, argv, envHasCanary, previousDigests, currentDigests, badRevision }, and `up` adds
-// `override`: the text of digests.override.yml at that moment. Every world.run() checks violations().
+// `override` and `rollback`: the text of digests.override.yml and digests.rollback.yml at that moment.
+// Every world.run() checks violations().
+//
+// newWorld's stateTools option also puts fake mktemp, sync and mv on PATH, logged in the same list.
+// world.setDiskFull(true) makes each new temp file a symlink to /dev/full, so the script's own write to
+// it gets a real ENOSPC from the kernel. A moved symlink lands as an empty file, which is what a real
+// full disk leaves, so a write_atomic that carries on after a failed write truncates the state file.
+// world.failMvTo(name) makes moves onto that state file fail.
 
 const { test } = require("node:test");
 const assert = require("node:assert");
@@ -52,6 +62,9 @@ const refsOf = (name) => perService((s) => `${repoOf(s)}@${release(name)[s]}`);
 const revisionOf = (name) => hex("sha1", name);
 const digestsFile = (name) => SERVICES.map((s) => `${s} ${release(name)[s]}\n`).join("");
 const sleepMs = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const REAL_TOOL = Object.fromEntries(
+  ["mktemp", "mv"].map((tool) => [tool, spawnSync("sh", ["-c", `command -v ${tool}`], { encoding: "utf8" }).stdout.trim()])
+);
 
 // Turned into the source of the fake tools with toString(), so it can use nothing but `cfg`.
 function stubMain(cfg) {
@@ -139,7 +152,7 @@ function stubMain(cfg) {
     }
     overrideImages[svc] = m[1];
   }
-  log(kind, kind === "up" ? { override: overrideText } : {});
+  log(kind, kind === "up" ? { override: overrideText, rollback: state("digests.rollback.yml") } : {});
   if (kind === "unknown") finish(99, "", `stub docker: unknown call: ${argv.join(" ")}\n`);
 
   const applyUp = (services, stopServices = []) => {
@@ -195,6 +208,11 @@ function stubMain(cfg) {
   const effect = (op, ref) => fs.appendFileSync(cfg.effectsLog, JSON.stringify({ op, ref }) + "\n");
   const lines = (rows) => rows.map((r) => `${r}\n`).join("");
   const refuse = (message) => finish(1, "", `${message}\n`);
+  if (kind === "up" && scenario.upNoise) {
+    fs.writeSync(1, scenario.upNoise);
+    fs.writeSync(2, scenario.upNoise);
+  }
+  if (kind === "up" && scenario.upExit && scenario.upExit.nth === ordinal(kind)) finish(scenario.upExit.code);
   if (failing(kind)) refuse(`ERROR: forced failure of ${kind}`);
 
   switch (kind) {
@@ -235,6 +253,7 @@ function stubMain(cfg) {
       break;
     case "up":
       applyUp(["web", "api", "rules"]);
+      if (scenario.diskFullAfterUp) fs.writeFileSync(cfg.diskFullMarker, "");
       finish(0);
       break;
     case "imageLs":
@@ -309,7 +328,8 @@ function buildScenario(opts) {
 
 // One tick's whole world in a temp dir. opts: current, previous and running (release names; running
 // defaults to current), remote ({ tag: name }), releases (more names to seed), tagFile (the text of
-// the pin file), scenario (a function that adjusts the scenario before the first run).
+// the pin file), scenario (a function that adjusts the scenario before the first run), stateTools
+// (fake mktemp, sync and mv: see the top of this file).
 function newWorld(t, opts = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "gc-update-"));
   const dir = (name, mode) => {
@@ -326,6 +346,8 @@ function newWorld(t, opts = {}) {
   const callLog = path.join(root, "calls.jsonl");
   const blockMarker = path.join(root, "blocked");
   const backupCmd = path.join(root, "fake-gc-backup");
+  const diskFullMarker = path.join(root, "disk-full");
+  const failMvFile = path.join(root, "fail-mv");
   const groups = [];
   t.after(() => {
     for (const pid of groups) {
@@ -352,6 +374,7 @@ function newWorld(t, opts = {}) {
       stateDir,
       composeFile,
       blockMarker,
+      diskFullMarker,
       effectsLog: path.join(root, "effects.jsonl"),
       registry: REGISTRY,
       canary: CANARY,
@@ -360,6 +383,34 @@ function newWorld(t, opts = {}) {
   };
   for (const tool of ["docker", "mysql", "zcat", "gunzip"]) fake(path.join(bin, tool), tool);
   fake(backupCmd, "backup");
+  if (opts.stateTools) {
+    // sh, not node: a run makes many of these calls. The paths hold nothing JSON needs to escape.
+    const shellFake = (tool, body) =>
+      fs.writeFileSync(
+        path.join(bin, tool),
+        `#!/bin/sh
+args=
+for a in "$@"; do args="$args\${args:+,}\\"$a\\""; done
+printf '{"tool":"${tool}","kind":"${tool}","argv":[%s]}\\n' "$args" >>'${callLog}'
+${body}
+`,
+        { mode: 0o755 }
+      );
+    shellFake(
+      "mktemp",
+      `tmp=$('${REAL_TOOL.mktemp}' "$@") || exit $?
+if [ -e '${diskFullMarker}' ]; then rm -f "$tmp"; ln -s /dev/full "$tmp"; fi
+printf '%s\\n' "$tmp"`
+    );
+    shellFake("sync", "exit 0");
+    shellFake(
+      "mv",
+      `for a in "$@"; do src=$dest; dest=$a; done
+if [ "$(basename "$dest")" = "$(cat '${failMvFile}' 2>/dev/null)" ]; then exit 1; fi
+if [ -L "$src" ]; then rm -f "$src"; : >"$dest"; exit 0; fi
+exec '${REAL_TOOL.mv}' "$@"`
+    );
+  }
 
   const pinFile = path.join(envDir, "tag" + ".env");
   const state = (name) => path.join(stateDir, name);
@@ -383,6 +434,11 @@ function newWorld(t, opts = {}) {
     composeFile,
     blockMarker,
     state,
+    fakeBackup: (file) => fake(file, "backup"),
+    setDiskFull: (on) => (on ? fs.writeFileSync(diskFullMarker, "") : fs.rmSync(diskFullMarker, { force: true })),
+    failMvTo: (name) => (name ? fs.writeFileSync(failMvFile, name) : fs.rmSync(failMvFile, { force: true })),
+    // Names only: a temp file left behind by a failed write is a symlink to /dev/full, which never ends if read.
+    stateNames: () => fs.readdirSync(stateDir).sort(),
     env: (extra = {}) => ({
       PATH: [bin, "/usr/local/bin", "/usr/bin", "/bin"].join(":"),
       HOME: root,
@@ -427,9 +483,9 @@ function newWorld(t, opts = {}) {
     },
     docker: (...args) => spawnSync(path.join(bin, "docker"), args, { env: world.env(), encoding: "utf8" }),
     tool: (name, ...args) => spawnSync(path.join(bin, name), args, { env: world.env(), encoding: "utf8" }),
-    run: ({ env } = {}) => {
+    run: ({ env, script = SCRIPT } = {}) => {
       assert.ok(fs.existsSync(SCRIPT), "deploy/vm/gc-update.sh does not exist yet");
-      const r = spawnSync(SCRIPT, [], { env: world.env(env), cwd: root, encoding: "utf8", timeout: 60000 });
+      const r = spawnSync(script, [], { env: world.env(env), cwd: root, encoding: "utf8", timeout: 60000 });
       assert.strictEqual(r.error, undefined, `could not run the script: ${r.error}`);
       const output = r.stdout + r.stderr;
       const result = { status: r.status, output, lines: output.split("\n").filter(Boolean) };
@@ -636,6 +692,50 @@ test("gc-update: harness: violations() catches each forbidden call", () => {
     { tool: "backup", kind: "backup", argv: ["--pre-update", revisionOf("A")], envHasCanary: false },
   ];
   assert.deepStrictEqual(violations(allowed), []);
+});
+
+test("gc-update: harness: the disk-full switch is a real ENOSPC, and a moved temp file lands as an empty file", (t) => {
+  const w = newWorld(t, { current: "A", stateTools: true });
+  const sh = (script) => spawnSync("bash", ["-c", script], { env: w.env(), encoding: "utf8" });
+  const write = `tmp=$(mktemp '${w.state(".tmp.XXXXXX")}') && printf x >"$tmp"`;
+  assert.strictEqual(sh(write).status, 0, "room on the disk: a normal write");
+  w.setDiskFull(true);
+  const full = sh(write);
+  assert.notStrictEqual(full.status, 0);
+  assert.match(full.stderr, /No space left on device/);
+  const failed = w.stateNames().find((n) => fs.lstatSync(w.state(n)).isSymbolicLink());
+  assert.ok(failed, "the failed write's temp file is the symlink");
+  assert.strictEqual(sh(`mv -f '${w.state(failed)}' '${w.state("previous.digests")}'`).status, 0);
+  assert.strictEqual(fs.readFileSync(w.state("previous.digests"), "utf8"), "", "what a real full disk would install");
+  w.setDiskFull(false);
+  w.failMvTo("previous.digests");
+  fs.writeFileSync(w.state("source"), "text");
+  assert.strictEqual(sh(`mv '${w.state("source")}' '${w.state("previous.digests")}'`).status, 1);
+  assert.strictEqual(sh(`mv '${w.state("source")}' '${w.state("other")}'`).status, 0, "only that destination fails");
+  assert.strictEqual(fs.readFileSync(w.state("other"), "utf8"), "text");
+  assert.strictEqual(sh("sync x").status, 0);
+  assert.deepStrictEqual(w.callsOf("sync").map((c) => c.argv), [["x"]]);
+  assert.strictEqual(w.callsOf("mv").length, 3);
+});
+
+test("gc-update: harness: up can write noise, exit with a chosen code, fill the disk, and logs the rollback file", (t) => {
+  const b = refsOf("B");
+  const w = newWorld(t, {
+    current: "A",
+    releases: ["B"],
+    scenario: (s) => Object.assign(s, { upNoise: "noisy\n", upExit: { nth: 1, code: 17 }, diskFullAfterUp: true }),
+  });
+  fs.writeFileSync(w.state("digests.override.yml"), `services:\n${SERVICES.map((s) => `  ${s}: { image: "${b[s]}" }\n`).join("")}`);
+  const up = ["compose", "-p", "gc", "-f", w.composeFile, "-f", w.state("digests.override.yml"), "up", "-d", "web", "api", "rules"];
+  const first = w.docker(...up);
+  assert.deepStrictEqual([first.status, first.stdout, first.stderr], [17, "noisy\n", "noisy\n"]);
+  assert.deepStrictEqual(w.scenario().running.web, [refsOf("A").web], "the failed up changed nothing");
+  assert.ok(!fs.existsSync(path.join(w.root, "disk-full")), "a failed up doesn't fill the disk");
+  fs.writeFileSync(w.state("digests.rollback.yml"), "rollback text");
+  assert.strictEqual(w.docker(...up).status, 0);
+  assert.deepStrictEqual(w.scenario().running.web, [b.web]);
+  assert.ok(fs.existsSync(path.join(w.root, "disk-full")));
+  assert.deepStrictEqual(w.callsOf("up").map((c) => c.rollback), [null, "rollback text"]);
 });
 
 // --- The check path. -------------------------------------------------------------------------
@@ -910,6 +1010,8 @@ const setLabels = (s, name, label) => {
 const mainAt = (name) => Object.fromEntries(SERVICES.map((s) => [`${repoOf(s)}:main`, release(name)[s]]));
 const pointMain = (w, name) => w.setScenario((s) => Object.assign(s.remote, mainAt(name)));
 const expectNotUpdated = (r) => assert.doesNotMatch(r.output, /^gc-update: updated/m);
+// An unhealthy release fails at once, and a healthy rollback passes its first check.
+const quickFailure = { env: { GC_HEALTH_TIMEOUT: "0" } };
 
 test("gc-update: U11 update: pull, labels, dump, previous, up, health, current, in that order", (t) => {
   const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" } });
@@ -1260,8 +1362,19 @@ test("gc-update: U21 a non-zero up on a first run: no-rollback-point, one up", (
   expectState(w, { bad: "B" });
 });
 
-test("gc-update: U22 a bad revision is skipped; a newer one deploys and clears it", (t) => {
-  const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, releases: ["C"], scenario: unhealthy("B") });
+// D-1, Trevor's decision on 2026-11-08: a success never clears bad.revision. This test used to assert
+// the opposite. The file keeps its content until the next failure overwrites it.
+test("gc-update: U22 a bad revision is skipped; a newer one deploys and leaves the file alone; the next failure overwrites it", (t) => {
+  const w = newWorld(t, {
+    current: "A",
+    previous: "Z",
+    remote: { main: "B" },
+    releases: ["C", "D"],
+    scenario: (s) => {
+      unhealthy("B")(s);
+      unhealthy("D")(s);
+    },
+  });
   expectEvent(w.run(), "rolled-back", 1);
   expectState(w, { current: "A", previous: "A", bad: "B" });
   const before = w.stateSnapshot();
@@ -1277,7 +1390,26 @@ test("gc-update: U22 a bad revision is skipped; a newer one deploys and clears i
   expectBackups(w, "B", "C");
   expectUps(w, "B", "A", "C");
   expectRunning(w, "C");
-  expectState(w, { current: "C", previous: "A" });
+  expectState(w, { current: "C", previous: "A", bad: "B" });
+  pointMain(w, "D");
+  expectEvent(w.run(quickFailure), "rolled-back", 1);
+  expectRunning(w, "C");
+  expectState(w, { current: "C", previous: "C", bad: "D" });
+});
+
+test("gc-update: U22 D-1: after pin then unpin, the known-bad revision is skipped, not deployed a second time", (t) => {
+  const w = newWorld(t, { current: "A", remote: { main: "B", "sha-c": "C" }, scenario: unhealthy("B") });
+  expectEvent(w.run(quickFailure), "rolled-back", 1);
+  fs.writeFileSync(w.pinFile, "GC_TAG=sha-c\n");
+  expectEvent(w.run(), "updated", 0);
+  expectRunning(w, "C");
+  expectState(w, { current: "C", previous: "A", bad: "B" });
+  fs.rmSync(w.pinFile);
+  expectEvent(w.run(), "skip-bad-revision", 0);
+  expectBackups(w, "B", "C");
+  expectUps(w, "B", "A", "C");
+  expectRunning(w, "C");
+  expectState(w, { current: "C", previous: "A", bad: "B" });
 });
 
 test("gc-update: U22 a pinned revision that is bad is skipped too; deleting bad.revision retries it", (t) => {
@@ -1564,9 +1696,9 @@ test("gc-update: U32 prune removes only digests outside current and previous, fr
   for (const c of prune) {
     assert.strictEqual(c.currentDigests, digestsFile("B"), "current is written before the prune");
     assert.strictEqual(c.previousDigests, digestsFile("A"));
-    assert.strictEqual(c.badRevision, null, "bad.revision is cleared before the prune");
+    assert.strictEqual(c.badRevision, `${revisionOf("Y")}\n`, "a success leaves bad.revision alone (D-1)");
   }
-  expectState(w, { current: "B", previous: "A" });
+  expectState(w, { current: "B", previous: "A", bad: "Y" });
   const store = SERVICES.flatMap((svc) => w.docker("image", "ls", "--digests", "--format", "{{.Repository}} {{.Digest}}", repoOf(svc)).stdout.split("\n").filter(Boolean));
   assert.deepStrictEqual(store.map((row) => row.replace(" ", "@")).sort(), refsList("A", "B"), "only current and previous are left");
 });
@@ -1645,5 +1777,224 @@ test("gc-update: U35 no prune on re-apply, no-op, rollback or skip; the next suc
   pointMain(w, "C");
   expectEvent(w.run(), "updated", 0);
   assert.deepStrictEqual(removed(w), refsList("Z", "O", "B"));
-  expectState(w, { current: "C", previous: "A" });
+  expectState(w, { current: "C", previous: "A", bad: "B" });
+});
+
+// --- The review's fixes: full disks, compose's stderr, the rollback file, a symlinked updater. ----
+
+const STATE_FILES = ["bad.revision", "current.digests", "digests.override.yml", "digests.rollback.yml", "previous.digests"];
+const stateBytes = (w) => Object.fromEntries(w.stateNames().map((n) => [n, fs.readFileSync(w.state(n), "utf8")]));
+// Names first: a temp file left behind may be a symlink to /dev/full, and reading that never ends.
+const expectUntouched = (w, before) => {
+  assert.deepStrictEqual(w.stateNames(), Object.keys(before).sort(), "no temp file stays behind");
+  assert.deepStrictEqual(stateBytes(w), before, "no state file is truncated or changed");
+};
+const expectOnlyStateFiles = (w) =>
+  assert.deepStrictEqual(w.stateNames().filter((n) => !STATE_FILES.includes(n)), [], "no temp file stays behind");
+
+test("gc-update: U37 write_atomic on a real ENOSPC: nothing truncated, no temp file, mv never reached, state-write-failed", (t) => {
+  const w = newWorld(t, { stateTools: true, current: "A", previous: "Z", badRevision: revisionOf("Y"), remote: { main: "B" } });
+  const before = stateBytes(w);
+  w.setDiskFull(true);
+  const r = w.run();
+  expectUntouched(w, before);
+  assert.deepStrictEqual(w.callsOf("mv"), [], "a failed write never reaches mv");
+  expectEvent(r, "state-write-failed", 1);
+  assert.deepStrictEqual(w.callsOf("up"), []);
+});
+
+test("gc-update: U37 write_atomic on success: every state file is a temp file in the state dir, synced, then moved", (t) => {
+  const w = newWorld(t, { stateTools: true, current: "A", remote: { main: "B" } });
+  expectEvent(w.run(), "updated", 0);
+  const tools = w.callsOf("sync", "mv");
+  const moved = tools.filter((c) => c.kind === "mv").map((c) => path.basename(c.argv.at(-1)));
+  for (const name of ["previous.digests", "digests.override.yml", "current.digests"]) {
+    assert.ok(moved.includes(name), `${name} is moved into place, moved: ${moved}`);
+  }
+  let synced = false;
+  for (const c of tools) {
+    if (c.kind === "sync") {
+      synced = true;
+    } else {
+      assert.ok(synced, `sync comes before: mv ${c.argv.join(" ")}`);
+      assert.strictEqual(path.dirname(c.argv.at(-2)), w.stateDir, "the temp file is on the same filesystem, so mv is atomic");
+      synced = false;
+    }
+  }
+});
+
+test("gc-update: U37 a missing state directory is created 0700 on a first run (fresh VM), and the deploy goes through", (t) => {
+  const w = newWorld(t, { remote: { main: "B" } });
+  fs.rmdirSync(w.stateDir);
+  expectEvent(w.run(), "updated", 0);
+  assert.strictEqual((fs.statSync(w.stateDir).mode & 0o777).toString(8), "700");
+  expectState(w, { current: "B" });
+});
+
+// world.run refuses the canary in any output, so these need no canary check of their own.
+test("gc-update: U38 a successful up's noise goes nowhere, whatever it holds", (t) => {
+  const noise = `failed to read /etc/gc/api.envf: line 4: unterminated quoted value "mysql://gc:${CANARY}@mysql/gc\n`;
+  const w = newWorld(t, { current: "A", remote: { main: "B" }, scenario: (s) => (s.upNoise = noise) });
+  const r = w.run();
+  expectEvent(r, "updated", 0);
+  expectLogFormat(r);
+});
+
+const failingUps = [
+  ["the deploy's up", { current: "A", remote: { main: "B" } }, "rolled-back"],
+  ["recovery's up", { current: "A", remote: { main: "A" }, running: "B" }, "reapply-failed"],
+];
+for (const [name, opts, event] of failingUps) {
+  test(`gc-update: U38 ${name} fails: compose-up-failed exit=<n>, no canary, every line in the log format`, (t) => {
+    const noise = `unexpected character "$" in variable name "K$Y=${CANARY}"\n`;
+    const w = newWorld(t, { ...opts, scenario: (s) => Object.assign(s, { upNoise: noise, upExit: { nth: 1, code: 17 } }) });
+    const r = w.run();
+    expectEvent(r, event, 1);
+    assert.match(r.output, /^gc-update: compose-up-failed(\s.*)?\sexit=17(\s|$)/m);
+    expectLogFormat(r);
+  });
+}
+
+test("gc-update: U39 full disk during a failed update: state-write-failed, and it still rolls back to current by moving the rollback file", (t) => {
+  const w = newWorld(t, {
+    stateTools: true,
+    current: "A",
+    previous: "Z",
+    badRevision: revisionOf("Y"),
+    remote: { main: "B" },
+    scenario: (s) => {
+      unhealthy("B")(s);
+      s.diskFullAfterUp = true;
+    },
+  });
+  const r = w.run(quickFailure);
+  expectEvent(r, "state-write-failed", 1);
+  expectEvent(r, "rolled-back", 1);
+  assert.ok(eventsOf(r).indexOf("state-write-failed") < eventsOf(r).indexOf("rolled-back"), r.output);
+  expectUps(w, "B", "A");
+  expectRunning(w, "A");
+  const calls = w.calls();
+  const [firstUp, secondUp] = calls.flatMap((c, i) => (c.kind === "up" ? [i] : []));
+  const moves = calls.slice(firstUp, secondUp).filter((c) => c.kind === "mv").map((c) => c.argv.slice(-2));
+  assert.deepStrictEqual(moves, [[w.state("digests.rollback.yml"), w.state("digests.override.yml")]], "a rollback needs no new disk space");
+  assert.deepStrictEqual(w.stateNames(), ["bad.revision", "current.digests", "digests.override.yml", "previous.digests"]);
+  expectState(w, { current: "A", previous: "A", bad: "Y" });
+});
+
+test("gc-update: U39 full disk on a first run's failure: state-write-failed, then no-rollback-point, one up", (t) => {
+  const w = newWorld(t, {
+    stateTools: true,
+    remote: { main: "B" },
+    scenario: (s) => {
+      unhealthy("B")(s);
+      s.diskFullAfterUp = true;
+    },
+  });
+  const r = w.run(quickFailure);
+  expectEvent(r, "state-write-failed", 1);
+  expectEvent(r, "no-rollback-point", 1);
+  expectUps(w, "B");
+  assert.deepStrictEqual(w.stateNames(), ["digests.override.yml"]);
+});
+
+for (const file of ["previous.digests", "digests.rollback.yml", "digests.override.yml"]) {
+  test(`gc-update: U40 ${file} can't be written: state-write-failed, exit 1, no up, no temp file, current unchanged`, (t) => {
+    const w = newWorld(t, { stateTools: true, current: "A", previous: "Z", remote: { main: "B" } });
+    w.failMvTo(file);
+    const r = w.run();
+    expectEvent(r, "state-write-failed", 1);
+    expectNotUpdated(r);
+    assert.deepStrictEqual(w.callsOf("up"), []);
+    expectOnlyStateFiles(w);
+    assert.strictEqual(stateFile(w, "current.digests"), digestsFile("A"));
+    expectRunning(w, "A");
+  });
+}
+
+test("gc-update: U40 current.digests can't be written after a healthy deploy: state-write-failed, no prune; with space back it re-applies, then updates", (t) => {
+  const w = newWorld(t, {
+    stateTools: true,
+    current: "A",
+    previous: "Z",
+    remote: { main: "B" },
+    scenario: (s) => (s.diskFullAfterUp = true),
+  });
+  const r = w.run();
+  expectEvent(r, "state-write-failed", 1);
+  expectNotUpdated(r);
+  assert.deepStrictEqual(w.callsOf("imageLs", "imageRm"), [], "no prune");
+  expectOnlyStateFiles(w);
+  expectRunning(w, "B");
+  expectState(w, { current: "A", previous: "A" });
+  w.setDiskFull(false);
+  w.setScenario((s) => delete s.diskFullAfterUp);
+  const from = w.calls().length;
+  expectReapplied(w, w.run(), "A", from);
+  expectState(w, { current: "A", previous: "A" });
+  expectEvent(w.run(), "updated", 0);
+  expectUps(w, "B", "A", "B");
+  expectState(w, { current: "B", previous: "A" });
+});
+
+test("gc-update: U40 recovery can't write the override: reapply-failed reason=state-write, exit 1, no up; it recovers with space back", (t) => {
+  const w = newWorld(t, { stateTools: true, current: "A", previous: "Z", badRevision: revisionOf("Y"), remote: { main: "A" }, scenario: webOnB });
+  fs.writeFileSync(w.state("digests.override.yml"), "services: {}\n");
+  const before = stateBytes(w);
+  w.setDiskFull(true);
+  const r = w.run();
+  expectUntouched(w, before);
+  expectEvent(r, "reapply-failed", 1);
+  assert.match(r.output, /^gc-update: reapply-failed(\s.*)?\sreason=state-write(\s|$)/m);
+  assert.deepStrictEqual(w.callsOf("up"), []);
+  w.setDiskFull(false);
+  const from = w.calls().length;
+  expectReapplied(w, w.run(), "A", from);
+  expectState(w, { current: "A", previous: "Z", bad: "Y" });
+});
+
+test("gc-update: U41 digests.rollback.yml holds current when up runs, and is gone after a successful update", (t) => {
+  const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" } });
+  expectEvent(w.run(), "updated", 0);
+  const [{ rollback }] = w.callsOf("up");
+  assert.notStrictEqual(rollback, null, "digests.rollback.yml exists before any container is touched");
+  assert.deepStrictEqual(overrideRefs(rollback), refsOf("A"));
+  assert.strictEqual(rollback.match(/image:/g).length, SERVICES.length, `only the three services:\n${rollback}`);
+  assert.deepStrictEqual(w.stateNames(), ["current.digests", "digests.override.yml", "previous.digests"]);
+});
+
+test("gc-update: U41 a rollback moves digests.rollback.yml over the override, and the file is gone", (t) => {
+  const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario: unhealthy("B") });
+  expectEvent(w.run(quickFailure), "rolled-back", 1);
+  const [first, second] = w.callsOf("up");
+  assert.notStrictEqual(first.rollback, null, "digests.rollback.yml exists before any container is touched");
+  assert.deepStrictEqual(overrideRefs(first.rollback), refsOf("A"));
+  assert.strictEqual(second.override, first.rollback, "the rollback's up uses that very file");
+  assert.strictEqual(second.rollback, null);
+  assert.deepStrictEqual(w.stateNames(), ["bad.revision", "current.digests", "digests.override.yml", "previous.digests"]);
+});
+
+test("gc-update: U41 a first run has no rollback point: no file at up, and a stale one left by a crash isn't used", (t) => {
+  const fresh = newWorld(t, { remote: { main: "B" } });
+  expectEvent(fresh.run(), "updated", 0);
+  assert.strictEqual(fresh.callsOf("up")[0].rollback, null);
+  const stale = newWorld(t, { remote: { main: "B" }, releases: ["Z"], scenario: unhealthy("B") });
+  const z = refsOf("Z");
+  fs.writeFileSync(stale.state("digests.rollback.yml"), `services:\n${SERVICES.map((s) => `  ${s}: { image: "${z[s]}" }\n`).join("")}`);
+  expectEvent(stale.run(quickFailure), "no-rollback-point", 1);
+  expectUps(stale, "B");
+});
+
+test("gc-update: U42 a symlinked updater finds gc-backup.sh beside its real path, not beside the link", (t) => {
+  const w = newWorld(t, { current: "A", remote: { main: "B" } });
+  assert.ok(fs.existsSync(SCRIPT), "deploy/vm/gc-update.sh does not exist yet");
+  const [install, elsewhere] = ["install", "elsewhere"].map((d) => path.join(w.root, d));
+  fs.mkdirSync(install);
+  fs.mkdirSync(elsewhere);
+  fs.copyFileSync(SCRIPT, path.join(install, "gc-update.sh"));
+  fs.chmodSync(path.join(install, "gc-update.sh"), 0o755);
+  w.fakeBackup(path.join(install, "gc-backup.sh"));
+  const link = path.join(elsewhere, "gc-update");
+  fs.symlinkSync(path.join(install, "gc-update.sh"), link);
+  expectEvent(w.run({ script: link, env: { GC_BACKUP_CMD: undefined } }), "updated", 0);
+  expectBackups(w, "B");
 });

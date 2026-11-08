@@ -58,6 +58,7 @@ if (isPs) {
   process.exitCode = sc.psExit;
   process.stdout.write(sc.psLines.map((line) => line + '\\n').join(''));
 } else if (argv[0] === 'run') {
+  if (sc.runStderr) fs.writeSync(2, sc.runStderr);
   process.exitCode = sc.runExit;
   process.stdout.write(sc.body);
 } else {
@@ -144,7 +145,8 @@ const preupdates = (n) =>
     return `gc-preupdate-202001${day}T120000Z-${i}abc123.sql.gz`;
   });
 
-function run(box, args, env = {}) {
+// `plantedTemps`: temp files the test put there and checks itself. Any other temp file fails the run.
+function run(box, args, env = {}, plantedTemps = []) {
   assert.ok(fs.existsSync(SCRIPT), `${SCRIPT} does not exist`);
   const log = path.join(box.root, 'docker.log');
   fs.rmSync(log, { force: true });
@@ -165,7 +167,7 @@ function run(box, args, env = {}) {
   const calls = raw.split('\n').filter(Boolean).map((line) => JSON.parse(line));
   // Every run: only Decision 3's two docker calls, and no temp file left behind.
   assert.deepEqual(calls.filter((c) => !c.known).map((c) => c.argv), [], 'docker call outside Decision 3');
-  assert.deepEqual(list(box).filter((n) => n.startsWith('.tmp.')), [], 'temp file left behind');
+  assert.deepEqual(list(box).filter((n) => n.startsWith('.tmp.') && !plantedTemps.includes(n)), [], 'temp file left behind');
   return { status: r.status, stdout: r.stdout, stderr: r.stderr, calls };
 }
 
@@ -564,3 +566,93 @@ test('gc-backup: B17 script executable; units as specified, with no host assumpt
     assert.doesNotMatch(text, assumptions, name);
   }
 });
+
+// The text is what a real client prints for a typo in backup.cnf: mysql-server 8.4's my_getopt.cc
+// reports the whole "name=value" under EE_UNKNOWN_VARIABLE. Not captured from a real client.
+test('gc-backup: B18 a failed dump keeps the first stderr line up to its first =, and nothing after', (t) => {
+  const kept = "mysqldump: [ERROR] unknown variable 'pasword";
+  const runStderr = `${kept}=${CNF_CANARY}'.\nmysqldump: second-line-marker ${CNF_CANARY}\nthird-line-marker\n`;
+  for (const args of [['--daily'], ['--pre-update', 'abc1234']]) {
+    const box = setup(t, { runExit: 1, runStderr });
+    seed(box, dailies(2));
+    const before = snapshot(box);
+    const r = run(box, args);
+    const label = args[0];
+    assert.ok(![r.stdout, r.stderr].join('\n').includes(CNF_CANARY), `${label}: the password reached the output: ${r.stderr}`);
+    assert.ok(r.stderr.includes(kept), `${label}: the reason is kept: ${r.stderr}`);
+    assert.doesNotMatch(r.stderr, /line-marker/, `${label}: first line only`);
+    assertFailed(box, r, before, label);
+  }
+});
+
+test('gc-backup: B18 a first line with no = is kept whole', (t) => {
+  const reason = "mysqldump: Got error: 2002: Can't connect to MySQL server on 'mysql'";
+  const box = setup(t, { runExit: 2, runStderr: `${reason}\nsecond-line-marker\n` });
+  const r = run(box, ['--daily']);
+  assertFailed(box, r, {}, 'no =');
+  assert.ok(r.stderr.includes(reason), r.stderr);
+  assert.doesNotMatch(r.stderr, /line-marker/);
+});
+
+// Stale means older than a day, by mtime. A younger one may belong to a live run beside this one.
+const PLANTED_TEMPS = ['.tmp.stale-dump', '.tmp.stale-err', '.tmp.young'];
+function plantTemps(box) {
+  const now = Date.now() / 1000;
+  const aged = { '.tmp.stale-dump': now - 25 * 3600, '.tmp.stale-err': 1600000000, '.tmp.young': now - 23 * 3600 };
+  // Old enough to be swept if the name match were loose.
+  const others = ['.tmpfile', 'tmp.keep', 'x.tmp.keep', 'gc-manual.sql.gz', 'notes.txt'];
+  fs.mkdirSync(box.backupDir, { recursive: true, mode: 0o700 });
+  for (const [name, mtime] of Object.entries(aged)) {
+    fs.writeFileSync(path.join(box.backupDir, name), `fixture:${name}`);
+    fs.utimesSync(path.join(box.backupDir, name), mtime, mtime);
+  }
+  for (const name of others) {
+    fs.writeFileSync(path.join(box.backupDir, name), `fixture:${name}`);
+    fs.utimesSync(path.join(box.backupDir, name), 1600000000, 1600000000);
+  }
+  return ['.tmp.young', ...others];
+}
+
+test('gc-backup: B19 a run removes its stale temp files; a younger temp file and everything else stay', (t) => {
+  const box = setup(t);
+  const survivors = plantTemps(box);
+  const before = snapshot(box);
+  const file = assertOk(box, run(box, ['--daily'], {}, PLANTED_TEMPS), 'daily');
+  assertHolds(box, before, [path.basename(file), ...survivors]);
+});
+
+test('gc-backup: B19 the sweep runs at start, so a dump that then fails has still freed the space', (t) => {
+  const box = setup(t, { runExit: 1 });
+  const survivors = plantTemps(box);
+  const before = snapshot(box);
+  const r = run(box, ['--pre-update', 'abc1234'], {}, PLANTED_TEMPS);
+  assert.equal(r.status, 1, r.stderr);
+  assertHolds(box, before, survivors);
+});
+
+// A clock error can leave names dated ahead of today, so this run's own file sorts as the oldest.
+const futureDailies = (n) =>
+  Array.from({ length: n }, (_, i) => `gc-daily-2099-01-${String(i + 1).padStart(2, '0')}.sql.gz`);
+const futurePreupdates = (n) =>
+  Array.from({ length: n }, (_, i) => `gc-preupdate-209901${String(i + 1).padStart(2, '0')}T000000Z-abc1234.sql.gz`);
+const retentionCases = [
+  ['--daily, exactly keep', ['--daily'], 'daily', futureDailies(14), 14, {}],
+  ['--daily, more than keep', ['--daily'], 'daily', futureDailies(17), 14, {}],
+  ['--pre-update, exactly keep', ['--pre-update', 'abc1234'], 'pre-update', futurePreupdates(5), 5, {}],
+  ['--pre-update, more than keep', ['--pre-update', 'abc1234'], 'pre-update', futurePreupdates(8), 5, {}],
+  ['--pre-update, keep of 1', ['--pre-update', 'abc1234'], 'pre-update', futurePreupdates(3), 1, { GC_PREUPDATE_KEEP: '1' }],
+];
+for (const [label, args, kind, future, keep, env] of retentionCases) {
+  test(`gc-backup: B20 future-dated names, ${label}: the file this run wrote survives, ${keep} total remain`, (t) => {
+    const box = setup(t);
+    seed(box, future);
+    const before = snapshot(box);
+    const r = run(box, args, env);
+    const reported = /file=(\S+)/.exec(r.stdout);
+    assert.ok(reported, `no ok line: ${r.stdout}${r.stderr}`);
+    assert.ok(fs.existsSync(reported[1]), `reported ok, but retention already deleted ${path.basename(reported[1])}`);
+    const file = assertOk(box, r, kind);
+    const newest = [...future].sort().slice(future.length - (keep - 1));
+    assertHolds(box, before, [path.basename(file), ...newest]);
+  });
+}
