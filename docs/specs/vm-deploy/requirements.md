@@ -1,6 +1,10 @@
 # VM deploy (CI images → UF VM, self-updating): requirements
 
-Draft, 2026-10-28. Not yet approved. Depends on `docs/specs/gc-api/` (the backend it runs).
+Written 2026-10-28. Approved by Trevor on 2026-11-08 with the defaults in "Open questions" (one
+MySQL server in its own `tdp-db` project, private GHCR images, no staging), for tasks **D1 and D2
+only**. D3 to D7 wait for `docs/specs/gc-api/`, which is unapproved and unbuilt. The exact Shibboleth
+setup and VM hardware may differ from what is described here, so nothing built from this spec may
+assume them. Depends on `docs/specs/gc-api/` (the backend it runs).
 
 ## Trevor's notes, as read
 | Note | Meaning in this spec |
