@@ -6,7 +6,7 @@
 set -euo pipefail
 umask 077
 
-SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+SELF_DIR=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 LOCK_FILE=${GC_LOCK_FILE:-/run/gc-update.lock}
 STATE_DIR=${GC_STATE_DIR:-/var/lib/gc}
 ENV_DIR=${GC_ENV_DIR:-/etc/gc}
@@ -16,9 +16,6 @@ BACKUP_CMD=${GC_BACKUP_CMD:-$SELF_DIR/gc-backup.sh}
 HEALTH_TIMEOUT=${GC_HEALTH_TIMEOUT:-120}
 HEALTH_POLL=${GC_HEALTH_POLL:-5}
 SERVICES=(web api rules)
-
-# Used by D1.4 and D1.6.
-: "$COMPOSE_FILE" "$BACKUP_CMD" "$HEALTH_TIMEOUT" "$HEALTH_POLL"
 
 DIGEST_RE='^sha256:[0-9a-f]{64}$'
 TAG_RE='^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$'
@@ -87,17 +84,23 @@ load_current() {
 }
 load_current
 
-# --- Helpers shared by the update, the rollback and (D1.6) the re-apply recovery ---------------
+# --- Helpers shared by the update, the rollback and the re-apply recovery ---------------------
 REV_RE='^[0-9a-f]{7,64}$'
 
 # write_atomic <file> <content>: temp file in the same directory, sync, then mv.
+# Callers use it as `write_atomic ... || ...`, where bash ignores set -e inside the function, so
+# every step checks itself. Any failure removes the temp file and returns 1; mv is never reached
+# after a failed write.
 write_atomic() {
   local file=$1 content=$2 tmp
-  mkdir -p -m 0700 "$STATE_DIR"
-  tmp=$(mktemp "$STATE_DIR/.tmp.XXXXXX")
-  printf '%s\n' "$content" >"$tmp"
-  sync "$tmp" 2>/dev/null || sync
-  mv -f "$tmp" "$file"
+  mkdir -p -m 0700 "$STATE_DIR" 2>/dev/null || return 1
+  tmp=$(mktemp "$STATE_DIR/.tmp.XXXXXX" 2>/dev/null) || return 1
+  if ! printf '%s\n' "$content" >"$tmp" 2>/dev/null ||
+    ! { sync "$tmp" 2>/dev/null || sync 2>/dev/null; } ||
+    ! mv -f "$tmp" "$file" 2>/dev/null; then
+    rm -f "$tmp" 2>/dev/null || true
+    return 1
+  fi
 }
 
 # digests_text <array name>: the three "svc sha256:..." lines, without a trailing newline.
@@ -116,8 +119,25 @@ write_override() {
   write_atomic "$STATE_DIR/digests.override.yml" "$text"
 }
 
+# write_rollback_file <array name of digests>: digests.rollback.yml, same text as the override.
+write_rollback_file() {
+  local -n _r=$1
+  local svc text='services:' nl=$'\n'
+  for svc in "${SERVICES[@]}"; do
+    text+="${nl}  ${svc}:${nl}    image: \"$(repo_of "$svc")@${_r[$svc]}\""
+  done
+  write_atomic "$STATE_DIR/digests.rollback.yml" "$text"
+}
+
+# compose_up discards both streams: compose echoes malformed env_file values on stderr, secrets
+# included, and the journal would keep them.
 compose_up() {
-  docker compose -p gc -f "$COMPOSE_FILE" -f "$STATE_DIR/digests.override.yml" up -d web api rules >/dev/null
+  local rc=0
+  docker compose -p gc -f "$COMPOSE_FILE" -f "$STATE_DIR/digests.override.yml" up -d web api rules \
+    >/dev/null 2>&1 || rc=$?
+  ((rc != 0)) || return 0
+  log compose-up-failed exit="$rc"
+  return 1
 }
 
 # service_healthy <svc> <expected ref>: exactly one container, on that image, with status healthy.
@@ -181,7 +201,7 @@ if ((HAVE_CURRENT)); then
     # Re-apply current: never dumps, never changes current, previous or bad.revision. New digests
     # wait for the next tick, so this run ends here, before any registry call.
     log reapplying-current
-    write_override CURRENT
+    write_override CURRENT || die 1 reapply-failed reason=state-write
     if compose_up && wait_healthy CURRENT; then
       die 0 reapplied
     fi
@@ -280,12 +300,14 @@ fi
 # --- 10. Rollback point (R10.4), before any container is touched ------------------------------
 HAVE_ROLLBACK_POINT=0
 if ((HAVE_CURRENT)); then
-  write_atomic "$STATE_DIR/previous.digests" "$(digests_text CURRENT)"
+  write_atomic "$STATE_DIR/previous.digests" "$(digests_text CURRENT)" ||
+    die 1 state-write-failed step=previous
+  write_rollback_file CURRENT || die 1 state-write-failed step=rollback-override
   HAVE_ROLLBACK_POINT=1
 fi
 
 # --- 11. Deploy and wait (R10.5, R10.6) -------------------------------------------------------
-write_override REMOTE
+write_override REMOTE || die 1 state-write-failed step=override
 healthy=0
 if compose_up && wait_healthy REMOTE; then
   healthy=1
@@ -293,17 +315,19 @@ fi
 
 # --- 12. Healthy ------------------------------------------------------------------------------
 if ((healthy)); then
-  write_atomic "$STATE_DIR/current.digests" "$(digests_text REMOTE)"
-  rm -f "$STATE_DIR/bad.revision"
+  write_atomic "$STATE_DIR/current.digests" "$(digests_text REMOTE)" ||
+    die 1 state-write-failed step=current
+  rm -f "$STATE_DIR/digests.rollback.yml"
   log updated revision="$REVISION" tag="$TAG"
   prune_images || log prune-warning reason=prune-failed
   exit 0
 fi
 
 # --- 13. Not healthy: bad.revision first, then roll back to current (never restore a dump) ----
-write_atomic "$STATE_DIR/bad.revision" "$REVISION"
+write_atomic "$STATE_DIR/bad.revision" "$REVISION" || log state-write-failed step=bad-revision
 ((HAVE_ROLLBACK_POINT)) || die 1 no-rollback-point revision="$REVISION"
-write_override CURRENT
+mv -f "$STATE_DIR/digests.rollback.yml" "$STATE_DIR/digests.override.yml" 2>/dev/null ||
+  die 1 rollback-failed revision="$REVISION"
 if compose_up && wait_healthy CURRENT; then
   die 1 rolled-back revision="$REVISION"
 fi
