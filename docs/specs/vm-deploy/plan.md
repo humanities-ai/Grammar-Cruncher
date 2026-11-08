@@ -633,6 +633,7 @@ test-writer lists the outcome and the lead runs them after D1.6 and D2.2.
 | Restore or re-dump during rollback | U23 |
 | Run recovery after the registry read | U28 |
 | Dump during recovery, or change `previous` | U25 |
+| Restore `ps -a` | U36 (the real command would then log `noop` on a stopped stack) |
 | Use `--remove-orphans`, or `up -d` with no service list | harness assertion, U11 |
 | Replace the prune loop with `docker image prune -a` | harness assertion, U33 |
 | Drop `previous` from the keep set | U32 |
