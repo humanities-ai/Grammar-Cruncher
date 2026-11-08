@@ -1,0 +1,9 @@
+[Unit]
+Description=Grammar Cruncher: check for a new release every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+Unit=gc-update.service
+
+[Install]
+WantedBy=timers.target
