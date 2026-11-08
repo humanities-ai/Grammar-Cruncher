@@ -64,6 +64,11 @@ esac
 mkdir -p -m 700 -- "$backup_dir" || fail "cannot create $backup_dir"
 chmod 700 -- "$backup_dir" || fail "cannot set mode on $backup_dir"
 
+# Leftovers of this script's own killed runs: .tmp.* files older than a day. A dump never takes
+# that long, so none of these can belong to a live run.
+find "$backup_dir" -maxdepth 1 -type f -name '.tmp.*' -mmin +1440 -delete ||
+  echo "gc-backup: warning: could not clean old temp files in $backup_dir" >&2
+
 if [ -n "${GC_DB_CLIENT_IMAGE-}" ]; then
   image=$GC_DB_CLIENT_IMAGE
 else
@@ -95,6 +100,7 @@ docker run --rm --pull never --log-driver none --network "$network" \
   2>"$errfile" | gzip >"$tmp" || status=$?
 if [ "$status" -ne 0 ]; then
   reason=$(head -n 1 -- "$errfile" 2>/dev/null | tr -d '\r' | cut -c1-200 || true)
+  reason=${reason%%=*}
   fail "dump failed (exit $status)${reason:+: $reason}"
 fi
 
@@ -109,15 +115,17 @@ tmp=
 bytes=$(stat -c %s -- "$backup_dir/$final")
 
 # Retention: by count, newest by name, one strict pattern per class. Nothing else is touched.
+# This run's file is always kept, plus the newest keep-1 others.
 retain() {
   local re=$1 keep=$2 f total i=0
   local -a files=()
   for f in "$backup_dir"/gc-*.sql.gz; do
     [ -e "$f" ] || continue
+    [ "$f" = "$backup_dir/$final" ] && continue
     [[ $(basename -- "$f") =~ $re ]] && files+=("$f")
   done
   total=${#files[@]}
-  while [ $((total - i)) -gt "$keep" ]; do
+  while [ $((total - i)) -gt $((keep - 1)) ]; do
     rm -f -- "${files[$i]}" || echo "gc-backup: warning: could not delete ${files[$i]}" >&2
     i=$((i + 1))
   done
