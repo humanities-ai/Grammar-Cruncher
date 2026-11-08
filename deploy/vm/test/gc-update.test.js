@@ -12,12 +12,15 @@
 //   health         { "<digest or ref>": "<status>" } container health; absent = none
 //   healthLater    { afterReads, health }            these statuses win once that many reads have happened
 //   running        { web: ["<ref>", ...], ... }      one ref per container; `up` replaces them
-//   afterUp        { nth, running }                  what the nth `up` leaves instead, per service named
+//   stopped        { web: ["<ref>", ...], ... }      containers that exist but aren't running: `ps` omits
+//                                                    them, inspect and `image rm`'s in-use refusal still
+//                                                    see them, and `up` starts that service afresh
+//   afterUp       { nth, running }                  what the nth `up` leaves instead, per service named
 //   localImages    ["<repo> <digest>", ...]          image store; `pull` and `rm` adjust it
 //   extraImageRows ["<repo> <digest>", ...]          printed by every `image ls`, whichever repo it named
 //   fail           { <kind>: true | [nth, ...] | "argv substring" }  force a failure of that kind
-//   blockAt        { kind, nth, applyServices }      log the call, apply those services (`up` only),
-//                                                    write world.blockMarker, then hang until killed
+//   blockAt        { kind, nth, applyServices, stopServices }  log the call; for `up`, apply those services
+//                                                    and stop these; write world.blockMarker; hang until killed
 // Kinds: imagetools buildxVersion ps inspectImage inspectHealth pull imageInspect up imageLs imageRm
 // backup. `nth` counts calls of that kind across the whole log, so across ticks. `image ls` must name
 // one of the three repositories: anything else is an unknown call, which fails the run.
@@ -113,7 +116,7 @@ function stubMain(cfg) {
   const GRAMMAR = [
     ["imagetools", ["buildx", "imagetools", "inspect", BY_TAG, "--format", "{{.Manifest.Digest}}"]],
     ["buildxVersion", ["buildx", "version"]],
-    ["ps", ["ps", "-a", "--filter", "label=com.docker.compose.project=gc", "--filter", SERVICE, "--format", "{{.ID}}"]],
+    ["ps", ["ps", "--filter", "label=com.docker.compose.project=gc", "--filter", SERVICE, "--format", "{{.ID}}"]],
     ["inspectImage", ["inspect", "--format", "{{.Config.Image}}", /^\S+$/]],
     ["inspectHealth", ["inspect", "--format", HEALTH, /^\S+$/]],
     ["pull", ["pull", "-q", BY_DIGEST]],
@@ -139,8 +142,15 @@ function stubMain(cfg) {
   log(kind, kind === "up" ? { override: overrideText } : {});
   if (kind === "unknown") finish(99, "", `stub docker: unknown call: ${argv.join(" ")}\n`);
 
-  const applyUp = (services) => {
-    for (const svc of services) scenario.running[svc] = [overrideImages[svc]];
+  const applyUp = (services, stopServices = []) => {
+    for (const svc of services) {
+      scenario.running[svc] = [overrideImages[svc]];
+      delete scenario.stopped[svc];
+    }
+    for (const svc of stopServices) {
+      scenario.stopped[svc] = [...(scenario.stopped[svc] || []), ...scenario.running[svc]];
+      scenario.running[svc] = [];
+    }
     const after = scenario.afterUp;
     if (after && after.nth === ordinal("up")) Object.assign(scenario.running, after.running);
     const tmp = `${cfg.scenarioFile}.${process.pid}`;
@@ -149,7 +159,7 @@ function stubMain(cfg) {
   };
   const block = scenario.blockAt;
   if (block && block.kind === kind && (block.nth || 1) === ordinal(kind)) {
-    if (kind === "up" && block.applyServices) applyUp(block.applyServices);
+    if (kind === "up" && (block.applyServices || block.stopServices)) applyUp(block.applyServices || [], block.stopServices);
     fs.writeFileSync(cfg.blockMarker, String(process.pid));
     setInterval(() => {}, 1000);
     return;
@@ -157,12 +167,15 @@ function stubMain(cfg) {
 
   // A container's ID derives from its image, so `up` changes it, as a real recreate does.
   const containers = () =>
-    Object.entries(scenario.running).flatMap(([svc, refs]) =>
-      refs.map((image, i) => ({
-        svc,
-        image,
-        id: crypto.createHash("sha256").update(`${svc}:${i}:${image}`).digest("hex").slice(0, 12),
-      }))
+    ["running", "stopped"].flatMap((state) =>
+      Object.entries(scenario[state]).flatMap(([svc, refs]) =>
+        refs.map((image, i) => ({
+          svc,
+          image,
+          state,
+          id: crypto.createHash("sha256").update(`${state}:${svc}:${i}:${image}`).digest("hex").slice(0, 12),
+        }))
+      )
     );
   const container = (id) => {
     const found = containers().find((c) => c.id === id);
@@ -198,8 +211,8 @@ function stubMain(cfg) {
       finish(0, "github.com/docker/buildx v0.37.1\n");
       break;
     case "ps": {
-      const svc = argv[5].split("=").pop();
-      finish(0, lines(containers().filter((c) => c.svc === svc).map((c) => c.id)));
+      const svc = argv[4].split("=").pop();
+      finish(0, lines(containers().filter((c) => c.svc === svc && c.state === "running").map((c) => c.id)));
       break;
     }
     case "inspectImage":
@@ -261,6 +274,7 @@ function violations(calls) {
       if (argv[1] !== "-p" || argv[2] !== "gc") add("compose without -p gc");
       if (argv.includes("pull")) add("compose pull");
     }
+    if (argv[0] === "ps" && (argv.includes("-a") || argv.includes("--all"))) add("ps must list running containers only");
     if (argv[0] === "pull" && !(argv.length === 3 && argv[1] === "-q" && BY_DIGEST.test(argv[2]))) add("pull not by digest");
     if (argv[0] === "image" && argv[1] === "rm") {
       if (argv.includes("-f") || argv.includes("--force")) add("forced image rm");
@@ -280,7 +294,7 @@ function buildScenario(opts) {
   const running = perService((s) => (runningName ? [refsOf(runningName)[s]] : []));
   const local = [opts.current, opts.previous, runningName].filter(Boolean);
   const names = new Set([...local, ...Object.values(remoteNames), ...(opts.releases || [])]);
-  const scenario = { remote, running, labels: {}, health: {}, localImages: [], fail: {} };
+  const scenario = { remote, running, stopped: {}, labels: {}, health: {}, localImages: [], fail: {} };
   for (const name of names) {
     for (const svc of SERVICES) {
       scenario.labels[release(name)[svc]] = revisionOf(name);
@@ -443,7 +457,7 @@ test("gc-update: harness: the stub answers the contract's calls and exits 99 on 
   const lookup = w.docker("buildx", "imagetools", "inspect", `${repoOf("web")}:main`, "--format", "{{.Manifest.Digest}}");
   assert.strictEqual(lookup.stdout, release("B").web, "the digest has no trailing newline");
   assert.strictEqual(w.docker("buildx", "version").status, 0);
-  const ps = ["ps", "-a", "--filter", "label=com.docker.compose.project=gc", "--filter", "label=com.docker.compose.service=web", "--format", "{{.ID}}"];
+  const ps = ["ps", "--filter", "label=com.docker.compose.project=gc", "--filter", "label=com.docker.compose.service=web", "--format", "{{.ID}}"];
   const id = w.docker(...ps).stdout.trim();
   assert.match(id, /^[0-9a-f]{12}$/);
   assert.strictEqual(w.docker("inspect", "--format", "{{.Config.Image}}", id).stdout, `${refsOf("A").web}\n`);
@@ -533,7 +547,7 @@ test("gc-update: harness: health can change after some reads, and an up can leav
       s.afterUp = { nth: 1, running: { api: [a.api, b.api], rules: [] } };
     },
   });
-  const ps = ["ps", "-a", "--filter", "label=com.docker.compose.project=gc", "--filter", "label=com.docker.compose.service=web", "--format", "{{.ID}}"];
+  const ps = ["ps", "--filter", "label=com.docker.compose.project=gc", "--filter", "label=com.docker.compose.service=web", "--format", "{{.ID}}"];
   const id = w.docker(...ps).stdout.trim();
   const health = ["inspect", "--format", "{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}", id];
   assert.strictEqual(w.docker(...health).stdout, "starting\n");
@@ -558,6 +572,30 @@ test("gc-update: harness: image ls must name one of the three repositories, and 
   assert.notDeepStrictEqual(violations(w.calls()), [], "an unknown call fails the run");
 });
 
+test("gc-update: harness: a stopped container is hidden from ps, known to inspect, in use for rm, and up restarts it", (t) => {
+  const a = refsOf("A");
+  const w = newWorld(t, {
+    current: "A",
+    scenario: (s) => {
+      s.running.web = [];
+      s.stopped.web = [a.web];
+    },
+  });
+  const ps = ["--filter", "label=com.docker.compose.project=gc", "--filter", "label=com.docker.compose.service=web", "--format", "{{.ID}}"];
+  assert.strictEqual(w.docker("ps", ...ps).stdout, "", "ps lists running containers only");
+  assert.strictEqual(w.docker("ps", "-a", ...ps).status, 99, "ps -a isn't in the contract");
+  assert.strictEqual(w.calls().at(-1).kind, "unknown");
+  assert.notDeepStrictEqual(violations(w.calls()), [], "an unknown call fails the run");
+  const stoppedId = hex("sha256", `stopped:web:0:${a.web}`).slice(0, 12);
+  assert.strictEqual(w.docker("inspect", "--format", "{{.Config.Image}}", stoppedId).stdout, `${a.web}\n`);
+  assert.strictEqual(w.docker("image", "rm", a.web).status, 1, "a stopped container still holds its image");
+  fs.writeFileSync(w.state("digests.override.yml"), `services:\n${SERVICES.map((s) => `  ${s}: { image: "${a[s]}" }\n`).join("")}`);
+  assert.strictEqual(w.docker("compose", "-p", "gc", "-f", w.composeFile, "-f", w.state("digests.override.yml"), "up", "-d", "web", "api", "rules").status, 0);
+  assert.deepStrictEqual(w.scenario().running.web, [a.web]);
+  assert.deepStrictEqual(w.scenario().stopped, {});
+  assert.match(w.docker("ps", ...ps).stdout, /^[0-9a-f]{12}\n$/);
+});
+
 test("gc-update: harness: violations() catches each forbidden call", () => {
   const docker = (...argv) => [{ tool: "docker", kind: "x", argv, envHasCanary: false }];
   const ref = refsOf("A").web;
@@ -574,6 +612,8 @@ test("gc-update: harness: violations() catches each forbidden call", () => {
     docker("compose", "-p", "other", "up", "-d"),
     docker("compose", "-p", "gc", "up", "-d", "--remove-orphans"),
     docker("ps", "--filter", "label=com.docker.compose.project=tdp-db"),
+    docker("ps", "-a", "--filter", "label=com.docker.compose.project=gc"),
+    docker("ps", "--all", "--filter", "label=com.docker.compose.project=gc"),
     docker("run", "mysql:8.4"),
     docker("pull", "-q", `${repoOf("web")}:main`),
     docker("pull", "-q", `ghcr.io/other/ecs@${release("A").web}`),
@@ -1462,6 +1502,36 @@ test("gc-update: U31 re-apply's up fails: reapply-failed, exit 1, state unchange
   const from = w.calls().length;
   expectReapplied(w, w.run(), "A", from);
   expectState(w, { current: "A", previous: "Z" });
+});
+
+// A stopped or created-but-never-started container counts as missing, even on the right digest.
+// Mutation: restoring `ps -a` must fail U36. The harness rejects it as an unknown call; with that rule
+// lifted, `ps -a` sees the stopped container as a match and the tick logs noop, which U36 also refuses.
+test("gc-update: U36 web stopped on the right digest: re-applies current, no dump, no registry call, state byte-identical", (t) => {
+  const w = newWorld(t, {
+    current: "A",
+    previous: "Z",
+    badRevision: revisionOf("Y"),
+    scenario: (s) => {
+      s.running.web = [];
+      s.stopped.web = [refsOf("A").web];
+    },
+  });
+  expectReapplied(w, w.run(), "A");
+  assert.deepStrictEqual(w.scenario().stopped, {}, "up started it again");
+  expectState(w, { current: "A", previous: "Z", bad: "Y" });
+});
+
+test("gc-update: U36 real SIGKILL mid-up leaves web stopped on the old digest: the next tick re-applies current", async (t) => {
+  const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario: (s) => (s.blockAt = { kind: "up", nth: 1, stopServices: ["web"] }) });
+  await killAtBlock(w);
+  assert.deepStrictEqual(w.scenario().running, { web: [], api: [refsOf("A").api], rules: [refsOf("A").rules] });
+  assert.deepStrictEqual(w.scenario().stopped, { web: [refsOf("A").web] });
+  expectState(w, { current: "A", previous: "A" });
+  const from = w.calls().length;
+  expectReapplied(w, w.run(), "A", from);
+  assert.deepStrictEqual(w.scenario().stopped, {});
+  expectState(w, { current: "A", previous: "A" });
 });
 
 // --- Prune (Decision 4). ------------------------------------------------------------------------
