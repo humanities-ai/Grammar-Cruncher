@@ -1,0 +1,11 @@
+[Unit]
+Description=Grammar Cruncher: check the registry and update the stack
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/gc/deploy/vm/gc-update.sh
+UMask=0077
+TimeoutStartSec=30min
+Environment=DOCKER_CONFIG=/root/.docker
