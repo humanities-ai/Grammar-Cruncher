@@ -369,7 +369,7 @@ change. Exit 0 keeps an outage from marking the unit failed every 5 minutes. If 
       known-unhealthy release deployed.
     - No rollback point written this run (first run): `no-rollback-point`, exit 1.
     - Otherwise `mv` `digests.rollback.yml` over `digests.override.yml`, `up`, wait for health. `rolled-back`
-      exit 1, or `rollback-failed` exit 1. `current` is unchanged either way.
+      exit 1, or `rollback-failed` exit 1, including when that `mv` fails. `current` is unchanged either way.
     - **Never restores a dump (R12)**, and doesn't call `GC_BACKUP_CMD` again.
 
 **`write_atomic` must return non-zero rather than rely on `set -e`.** It is called as `write_atomic … || …`,
@@ -395,8 +395,9 @@ while R10.4 records it before deploying. Writing it early is what lets a rollbac
 
 **Exit codes:** 0 means nothing a person needs to do (`noop`, `updated`, `reapplied`, `locked`,
 `registry-unreachable`, `pull-failed`, `label-mismatch`, `skip-bad-revision`). 1 means look at the journal
-(`bad-config`, `docker-unavailable`, `dump-failed`, `rolled-back`, `rollback-failed`, `no-rollback-point`,
-`reapply-failed`). `prune-warning` never changes the code.
+(`bad-config`, `docker-unavailable`, `dump-failed`, `state-write-failed`, `rolled-back`, `rollback-failed`,
+`no-rollback-point`, `reapply-failed`). `prune-warning` never changes the code. `compose-up-failed` is logged
+beside whichever of those follows, and doesn't set the code itself.
 
 **Log format:** every line starts `gc-update: <event>`, then `key=value` pairs. Tests match on the event
 names above.
@@ -523,7 +524,8 @@ D1.x and D2.x run in parallel; no file overlaps. S1 runs after both merge.
   - U20 `none` health counts as failure; `starting` until the deadline counts as failure.
   - U21 non-zero `up`: rolls back at once.
   - U22 bad revision skipped: next tick has `skip-bad-revision`, no dump, no `up`. **A newer revision then
-    deploys** and clears `bad.revision`.
+    deploys**, and `bad.revision` keeps its content (D-1); a later failure overwrites it, and after a pin and
+    unpin the bad revision is still skipped.
   - U23 rollback doesn't restore (R12): `GC_BACKUP_CMD` called exactly once, fake `mysql`, `zcat`, `gunzip`
     never called.
   - U24 rollback itself unhealthy: `rollback-failed`, exit 1, `current` unchanged.
