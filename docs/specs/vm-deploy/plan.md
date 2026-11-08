@@ -137,6 +137,7 @@ docker compose -p gc -f "$GC_COMPOSE_FILE" -f "$GC_STATE_DIR/digests.override.ym
 | Top-level `name: gc` | Manual commands then reach the same project the updater's `-p gc` does. |
 | Services named exactly `web`, `api`, `rules` | The override, the labels lookup and the `up` list use these names. |
 | Each has `image:`, keeps `${GC_TAG:-main}`, has no `build:`, no `pull_policy: always` | The override replaces `image:`. |
+| Each has `restart: unless-stopped` | After a reboot the containers come back on their own, and the updater's recovery covers whatever didn't (R13). |
 | Each has a working healthcheck, **`web` included** (design.md's table gives one only to `api` and `rules`) | A service with no healthcheck counts as **not healthy**, so a missing one fails loudly and rolls back. |
 | Healthy within 120 s of `up`, including `rules`' `--start-period=60s` | R11. On a slower VM, raise `GC_HEALTH_TIMEOUT` with a systemd drop-in. |
 | No `mysql` service and no `depends_on` on one | R7a; design.md's `api` entry. |
@@ -336,7 +337,9 @@ change. Exit 0 keeps an outage from marking the unit failed every 5 minutes. If 
 2. Parse `tag.env`. Load `current.digests` if present.
 3. **Recovery (R13), only if `current.digests` exists, and before any registry call**, so a reboot
    during an outage still recovers. Read running digests. A failing `docker ps` is `docker-unavailable`,
-   exit 1, never "no containers". Anything other than exactly one container per service with
+   exit 1, never "no containers". `docker ps` has no `-a`, so a stopped or created-but-never-started
+   container counts as missing: a run killed mid-`up`, or a stack someone stopped, gets re-applied.
+   Anything other than exactly one running container per service with
    `.Config.Image` equal to `current` means: log `reapplying-current`, write the override from `current`,
    `up`, wait for health. Then `reapplied` exit 0, or `reapply-failed` exit 1. This never dumps and never
    changes `current`, `previous` or `bad.revision`. New digests wait for the next tick.
@@ -386,7 +389,7 @@ names above.
 ```
 buildx imagetools inspect <repo>:<tag> --format {{.Manifest.Digest}}
 buildx version
-ps -a --filter label=com.docker.compose.project=gc --filter label=com.docker.compose.service=<svc> --format {{.ID}}
+ps --filter label=com.docker.compose.project=gc --filter label=com.docker.compose.service=<svc> --format {{.ID}}
 inspect --format {{.Config.Image}} <id>
 inspect --format {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} <id>
 pull -q <repo>@<digest>
@@ -650,7 +653,7 @@ test-writer lists the outcome and the lead runs them after D1.6 and D2.2.
 | Pass the password with `-p` or `MYSQL_PWD` | B13 |
 | Skip the credential-file mode check | B12 |
 | Default to `--daily` with no args | B14 |
-| Skip the umask, so the file is 0644 | B1 |
+| Skip the umask and the directory `chmod` together, so the file is 0644 (removing the umask alone changes nothing: `mktemp` already makes the file 0600) | B1 |
 | Let a failed retention fail the run | B15 |
 
 ## The stub gap and the VM check
@@ -687,14 +690,17 @@ system`).
    Expect the full commit sha.
 4. Backup: `/opt/gc/deploy/vm/gc-backup.sh --pre-update 0000000`. Expect exit 0 and one line.
    `gzip -t <file>`; `zcat <file> | tail -n1` shows `-- Dump completed`; no leftover container in `docker ps -a`.
-   Run `ps -ef` in another shell during a dump and confirm no password appears.
+   Run `ps -ef` in another shell during a dump and confirm no password appears. Then `chown` a copy of
+   `backup.cnf` to another user, point `GC_ENV_DIR` at it, and expect a refusal: the `[ -O ]` check can't
+   be tested unprivileged.
 5. Restore that dump into a **scratch** database (never `gc`) and compare table counts. A backup nobody has
    restored isn't proven.
 6. First deploy: `systemctl start gc-update.service`, then `journalctl -u gc-update -n 20`. Then
    `docker ps -a --filter label=com.docker.compose.project=gc --filter label=com.docker.compose.service=web --format '{{.ID}}'`,
    and `docker inspect --format '{{.Config.Image}}' <id>`: expect `$R@sha256:…`. Then
    `docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' <id>`: expect `healthy`.
-7. No-op: start the service again. Expect exactly one new journal line, `noop`.
+7. No-op: start the service again. Expect exactly one new journal line, `noop`. Then `docker stop` the
+   `web` container and start the service again. Expect `reapplying-current`, `reapplied`, and `web` running.
 8. Prune scope: `docker image ls --format '{{.Repository}}:{{.Tag}} {{.ID}}' | grep -v gc- > /tmp/before`. After the
    next real update, the same command must produce an identical file, and an old `gc-*` digest must be gone.
 9. Rollback, once, before cutover: pin a tag whose image fails its healthcheck. Expect `rolled-back`, `bad.revision`
