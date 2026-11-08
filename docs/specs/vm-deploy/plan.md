@@ -28,6 +28,8 @@ None block D1 or D2. Trevor answered the ones that were his on 2026-11-08.
    gc-api tolerates a database that isn't up yet (gc-api R24).
 6. **tasks.md, D1 "Owns … `test/`"** overlaps D2's test; this plan uses the narrower lists. "Starts
    after gc-api's A8" no longer applies to D1 and D2.
+7. **D-1: a successful update never clears `bad.revision`.** Only the next failed release overwrites
+   it, as R11 says. Retrying a skipped release means deleting the file by hand; the log line says so.
 
 **Requirements with no complete check in this plan**
 9. **R9, R13, R16 are proven only against a stubbed `docker`.** Real timers, a real reboot and a real
@@ -351,19 +353,33 @@ change. Exit 0 keeps an outage from marking the unit failed every 5 minutes. If 
    a malformed one never reaches `GC_BACKUP_CMD`, a filename, `bad.revision` or a log line verbatim.
 8. Revision equals `bad.revision`: `skip-bad-revision`, exit 0 (R11).
 9. `$GC_BACKUP_CMD --pre-update <revision>` (R10.3). Non-zero: `dump-failed`, exit 1.
-10. If `current` exists: `previous.digests := current.digests` (R10.4), **before** touching any container.
+10. If `current` exists: `previous.digests := current.digests` (R10.4), and write the rollback override
+    `digests.rollback.yml` from `current`, both **before** touching any container, so a rollback needs no new
+    disk space. A failed write here, or of the deploy override in step 11: `state-write-failed`, exit 1, no `up`.
 11. Write the override, `up` (R10.5), wait for health (R10.6). Healthy means, for every service: exactly
     one container, `.Config.Image` equal to the expected ref, and health status `healthy`. `starting`,
     `unhealthy` and `none` (no healthcheck) are not healthy. The deadline starts when `up` returns. A
     non-zero `up` goes straight to step 13.
-12. **Healthy:** `current.digests := new`, delete `bad.revision`, log `updated revision=<r>`, prune
-    (Decision 4), exit 0.
+12. **Healthy:** `current.digests := new`, remove `digests.rollback.yml`, log `updated revision=<r>`, prune
+    (Decision 4), exit 0. `bad.revision` stays (D-1). If `current.digests` can't be written:
+    `state-write-failed`, exit 1, no prune; the next tick takes the crash table's round trip.
 13. **Not healthy:**
-    - Write `bad.revision` **first**, so a crash during rollback can't retry a known-bad release.
-    - No `previous.digests` written this run (first run): `no-rollback-point`, exit 1.
-    - Otherwise write the override from `previous.digests`, `up`, wait for health. `rolled-back` exit 1,
-      or `rollback-failed` exit 1. `current` is unchanged either way.
+    - Write `bad.revision` **first**, so a crash during rollback can't retry a known-bad release. If that
+      write fails, log `state-write-failed` and **carry on rolling back**: a full disk must never leave a
+      known-unhealthy release deployed.
+    - No rollback point written this run (first run): `no-rollback-point`, exit 1.
+    - Otherwise `mv` `digests.rollback.yml` over `digests.override.yml`, `up`, wait for health. `rolled-back`
+      exit 1, or `rollback-failed` exit 1. `current` is unchanged either way.
     - **Never restores a dump (R12)**, and doesn't call `GC_BACKUP_CMD` again.
+
+**`write_atomic` must return non-zero rather than rely on `set -e`.** It is called as `write_atomic … || …`,
+where bash ignores `set -e` inside the function, so each step checks its own status: a failed write removes the
+temp file and returns 1, and never reaches `mv`. A truncated state file must be impossible. Recovery (step 3): a
+failed `write_override` is `reapply-failed reason=state-write`, exit 1, retried next tick.
+
+**`compose_up` discards compose's stderr as well as its stdout, and logs `compose-up-failed exit=<n>`.** Real
+compose echoes malformed `env_file` values on stderr, including secrets from `/etc/gc/*.env`, and the journal
+would keep them. To see the error, an operator re-runs the command by hand (D6's runbook).
 
 Step 10 fixes a mismatch in the design's state machine, which sets `previous := old` only on success
 while R10.4 records it before deploying. Writing it early is what lets a rollback find it.
@@ -412,7 +428,13 @@ image rm <repo>@<digest>
 - `gc-backup.timer`: `OnCalendar=*-*-* 03:15:00`, `Persistent=true` (a missed run fires after boot),
   `Unit=gc-backup.service`, `WantedBy=timers.target`.
 
-**Prerequisites on the VM:** bash, `flock`, `gzip`, coreutils, Docker with the compose and buildx plugins.
+**Prerequisites on the VM:** bash, `flock`, `gzip`, `awk`, coreutils, findutils, Docker with the compose and buildx plugins.
+
+**Backup hardening (from review).** The failure line's `reason` is cut at the first `=` (`reason=${reason%%=*}`):
+mysql client option errors echo `name=value`, so a typo in `backup.cnf` would otherwise log the password. At
+start, the script removes its own `.tmp.*` files older than a day, since a SIGKILL or power loss leaves them behind
+and a full disk blocks deploys. Retention never removes the file this run just wrote: it keeps that one plus the
+newest `keep - 1` others, even if a clock error has left future-dated names.
 
 ## Tasks
 
@@ -628,7 +650,10 @@ test-writer lists the outcome and the lead runs them after D1.6 and D2.2.
 | Treat `starting` as healthy, or ignore the deadline | U20 |
 | Ignore a non-zero `up` | U21 |
 | Don't record `bad.revision` | U22 |
-| Never clear `bad.revision` after a success | U22 |
+| Clear `bad.revision` after a success (D-1) | U22 |
+| `write_atomic` writes in place, with no temp file or `mv`, or without `sync` | U37 |
+| Show compose's stderr | U38 |
+| Stop rolling back when `bad.revision` can't be written | U39 |
 | Write `bad.revision` after the rollback | U27 |
 | Restore or re-dump during rollback | U23 |
 | Run recovery after the registry read | U28 |
@@ -706,7 +731,12 @@ system`).
    next real update, the same command must produce an identical file, and an old `gc-*` digest must be gone.
 9. Rollback, once, before cutover: pin a tag whose image fails its healthcheck. Expect `rolled-back`, `bad.revision`
    set, the previous digests running. Then remove the pin and delete `bad.revision`.
-10. Units: `systemd-analyze verify` on all four, `systemctl list-timers 'gc-*'`. `tdp-db`: compare
+10. Secrets and one-off containers: put a typo in the password key of a scratch `backup.cnf` and confirm what
+    `mysqldump` prints reaches the journal without the password. Then run a tick with
+    `docker compose -p gc run --rm api sh` open. If it logs `reapply-failed`, add
+    `--filter label=com.docker.compose.oneoff=False` to both `ps` calls: a one-off import or seed must not trip
+    recovery.
+11. Units: `systemd-analyze verify` on all four, `systemctl list-timers 'gc-*'`. `tdp-db`: compare
     `docker inspect --format '{{.Id}} {{.State.StartedAt}}'` on the mysql container before and after steps 6 and 9.
     Expect no change.
 
