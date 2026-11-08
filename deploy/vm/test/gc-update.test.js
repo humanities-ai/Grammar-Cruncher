@@ -10,7 +10,9 @@
 //   moveRemote     { afterReads, remote }            the tag moves once that many reads have happened
 //   labels         { "<digest>": "<revision>" }      the revision label; absent = empty
 //   health         { "<digest or ref>": "<status>" } container health; absent = none
+//   healthLater    { afterReads, health }            these statuses win once that many reads have happened
 //   running        { web: ["<ref>", ...], ... }      one ref per container; `up` replaces them
+//   afterUp        { nth, running }                  what the nth `up` leaves instead, per service named
 //   localImages    ["<repo> <digest>", ...]          image store; `pull` and `rm` adjust it
 //   extraImageRows ["<repo> <digest>", ...]          printed by every `image ls`, whatever it asked
 //   fail           { <kind>: true | [nth, ...] | "argv substring" }  force a failure of that kind
@@ -138,6 +140,8 @@ function stubMain(cfg) {
 
   const applyUp = (services) => {
     for (const svc of services) scenario.running[svc] = [overrideImages[svc]];
+    const after = scenario.afterUp;
+    if (after && after.nth === ordinal("up")) Object.assign(scenario.running, after.running);
     const tmp = `${cfg.scenarioFile}.${process.pid}`;
     fs.writeFileSync(tmp, JSON.stringify(scenario));
     fs.renameSync(tmp, cfg.scenarioFile);
@@ -202,7 +206,8 @@ function stubMain(cfg) {
       break;
     case "inspectHealth": {
       const { image } = container(argv[3]);
-      const health = scenario.health || {};
+      const late = scenario.healthLater;
+      const health = { ...scenario.health, ...(late && ordinal(kind) > late.afterReads ? late.health : {}) };
       finish(0, `${health[image.split("@")[1]] || health[image] || "none"}\n`);
       break;
     }
@@ -518,6 +523,31 @@ test("gc-update: harness: fake backup, the tools that must stay unused, the cana
   assert.strictEqual(w.calls().at(-1).envHasCanary, true);
 });
 
+test("gc-update: harness: health can change after some reads, and an up can leave other containers", (t) => {
+  const a = refsOf("A");
+  const b = refsOf("B");
+  const w = newWorld(t, {
+    current: "A",
+    releases: ["B"],
+    scenario: (s) => {
+      s.health[release("A").web] = "starting";
+      s.healthLater = { afterReads: 1, health: { [release("A").web]: "healthy" } };
+      s.afterUp = { nth: 1, running: { api: [a.api, b.api], rules: [] } };
+    },
+  });
+  const ps = ["ps", "-a", "--filter", "label=com.docker.compose.project=gc", "--filter", "label=com.docker.compose.service=web", "--format", "{{.ID}}"];
+  const id = w.docker(...ps).stdout.trim();
+  const health = ["inspect", "--format", "{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}", id];
+  assert.strictEqual(w.docker(...health).stdout, "starting\n");
+  assert.strictEqual(w.docker(...health).stdout, "healthy\n");
+  fs.writeFileSync(w.state("digests.override.yml"), `services:\n${SERVICES.map((s) => `  ${s}: { image: "${b[s]}" }\n`).join("")}`);
+  const up = ["compose", "-p", "gc", "-f", w.composeFile, "-f", w.state("digests.override.yml"), "up", "-d", "web", "api", "rules"];
+  assert.strictEqual(w.docker(...up).status, 0);
+  assert.deepStrictEqual(w.scenario().running, { web: [b.web], api: [a.api, b.api], rules: [] });
+  assert.strictEqual(w.docker(...up).status, 0);
+  assert.deepStrictEqual(w.scenario().running, perService((s) => [b[s]]), "only the nth up is affected");
+});
+
 test("gc-update: harness: violations() catches each forbidden call", () => {
   const docker = (...argv) => [{ tool: "docker", kind: "x", argv, envHasCanary: false }];
   const ref = refsOf("A").web;
@@ -786,3 +816,467 @@ test("gc-update: U10 static: no hardware or proxy assumptions in the script or u
     assert.doesNotMatch(readVm(name), /shib|apache|httpd|caddy|MemoryMax|CPUQuota|nproc|meminfo/i, name);
   }
 });
+
+// --- Update and rollback (R10, R11, R12, R15). -------------------------------------------------
+
+const stateFile = (w, name) => (fs.existsSync(w.state(name)) ? fs.readFileSync(w.state(name), "utf8") : null);
+const expectState = (w, { current = null, previous = null, bad = null }) => {
+  const digests = (name) => (name ? digestsFile(name) : null);
+  assert.strictEqual(stateFile(w, "current.digests"), digests(current), "current.digests");
+  assert.strictEqual(stateFile(w, "previous.digests"), digests(previous), "previous.digests");
+  assert.strictEqual(stateFile(w, "bad.revision"), bad ? `${revisionOf(bad)}\n` : null, "bad.revision");
+};
+const overrideRefs = (text) =>
+  perService((svc) => {
+    const m = new RegExp(`^\\s*${svc}:[\\s{]*image:\\s*["']?([^"'\\s}]+)`, "m").exec(text);
+    return m && m[1];
+  });
+// Each `up` of the run, in order, must have deployed exactly these (release names, or refs by service).
+const expectUps = (w, ...expected) => {
+  const ups = w.callsOf("up");
+  const want = expected.map((e) => (typeof e === "string" ? refsOf(e) : e));
+  assert.deepStrictEqual(ups.map((u) => overrideRefs(u.override)), want);
+  for (const { override } of ups) {
+    assert.strictEqual(override.match(/image:/g).length, SERVICES.length, `only the three services:\n${override}`);
+    assert.doesNotMatch(override, /tdp-db|mysql/i);
+  }
+};
+const expectRunning = (w, name) => assert.deepStrictEqual(w.scenario().running, perService((s) => [refsOf(name)[s]]));
+const expectBackups = (w, ...names) =>
+  assert.deepStrictEqual(w.callsOf("backup").map((c) => c.argv), names.map((n) => ["--pre-update", revisionOf(n)]));
+const sortedRefs = (refs) => Object.values(refs).sort();
+const expectPulledAndLabelled = (w, refs) => {
+  assert.deepStrictEqual(w.callsOf("pull").map((c) => c.argv[2]).sort(), sortedRefs(refs), "pulled by the digests read");
+  assert.deepStrictEqual(w.callsOf("imageInspect").map((c) => c.argv[4]).sort(), sortedRefs(refs), "labels read by the digests read");
+};
+// The order of the phases: the kinds asked for, with repeats next to each other folded into one.
+const phases = (w, ...kinds) => w.callsOf(...kinds).map((c) => c.kind).filter((k, i, all) => k !== all[i - 1]);
+const unhealthy = (name, svc = "web") => (s) => {
+  s.health[release(name)[svc]] = "unhealthy";
+};
+const setLabels = (s, name, label) => {
+  for (const svc of SERVICES) s.labels[release(name)[svc]] = label;
+};
+const mainAt = (name) => Object.fromEntries(SERVICES.map((s) => [`${repoOf(s)}:main`, release(name)[s]]));
+const pointMain = (w, name) => w.setScenario((s) => Object.assign(s.remote, mainAt(name)));
+const expectNotUpdated = (r) => assert.doesNotMatch(r.output, /^gc-update: updated/m);
+
+test("gc-update: U11 update: pull, labels, dump, previous, up, health, current, in that order", (t) => {
+  const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" } });
+  const r = w.run();
+  expectEvent(r, "updated", 0);
+  assert.match(r.output, new RegExp(`^gc-update: updated(\\s.*)?\\srevision=${revisionOf("B")}(\\s|$)`, "m"));
+  assert.deepStrictEqual(phases(w, "imagetools", "pull", "imageInspect", "backup", "up", "inspectHealth"), [
+    "imagetools",
+    "pull",
+    "imageInspect",
+    "backup",
+    "up",
+    "inspectHealth",
+  ]);
+  assert.deepStrictEqual(lookups(w), lookupsFor("main"));
+  expectPulledAndLabelled(w, refsOf("B"));
+  expectBackups(w, "B");
+  const [backup] = w.callsOf("backup");
+  assert.strictEqual(backup.previousDigests, digestsFile("Z"), "the rollback point moves only after the dump succeeds");
+  const [up] = w.callsOf("up");
+  t.diagnostic(`the override at the moment of up:\n${up.override}`);
+  expectUps(w, "B");
+  assert.strictEqual(up.previousDigests, digestsFile("A"), "previous is recorded before any container is touched");
+  assert.strictEqual(up.currentDigests, digestsFile("A"), "current moves only after health passes");
+  assert.strictEqual(new Set(w.callsOf("inspectHealth").map((c) => c.argv[3])).size, SERVICES.length, "every service's health is read");
+  expectRunning(w, "B");
+  expectState(w, { current: "B", previous: "A" });
+  assert.deepStrictEqual(fs.readdirSync(w.stateDir).sort(), ["current.digests", "digests.override.yml", "previous.digests"], "no temp files left");
+  const next = w.run();
+  expectEvent(next, "noop", 0);
+  assert.strictEqual(next.lines.length, 1, next.output);
+});
+
+test("gc-update: U12 first run: deploys, writes current, writes no previous", (t) => {
+  const w = newWorld(t, { remote: { main: "B" } });
+  assert.deepStrictEqual(fs.readdirSync(w.stateDir), []);
+  expectEvent(w.run(), "updated", 0);
+  assert.strictEqual(w.calls()[0].kind, "imagetools", "no recovery step without current.digests");
+  expectBackups(w, "B");
+  expectUps(w, "B");
+  const [up] = w.callsOf("up");
+  assert.strictEqual(up.previousDigests, null);
+  assert.strictEqual(up.currentDigests, null);
+  expectRunning(w, "B");
+  expectState(w, { current: "B" });
+  expectEvent(w.run(), "noop", 0);
+});
+
+for (const [name, previous] of [["no state files", undefined], ["a leftover previous.digests is not a rollback point", "Z"]]) {
+  test(`gc-update: U13 first run unhealthy (${name}): no-rollback-point, bad.revision, one up`, (t) => {
+    const w = newWorld(t, { previous, remote: { main: "B" }, scenario: unhealthy("B", "api") });
+    const r = w.run();
+    expectEvent(r, "no-rollback-point", 1);
+    expectNotUpdated(r);
+    expectUps(w, "B");
+    expectRunning(w, "B");
+    expectState(w, { previous, bad: "B" });
+    expectEvent(w.run(), "skip-bad-revision", 0);
+    expectUps(w, "B");
+    expectBackups(w, "B");
+  });
+}
+
+test("gc-update: U14 a pin deploys an older release by the normal path; removing the pin moves forward", (t) => {
+  const w = newWorld(t, { current: "B", previous: "Z", remote: { main: "B", "sha-old": "A" }, tagFile: "GC_TAG=sha-old\n" });
+  expectEvent(w.run(), "updated", 0);
+  assert.deepStrictEqual(lookups(w), lookupsFor("sha-old"));
+  expectPulledAndLabelled(w, refsOf("A"));
+  expectBackups(w, "A");
+  expectUps(w, "A");
+  assert.strictEqual(w.callsOf("up")[0].previousDigests, digestsFile("B"));
+  expectRunning(w, "A");
+  expectState(w, { current: "A", previous: "B" });
+  const stays = w.run();
+  expectEvent(stays, "noop", 0);
+  assert.match(stays.lines[0], /(^|\s)tag=sha-old(\s|$)/);
+  fs.rmSync(w.pinFile);
+  expectEvent(w.run(), "updated", 0);
+  expectUps(w, "A", "B");
+  expectState(w, { current: "B", previous: "A" });
+});
+
+test("gc-update: U15 the tag moves after all three reads: the digests read are what gets deployed", (t) => {
+  const w = newWorld(t, {
+    current: "A",
+    remote: { main: "B" },
+    releases: ["C"],
+    scenario: (s) => (s.moveRemote = { afterReads: SERVICES.length, remote: mainAt("C") }),
+  });
+  expectEvent(w.run(), "updated", 0);
+  assert.strictEqual(w.callsOf("imagetools").length, SERVICES.length, "the tag is read once per service, then never again");
+  expectPulledAndLabelled(w, refsOf("B"));
+  expectUps(w, "B");
+  expectState(w, { current: "B", previous: "A" });
+});
+
+test("gc-update: U15 the tag moves after the first read, same revision: the mix read is exactly what gets deployed", (t) => {
+  const w = newWorld(t, {
+    current: "A",
+    remote: { main: "B" },
+    releases: ["C"],
+    scenario: (s) => {
+      setLabels(s, "C", revisionOf("B"));
+      s.moveRemote = { afterReads: 1, remote: mainAt("C") };
+    },
+  });
+  expectEvent(w.run(), "updated", 0);
+  const firstRead = w.callsOf("imagetools")[0].argv[3];
+  const seen = perService((s) => (firstRead === `${repoOf(s)}:main` ? "B" : "C"));
+  const refs = perService((s) => refsOf(seen[s])[s]);
+  assert.strictEqual(w.callsOf("imagetools").length, SERVICES.length);
+  expectPulledAndLabelled(w, refs);
+  expectUps(w, refs);
+  assert.strictEqual(stateFile(w, "current.digests"), SERVICES.map((s) => `${s} ${release(seen[s])[s]}\n`).join(""));
+});
+
+test("gc-update: U15 the tag moves after the first read, new revision: labels disagree, and only the digests read are used", (t) => {
+  const w = newWorld(t, {
+    current: "A",
+    remote: { main: "B" },
+    releases: ["C"],
+    scenario: (s) => (s.moveRemote = { afterReads: 1, remote: mainAt("C") }),
+  });
+  const before = w.stateSnapshot();
+  expectEvent(w.run(), "label-mismatch", 0);
+  const firstRead = w.callsOf("imagetools")[0].argv[3];
+  const refs = sortedRefs(perService((s) => refsOf(firstRead === `${repoOf(s)}:main` ? "B" : "C")[s]));
+  assert.deepStrictEqual(w.callsOf("pull").map((c) => c.argv[2]).sort(), refs);
+  const labelled = w.callsOf("imageInspect").map((c) => c.argv[4]);
+  assert.ok(labelled.length >= 2, "at least two labels were needed to find the disagreement");
+  for (const ref of labelled) assert.ok(refs.includes(ref), `a label read not by a digest read: ${ref}`);
+  assert.deepStrictEqual(w.callsOf("backup", "up"), []);
+  assert.deepStrictEqual(w.stateSnapshot(), before);
+});
+
+const refusedLabels = [
+  ["web disagrees", (s) => (s.labels[release("B").web] = revisionOf("other"))],
+  ["api disagrees", (s) => (s.labels[release("B").api] = revisionOf("other"))],
+  ["rules disagrees", (s) => (s.labels[release("B").rules] = revisionOf("other"))],
+  ["one label is empty", (s) => delete s.labels[release("B").rules]],
+  ["all three labels are empty", (s) => setLabels(s, "B", "")],
+  ["a label read fails", (s) => (s.fail.imageInspect = [2])],
+];
+for (const [name, scenario] of refusedLabels) {
+  test(`gc-update: U16 label mismatch (${name}): refuses, exit 0, no dump, no up, state unchanged; next tick deploys`, (t) => {
+    const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario });
+    const before = w.stateSnapshot();
+    const r = w.run();
+    expectEvent(r, "label-mismatch", 0);
+    expectNotUpdated(r);
+    assert.deepStrictEqual(w.callsOf("backup", "up"), []);
+    assert.deepStrictEqual(w.stateSnapshot(), before);
+    w.setScenario((s) => setLabels(s, "B", revisionOf("B")));
+    expectEvent(w.run(), "updated", 0);
+    expectBackups(w, "B");
+    expectUps(w, "B");
+    expectState(w, { current: "B", previous: "A" });
+  });
+}
+
+const FORGED = "gc-update: noop forged-by-a-label";
+const malformedLabels = [
+  ["a path", () => "../x"],
+  ["hex, a newline, then a forged log line", () => `abcdef1\n${FORGED}`],
+  ["a forged log line, a newline, then hex", () => `${FORGED}\nabcdef1`],
+  ["a flag", () => "--daily"],
+  ["command substitution", (m) => `$(touch ${m})`],
+  ["a space", () => "abc def1"],
+  ["upper case", () => "ABCDEF1"],
+  ["six hex characters", () => "abcdef"],
+  ["sixty-five hex characters", () => "a".repeat(65)],
+];
+for (const [name, label] of malformedLabels) {
+  test(`gc-update: U16 three agreeing malformed labels (${name}): refused, and their text never reaches the output`, (t) => {
+    const marker = path.join(os.tmpdir(), `gc-update-label-${process.pid}-${crypto.randomUUID()}`);
+    t.after(() => fs.rmSync(marker, { force: true }));
+    const text = label(marker);
+    const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario: (s) => setLabels(s, "B", text) });
+    const before = w.stateSnapshot();
+    const r = w.run();
+    expectEvent(r, "label-mismatch", 0);
+    assert.ok(!fs.existsSync(marker), "the label was executed");
+    for (const line of [text, ...text.split("\n")]) assert.ok(!r.output.includes(line), `the label's text is in the output:\n${r.output}`);
+    for (const line of r.lines) assert.match(line, /^gc-update: /, "every line follows the log format");
+    assert.deepStrictEqual(w.callsOf("backup", "up"), []);
+    assert.deepStrictEqual(w.stateSnapshot(), before);
+    w.setScenario((s) => setLabels(s, "B", revisionOf("B")));
+    expectEvent(w.run(), "updated", 0);
+    expectBackups(w, "B");
+    expectUps(w, "B");
+  });
+}
+
+const pullFailures = [
+  ["every pull", true],
+  ["the first pull", [1]],
+  ["the second pull", [2]],
+  ["the third pull", [3]],
+];
+for (const [name, rule] of pullFailures) {
+  test(`gc-update: U17 ${name} failing: pull-failed, exit 0, no labels, no dump, no up, state unchanged`, (t) => {
+    const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario: (s) => (s.fail.pull = rule) });
+    const before = w.stateSnapshot();
+    const r = w.run();
+    expectEvent(r, "pull-failed", 0);
+    expectNotUpdated(r);
+    assert.deepStrictEqual(w.callsOf("imageInspect", "backup", "up"), []);
+    assert.deepStrictEqual(w.stateSnapshot(), before);
+    expectRunning(w, "A");
+    w.setScenario((s) => delete s.fail.pull);
+    expectEvent(w.run(), "updated", 0);
+    expectUps(w, "B");
+  });
+}
+
+test("gc-update: U18 dump failure: dump-failed, exit 1, nothing moved; the next tick dumps again and deploys", (t) => {
+  const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario: (s) => (s.fail.backup = [1]) });
+  const before = w.stateSnapshot();
+  const r = w.run();
+  expectEvent(r, "dump-failed", 1);
+  expectNotUpdated(r);
+  expectBackups(w, "B");
+  assert.deepStrictEqual(w.callsOf("up"), []);
+  assert.deepStrictEqual(w.stateSnapshot(), before, "no previous change, no override, no bad.revision");
+  expectEvent(w.run(), "updated", 0);
+  expectBackups(w, "B", "B");
+  expectUps(w, "B");
+  expectState(w, { current: "B", previous: "A" });
+});
+
+for (const [name, make] of [
+  ["a missing file", () => {}],
+  ["a file that isn't executable", (file) => fs.writeFileSync(file, "#!/bin/sh\nexit 0\n", { mode: 0o644 })],
+]) {
+  test(`gc-update: U18 GC_BACKUP_CMD is ${name}: dump-failed, exit 1, nothing moved`, (t) => {
+    const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" } });
+    const cmd = path.join(w.root, "not-a-backup-command");
+    make(cmd);
+    const before = w.stateSnapshot();
+    expectEvent(w.run({ env: { GC_BACKUP_CMD: cmd } }), "dump-failed", 1);
+    assert.deepStrictEqual(w.callsOf("up"), []);
+    assert.deepStrictEqual(w.stateSnapshot(), before);
+    expectEvent(w.run(), "updated", 0);
+    expectUps(w, "B");
+  });
+}
+
+for (const svc of SERVICES) {
+  test(`gc-update: U19 ${svc} unhealthy: rolls back to current (A, not the older Z), records B as bad, exit 1`, (t) => {
+    const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario: unhealthy("B", svc) });
+    const r = w.run();
+    expectEvent(r, "rolled-back", 1);
+    expectNotUpdated(r);
+    assert.ok(r.output.includes(revisionOf("B")), `the failed revision is logged (R11):\n${r.output}`);
+    expectUps(w, "B", "A");
+    const [first, second] = w.callsOf("up");
+    assert.strictEqual(first.currentDigests, digestsFile("A"));
+    assert.strictEqual(first.badRevision, null);
+    assert.strictEqual(second.currentDigests, digestsFile("A"), "current is never written for a failed release");
+    assert.strictEqual(second.previousDigests, digestsFile("A"));
+    assert.strictEqual(second.badRevision, `${revisionOf("B")}\n`, "bad.revision is written before the rollback");
+    expectRunning(w, "A");
+    expectState(w, { current: "A", previous: "A", bad: "B" });
+  });
+}
+
+test("gc-update: U20 none (no healthcheck) counts as failure", (t) => {
+  const w = newWorld(t, { current: "A", remote: { main: "B" }, scenario: (s) => delete s.health[release("B").web] });
+  const r = w.run();
+  expectEvent(r, "rolled-back", 1);
+  expectUps(w, "B", "A");
+  expectState(w, { current: "A", previous: "A", bad: "B" });
+});
+
+test("gc-update: U20 starting until the deadline counts as failure, after waiting for that deadline", (t) => {
+  const seconds = 4;
+  const w = newWorld(t, {
+    current: "A",
+    remote: { main: "B" },
+    scenario: (s) => {
+      for (const svc of SERVICES) s.health[release("B")[svc]] = "starting";
+    },
+  });
+  const started = Date.now();
+  const r = w.run({ env: { GC_HEALTH_TIMEOUT: String(seconds) } });
+  expectEvent(r, "rolled-back", 1);
+  // A second of slack: a deadline counted in whole seconds (`date +%s`, SECONDS) can land that early.
+  assert.ok(Date.now() - started >= (seconds - 1) * 1000, `gave up before GC_HEALTH_TIMEOUT, after ${Date.now() - started} ms`);
+  expectUps(w, "B", "A");
+  const calls = w.calls();
+  const [firstUp, secondUp] = calls.flatMap((c, i) => (c.kind === "up" ? [i] : []));
+  const reads = calls.slice(firstUp, secondUp).filter((c) => c.kind === "inspectHealth").map((c) => c.argv[3]);
+  assert.ok(new Set(reads).size < reads.length, `it polls: a container's health is read more than once: ${reads}`);
+  expectState(w, { current: "A", previous: "A", bad: "B" });
+});
+
+test("gc-update: U20 starting, then healthy before the deadline, is a success", (t) => {
+  const b = release("B");
+  const w = newWorld(t, {
+    current: "A",
+    remote: { main: "B" },
+    scenario: (s) => {
+      for (const svc of SERVICES) s.health[b[svc]] = "starting";
+      // Whichever service is read first sees `starting`, so a one-shot check can't pass by luck.
+      s.healthLater = { afterReads: 1, health: Object.fromEntries(SERVICES.map((svc) => [b[svc], "healthy"])) };
+    },
+  });
+  expectEvent(w.run({ env: { GC_HEALTH_TIMEOUT: "30" } }), "updated", 0);
+  expectUps(w, "B");
+  expectState(w, { current: "B", previous: "A" });
+});
+
+const notWhatWasAsked = [
+  ["a healthy container still on the old image", { api: [refsOf("A").api] }],
+  ["two healthy containers for one service", { api: [refsOf("B").api, refsOf("B").api] }],
+  ["no container for one service", { api: [] }],
+];
+for (const [name, running] of notWhatWasAsked) {
+  test(`gc-update: U20 healthy status isn't enough: ${name} counts as failure`, (t) => {
+    const w = newWorld(t, { current: "A", remote: { main: "B" }, scenario: (s) => (s.afterUp = { nth: 1, running }) });
+    const r = w.run();
+    expectEvent(r, "rolled-back", 1);
+    expectUps(w, "B", "A");
+    expectRunning(w, "A");
+    expectState(w, { current: "A", previous: "A", bad: "B" });
+  });
+}
+
+test("gc-update: U21 a non-zero up rolls back at once, with no health wait", (t) => {
+  const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario: (s) => (s.fail.up = [1]) });
+  const r = w.run();
+  expectEvent(r, "rolled-back", 1);
+  expectNotUpdated(r);
+  expectUps(w, "B", "A");
+  const calls = w.calls();
+  const [firstUp, secondUp] = calls.flatMap((c, i) => (c.kind === "up" ? [i] : []));
+  assert.deepStrictEqual(calls.slice(firstUp + 1, secondUp).map((c) => c.kind), [], "straight from the failed up to the rollback");
+  assert.strictEqual(calls[secondUp].badRevision, `${revisionOf("B")}\n`);
+  expectRunning(w, "A");
+  expectState(w, { current: "A", previous: "A", bad: "B" });
+});
+
+test("gc-update: U21 a non-zero up on a first run: no-rollback-point, one up", (t) => {
+  const w = newWorld(t, { remote: { main: "B" }, scenario: (s) => (s.fail.up = true) });
+  const r = w.run();
+  expectEvent(r, "no-rollback-point", 1);
+  expectUps(w, "B");
+  expectState(w, { bad: "B" });
+});
+
+test("gc-update: U22 a bad revision is skipped; a newer one deploys and clears it", (t) => {
+  const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, releases: ["C"], scenario: unhealthy("B") });
+  expectEvent(w.run(), "rolled-back", 1);
+  expectState(w, { current: "A", previous: "A", bad: "B" });
+  const before = w.stateSnapshot();
+  const callsBefore = w.calls().length;
+  const skip = w.run();
+  expectEvent(skip, "skip-bad-revision", 0);
+  assert.match(skip.lines.find((l) => l.startsWith("gc-update: skip-bad-revision")), /bad\.revision/, "says what to delete to retry");
+  assert.deepStrictEqual(w.calls().slice(callsBefore).filter((c) => ["backup", "up"].includes(c.kind)), []);
+  assert.deepStrictEqual(w.stateSnapshot(), before);
+  expectRunning(w, "A");
+  pointMain(w, "C");
+  expectEvent(w.run(), "updated", 0);
+  expectBackups(w, "B", "C");
+  expectUps(w, "B", "A", "C");
+  expectRunning(w, "C");
+  expectState(w, { current: "C", previous: "A" });
+});
+
+test("gc-update: U22 a pinned revision that is bad is skipped too; deleting bad.revision retries it", (t) => {
+  const w = newWorld(t, { current: "A", badRevision: revisionOf("B"), remote: { main: "A", "sha-b": "B" }, tagFile: "GC_TAG=sha-b\n" });
+  const before = w.stateSnapshot();
+  const skip = w.run();
+  expectEvent(skip, "skip-bad-revision", 0);
+  assert.match(skip.lines.find((l) => l.startsWith("gc-update: skip-bad-revision")), /bad\.revision/, "says what to delete to retry");
+  assert.deepStrictEqual(w.callsOf("backup", "up"), []);
+  assert.deepStrictEqual(w.stateSnapshot(), before);
+  fs.rmSync(w.state("bad.revision"));
+  expectEvent(w.run(), "updated", 0);
+  expectUps(w, "B");
+  expectState(w, { current: "B", previous: "A" });
+});
+
+const rollbackUpFails = (s) => {
+  unhealthy("B")(s);
+  s.fail.up = [2];
+};
+const rollbackPaths = [
+  ["after a health failure", "rolled-back", unhealthy("B")],
+  ["after a non-zero up", "rolled-back", (s) => (s.fail.up = [1])],
+  ["when the rollback fails too", "rollback-failed", rollbackUpFails],
+];
+for (const [name, event, scenario] of rollbackPaths) {
+  test(`gc-update: U23 no restore ${name}: one dump, and no mysql, zcat or gunzip (R12)`, (t) => {
+    const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario });
+    expectEvent(w.run(), event, 1);
+    expectBackups(w, "B");
+    assert.deepStrictEqual([...new Set(w.calls().map((c) => c.tool))].sort(), ["backup", "docker"]);
+  });
+}
+
+const failedRollbacks = [
+  ["the old release is unhealthy too", (s) => {
+    unhealthy("B")(s);
+    unhealthy("A")(s);
+  }],
+  ["the rollback's up fails", rollbackUpFails],
+  ["both ups fail", (s) => (s.fail.up = [1, 2])],
+];
+for (const [name, scenario] of failedRollbacks) {
+  test(`gc-update: U24 rollback fails (${name}): rollback-failed, exit 1, current unchanged, no more ups`, (t) => {
+    const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario });
+    const r = w.run();
+    expectEvent(r, "rollback-failed", 1);
+    assert.doesNotMatch(r.output, /^gc-update: (rolled-back|updated)/m);
+    expectUps(w, "B", "A");
+    expectState(w, { current: "A", previous: "A", bad: "B" });
+  });
+}
