@@ -54,7 +54,9 @@ check proves those ports are closed from the host. AGENTS.md gets a sentence say
   `deploy/tdp-db/init/` holds no grants. Each app's database and user are created by hand
   (production actions), so no ECS credential ever enters this repo.
 - `api`: `env_file: /etc/gc/api.env` (`DATABASE_URL`, `AUTH_MODE=header`, `GC_INSTRUCTORS`,
-  `NODE_ENV=production`). It `depends_on` mysql being healthy.
+  `NODE_ENV=production`). It has no `depends_on` on mysql: compose can't express one across
+  projects, and R7a keeps mysql in its own. gc-api tolerates a database that isn't up yet, and its
+  healthcheck decides (gc-api R24).
 - `rules`: `env_file: /etc/gc/rules.env`: `RULES_ENV=production`, an explicit empty
   `CORS_ORIGINS=` (unset refuses to start), `DEEPL_API_KEY`, `ANTHROPIC_API_KEY`. Optional, with
   defaults: `ANTHROPIC_MODEL`, `RATE_LIMIT_PER_MIN` (120), `IDENTITY_HEADER` (`X-Remote-User`),
@@ -116,12 +118,18 @@ next tick compares the running digests to `current.digests` and re-applies `curr
 ## Failure modes
 - **The registry or the network is down:** the check fails, logs, and the stack keeps running.
 - **A bad release:** caught by healthchecks and rolled back (R11). If it is healthy but broken
-  in a way healthchecks miss, roll back by hand: `GC_TAG=sha-<previous> docker compose up -d`, and
-  pin `GC_TAG` in `/etc/gc/tag.env` to stop the updater moving forward (runbook).
+  in a way healthchecks miss, roll back by pinning: write `GC_TAG=sha-<previous>` to
+  `/etc/gc/tag.env`, then `systemctl start gc-update.service` (runbook). The updater then deploys
+  that release through its normal path and stays on it. Don't run compose by hand while the timer
+  is on: the next tick sees running ≠ `current.digests` and re-applies the release being backed out
+  (R13). Only if the registry is down: stop the timer first, then run compose by hand.
 - **A migration that breaks the previous release:** prevented by the expand-only rule (gc-api R12).
   If it happens anyway, restore the pre-update dump (manual, runbook).
-- **Disk fills with images:** the updater runs `docker image prune` with a filter that keeps the
-  current and previous digests.
+- **Disk fills with images:** after a successful update, the updater lists each of `gc-web`, `gc-api`
+  and `gc-rules` with `docker image ls --digests` and removes the digests that are neither current
+  nor previous with `docker image rm repo@digest`, never `-f`. It never calls `docker image prune`,
+  which can't select by digest and would reach every repository on a VM ECS shares. A failure here
+  only logs a warning.
 - **MySQL data loss:** daily dumps (R16), a dump before every update (R10), and UFIT's 7-day VM
   backups.
 - **Header spoofing:** gc-api's port is unpublished, ECS isn't on network `gc`, and the proxy
