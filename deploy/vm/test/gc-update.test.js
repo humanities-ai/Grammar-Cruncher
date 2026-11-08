@@ -14,12 +14,13 @@
 //   running        { web: ["<ref>", ...], ... }      one ref per container; `up` replaces them
 //   afterUp        { nth, running }                  what the nth `up` leaves instead, per service named
 //   localImages    ["<repo> <digest>", ...]          image store; `pull` and `rm` adjust it
-//   extraImageRows ["<repo> <digest>", ...]          printed by every `image ls`, whatever it asked
+//   extraImageRows ["<repo> <digest>", ...]          printed by every `image ls`, whichever repo it named
 //   fail           { <kind>: true | [nth, ...] | "argv substring" }  force a failure of that kind
 //   blockAt        { kind, nth, applyServices }      log the call, apply those services (`up` only),
 //                                                    write world.blockMarker, then hang until killed
-// Kinds: imagetools buildxVersion ps inspectImage inspectHealth pull imageInspect up imageLs
-// imageLsAll imageRm backup. `nth` counts calls of that kind across the whole log, so across ticks.
+// Kinds: imagetools buildxVersion ps inspectImage inspectHealth pull imageInspect up imageLs imageRm
+// backup. `nth` counts calls of that kind across the whole log, so across ticks. `image ls` must name
+// one of the three repositories: anything else is an unknown call, which fails the run.
 //
 // The call log (world.calls()) is one ordered list across docker and the fake tools. Each entry is
 // { tool, kind, argv, envHasCanary, previousDigests, currentDigests, badRevision }, and `up` adds
@@ -103,6 +104,7 @@ function stubMain(cfg) {
   const registry = cfg.registry.replace(/\./g, "\\.");
   const BY_DIGEST = new RegExp(`^${registry}/gc-(web|api|rules)@sha256:[0-9a-f]{64}$`);
   const BY_TAG = new RegExp(`^${registry}/gc-(web|api|rules):[^:@\\s]+$`);
+  const REPO = new RegExp(`^${registry}/gc-(web|api|rules)$`);
   const OVERRIDE = path.join(cfg.stateDir, "digests.override.yml");
   const HEALTH = "{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}";
   const LABEL = '{{index .Config.Labels "org.opencontainers.image.revision"}}';
@@ -117,8 +119,7 @@ function stubMain(cfg) {
     ["pull", ["pull", "-q", BY_DIGEST]],
     ["imageInspect", ["image", "inspect", "--format", LABEL, BY_DIGEST]],
     ["up", ["compose", "-p", "gc", "-f", cfg.composeFile, "-f", OVERRIDE, "up", "-d", "web", "api", "rules"]],
-    ["imageLs", ["image", "ls", "--digests", "--format", LS, /^\S+$/]],
-    ["imageLsAll", ["image", "ls", "--digests", "--format", LS]],
+    ["imageLs", ["image", "ls", "--digests", "--format", LS, REPO]],
     ["imageRm", ["image", "rm", /^\S+@sha256:[0-9a-f]{64}$/]],
   ];
   const matches = (shape) =>
@@ -225,9 +226,6 @@ function stubMain(cfg) {
       break;
     case "imageLs":
       finish(0, lines([...localRows().filter((r) => r.startsWith(`${argv[5]} `)), ...(scenario.extraImageRows || [])]));
-      break;
-    case "imageLsAll":
-      finish(0, lines([...localRows(), ...(scenario.extraImageRows || [])]));
       break;
     case "imageRm":
       if (containers().some((c) => c.image === argv[2])) refuse("Error response from daemon: conflict: image is in use");
@@ -546,6 +544,18 @@ test("gc-update: harness: health can change after some reads, and an up can leav
   assert.deepStrictEqual(w.scenario().running, { web: [b.web], api: [a.api, b.api], rules: [] });
   assert.strictEqual(w.docker(...up).status, 0);
   assert.deepStrictEqual(w.scenario().running, perService((s) => [b[s]]), "only the nth up is affected");
+});
+
+test("gc-update: harness: image ls must name one of the three repositories, and stray rows come back with it", (t) => {
+  const stray = `ghcr.io/other-org/ecs-api sha256:${"e".repeat(64)}`;
+  const w = newWorld(t, { current: "A", scenario: (s) => (s.extraImageRows = [stray]) });
+  const ls = ["image", "ls", "--digests", "--format", "{{.Repository}} {{.Digest}}"];
+  assert.deepStrictEqual(w.docker(...ls, repoOf("web")).stdout.split("\n").filter(Boolean), [`${repoOf("web")} ${release("A").web}`, stray]);
+  for (const args of [ls, [...ls, "ghcr.io/other-org/ecs-api"], [...ls, `${repoOf("web")}-extra`]]) {
+    assert.strictEqual(w.docker(...args).status, 99, args.join(" "));
+    assert.strictEqual(w.calls().at(-1).kind, "unknown");
+  }
+  assert.notDeepStrictEqual(violations(w.calls()), [], "an unknown call fails the run");
 });
 
 test("gc-update: harness: violations() catches each forbidden call", () => {
@@ -1280,3 +1290,290 @@ for (const [name, scenario] of failedRollbacks) {
     expectState(w, { current: "A", previous: "A", bad: "B" });
   });
 }
+
+// --- Interrupted runs (R13, R15). --------------------------------------------------------------
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const lockIsFree = (w) => new Promise((resolve) => spawn("flock", ["-n", w.lockFile, "true"]).on("exit", (code) => resolve(code === 0)));
+const expectLogFormat = (r) => {
+  for (const line of r.lines) assert.match(line, /^gc-update: /, `every line follows the log format:\n${r.output}`);
+};
+const eventsOf = (r) => r.lines.map((line) => line.split(" ")[1]);
+const webOnB = (s) => {
+  s.running.web = [refsOf("B").web];
+};
+
+// A real crash: the script runs on its own process group until the stub blocks at scenario.blockAt,
+// then the whole group gets SIGKILL from here. Killing only the script would leave the stub holding
+// the lock's fd. world.spawnGroup kills the group when the test ends, whatever happened. Returns the
+// killed run's output.
+const killAtBlock = async (w) => {
+  assert.ok(fs.existsSync(SCRIPT), "deploy/vm/gc-update.sh does not exist yet");
+  const outFile = path.join(w.root, "killed-run.out");
+  const out = fs.openSync(outFile, "w");
+  const child = w.spawnGroup(SCRIPT, [], { cwd: w.root, stdio: ["ignore", out, out] });
+  fs.closeSync(out);
+  let ended = null;
+  const exited = new Promise((resolve) =>
+    child.on("exit", (code, signal) => {
+      ended = { code, signal };
+      resolve();
+    })
+  );
+  for (let i = 0; i < 800 && !ended && !fs.existsSync(w.blockMarker); i += 1) await sleep(25);
+  const output = () => fs.readFileSync(outFile, "utf8");
+  assert.ok(fs.existsSync(w.blockMarker), `the run never reached the blocked call, ended ${JSON.stringify(ended)}:\n${output()}`);
+  process.kill(-child.pid, "SIGKILL");
+  await exited;
+  assert.strictEqual(ended.signal, "SIGKILL", output());
+  let free = false;
+  for (let i = 0; i < 200 && !free; i += 1) {
+    free = await lockIsFree(w);
+    if (!free) await sleep(25);
+  }
+  assert.ok(free, "the killed group still holds the lock");
+  assert.deepStrictEqual(violations(w.calls()), [], `harness rules broken\n${output()}`);
+  return output();
+};
+
+// What one tick that re-applies `current` must have done: `from` is the call count when it started.
+const expectReapplied = (w, r, name, from = 0) => {
+  expectEvent(r, "reapplied", 0);
+  const events = eventsOf(r);
+  assert.ok(events.includes("reapplying-current") && events.indexOf("reapplying-current") < events.indexOf("reapplied"), r.output);
+  expectLogFormat(r);
+  const tick = w.calls().slice(from);
+  const notAllowed = ["imagetools", "buildxVersion", "pull", "imageInspect", "backup", "imageLs", "imageRm"];
+  assert.deepStrictEqual(tick.filter((c) => notAllowed.includes(c.kind)).map((c) => c.kind), [], "recovery reads no registry, pulls, dumps and prunes nothing");
+  const upAt = tick.findIndex((c) => c.kind === "up");
+  assert.ok(upAt > 0 && tick.slice(0, upAt).some((c) => c.kind === "ps"), "it looked at what is running, then ran up");
+  assert.deepStrictEqual(tick.filter((c) => c.kind === "up").map((c) => overrideRefs(c.override)), [refsOf(name)], "one up, from current.digests");
+  assert.strictEqual(new Set(tick.slice(upAt).filter((c) => c.kind === "inspectHealth").map((c) => c.argv[3])).size, SERVICES.length, "it waited for every service's health");
+  expectRunning(w, name);
+};
+
+test("gc-update: U25 running isn't current (web new, api old): re-applies current, no dump, no pull, state byte-identical", (t) => {
+  const w = newWorld(t, { current: "A", previous: "Z", badRevision: revisionOf("Y"), remote: { main: "B" }, scenario: webOnB });
+  expectReapplied(w, w.run(), "A");
+  expectState(w, { current: "A", previous: "Z", bad: "Y" });
+});
+
+const interrupted = [
+  ["during the first up, only web recreated", { kind: "up", nth: 1, applyServices: ["web"] }, { web: "B", api: "A", rules: "A" }],
+  ["in the health wait, everything already new", { kind: "inspectHealth", nth: 1 }, { web: "B", api: "B", rules: "B" }],
+];
+for (const [name, blockAt, left] of interrupted) {
+  test(`gc-update: U26 real SIGKILL ${name}: the next tick re-applies current, the one after updates`, async (t) => {
+    const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario: (s) => (s.blockAt = blockAt) });
+    assert.doesNotMatch(await killAtBlock(w), /^gc-update: updated/m);
+    assert.deepStrictEqual(w.scenario().running, perService((s) => [refsOf(left[s])[s]]), "the kill left this running");
+    expectState(w, { current: "A", previous: "A" });
+    const from = w.calls().length;
+    expectReapplied(w, w.run(), "A", from);
+    expectState(w, { current: "A", previous: "A" });
+    expectEvent(w.run(), "updated", 0);
+    expectBackups(w, "B", "B");
+    expectUps(w, "B", "A", "B");
+    expectRunning(w, "B");
+    expectState(w, { current: "B", previous: "A" });
+  });
+}
+
+test("gc-update: U27 real SIGKILL during the rollback's up: bad.revision is already there; next tick re-applies, the one after skips", async (t) => {
+  const w = newWorld(t, {
+    current: "A",
+    previous: "Z",
+    remote: { main: "B" },
+    scenario: (s) => {
+      unhealthy("B")(s);
+      s.blockAt = { kind: "up", nth: 2, applyServices: ["web"] };
+    },
+  });
+  await killAtBlock(w);
+  assert.strictEqual(w.callsOf("up")[1].badRevision, `${revisionOf("B")}\n`, "written before the rollback's up");
+  assert.deepStrictEqual(w.scenario().running, { web: [refsOf("A").web], api: [refsOf("B").api], rules: [refsOf("B").rules] });
+  expectState(w, { current: "A", previous: "A", bad: "B" });
+  const from = w.calls().length;
+  expectReapplied(w, w.run(), "A", from);
+  expectState(w, { current: "A", previous: "A", bad: "B" });
+  expectEvent(w.run(), "skip-bad-revision", 0);
+  expectBackups(w, "B");
+  expectUps(w, "B", "A", "A");
+  expectRunning(w, "A");
+  expectState(w, { current: "A", previous: "A", bad: "B" });
+});
+
+test("gc-update: U28 recovery with the registry down: re-applies with no buildx call; the next tick is registry-unreachable", (t) => {
+  const w = newWorld(t, { current: "A", previous: "Z", running: null, remote: { main: "B" }, scenario: (s) => (s.fail.imagetools = true) });
+  expectReapplied(w, w.run(), "A");
+  expectState(w, { current: "A", previous: "Z" });
+  expectEvent(w.run(), "registry-unreachable", 0);
+  expectUps(w, "A");
+});
+
+const notOnePerService = [
+  ["U29 two containers for one service", (s) => (s.running.api = [refsOf("A").api, refsOf("A").api])],
+  ["U29 no container for one service", (s) => (s.running.rules = [])],
+  ["U30 a running value without @sha256: (a hand-started :main)", (s) => (s.running = perService((svc) => [`${repoOf(svc)}:main`]))],
+];
+for (const [name, scenario] of notOnePerService) {
+  test(`gc-update: ${name} counts as a mismatch: re-applies current`, (t) => {
+    const w = newWorld(t, { current: "A", previous: "Z", scenario });
+    expectReapplied(w, w.run(), "A");
+    expectState(w, { current: "A", previous: "Z" });
+  });
+}
+
+test("gc-update: U31 re-apply unhealthy: reapply-failed, exit 1, state unchanged; the next tick goes on to the normal check", (t) => {
+  const w = newWorld(t, {
+    current: "A",
+    previous: "Z",
+    badRevision: revisionOf("Y"),
+    scenario: (s) => {
+      webOnB(s);
+      unhealthy("A", "api")(s);
+    },
+  });
+  const r = w.run({ env: { GC_HEALTH_TIMEOUT: "0" } });
+  expectEvent(r, "reapply-failed", 1);
+  assert.doesNotMatch(r.output, /^gc-update: reapplied/m);
+  expectUps(w, "A");
+  expectBackups(w);
+  expectState(w, { current: "A", previous: "Z", bad: "Y" });
+  expectEvent(w.run(), "noop", 0);
+  expectUps(w, "A");
+  expectState(w, { current: "A", previous: "Z", bad: "Y" });
+});
+
+test("gc-update: U31 re-apply's up fails: reapply-failed, exit 1, state unchanged; the next tick tries again", (t) => {
+  const w = newWorld(t, {
+    current: "A",
+    previous: "Z",
+    remote: { main: "B" },
+    scenario: (s) => {
+      webOnB(s);
+      s.fail.up = [1];
+    },
+  });
+  expectEvent(w.run(), "reapply-failed", 1);
+  assert.deepStrictEqual(w.callsOf("imagetools", "pull", "backup"), []);
+  expectState(w, { current: "A", previous: "Z" });
+  assert.deepStrictEqual(w.scenario().running.web, [refsOf("B").web], "the failed up changed nothing");
+  const from = w.calls().length;
+  expectReapplied(w, w.run(), "A", from);
+  expectState(w, { current: "A", previous: "Z" });
+});
+
+// --- Prune (Decision 4). ------------------------------------------------------------------------
+
+const seedLocal = (s, name) => {
+  for (const svc of SERVICES) s.localImages.push(`${repoOf(svc)} ${release(name)[svc]}`);
+};
+const refsList = (...names) => names.flatMap((name) => Object.values(refsOf(name))).sort();
+const removed = (w) => w.callsOf("imageRm").map((c) => c.argv[2]).sort();
+const expectNoPruneWarning = (r) => assert.doesNotMatch(r.output, /prune-warning/);
+
+test("gc-update: U32 prune removes only digests outside current and previous, from the three repos, last of all", (t) => {
+  const w = newWorld(t, {
+    current: "A",
+    previous: "Z",
+    badRevision: revisionOf("Y"),
+    remote: { main: "B" },
+    releases: ["O"],
+    scenario: (s) => seedLocal(s, "O"),
+  });
+  const r = w.run();
+  expectEvent(r, "updated", 0);
+  expectNoPruneWarning(r);
+  expectLogFormat(r);
+  assert.deepStrictEqual(removed(w), refsList("Z", "O"));
+  const calls = w.calls();
+  const prune = calls.slice(calls.findIndex((c) => c.kind === "imageLs"));
+  assert.deepStrictEqual([...new Set(prune.map((c) => c.kind))].sort(), ["imageLs", "imageRm"], "nothing runs after the prune starts");
+  assert.deepStrictEqual(prune.filter((c) => c.kind === "imageLs").map((c) => c.argv[5]).sort(), SERVICES.map(repoOf).sort());
+  for (const c of prune) {
+    assert.strictEqual(c.currentDigests, digestsFile("B"), "current is written before the prune");
+    assert.strictEqual(c.previousDigests, digestsFile("A"));
+    assert.strictEqual(c.badRevision, null, "bad.revision is cleared before the prune");
+  }
+  expectState(w, { current: "B", previous: "A" });
+  const store = SERVICES.flatMap((svc) => w.docker("image", "ls", "--digests", "--format", "{{.Repository}} {{.Digest}}", repoOf(svc)).stdout.split("\n").filter(Boolean));
+  assert.deepStrictEqual(store.map((row) => row.replace(" ", "@")).sort(), refsList("A", "B"), "only current and previous are left");
+});
+
+test("gc-update: U32 a first run has no previous.digests: it keeps the new release and logs no warning", (t) => {
+  const w = newWorld(t, { remote: { main: "B" }, releases: ["O"], scenario: (s) => seedLocal(s, "O") });
+  const r = w.run();
+  expectEvent(r, "updated", 0);
+  expectNoPruneWarning(r);
+  assert.deepStrictEqual(removed(w), refsList("O"));
+  expectState(w, { current: "B" });
+});
+
+test("gc-update: U33 ECS, mysql and malformed rows mixed into a repo's listing are never removed", (t) => {
+  const digest = (name) => `sha256:${hex("sha256", name)}`;
+  const stray = [
+    `ghcr.io/other-org/ecs-api ${digest("ecs-api")}`,
+    `ghcr.io/humanities-ai/ecs-web ${digest("ecs-web")}`,
+    `mysql ${digest("mysql")}`,
+    `docker.io/library/mysql ${digest("library-mysql")}`,
+    `${repoOf("web")}-extra ${digest("prefix-of-a-repo")}`,
+    `${repoOf("web")} <none>`,
+    `${repoOf("api")} sha256:abc123`,
+    "<none> <none>",
+  ];
+  const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario: (s) => (s.extraImageRows = stray) });
+  const r = w.run();
+  expectEvent(r, "updated", 0);
+  expectNoPruneWarning(r);
+  assert.strictEqual(w.callsOf("imageLs").length, SERVICES.length);
+  assert.deepStrictEqual(removed(w), refsList("Z"), "the real stale digests go, the stray rows stay");
+});
+
+const pruneFailures = [
+  ["an image rm fails: the others are still tried", (s) => (s.fail.imageRm = [1]), () => refsList("Z")],
+  ["image ls fails", (s) => (s.fail.imageLs = true), () => []],
+];
+for (const [name, scenario, attempted] of pruneFailures) {
+  test(`gc-update: U34 ${name}: exit 0, updated, prune-warning, no rollback, current is new`, (t) => {
+    const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario });
+    const r = w.run();
+    expectEvent(r, "updated", 0);
+    expectEvent(r, "prune-warning", 0);
+    assert.ok(eventsOf(r).indexOf("updated") < eventsOf(r).indexOf("prune-warning"), r.output);
+    expectLogFormat(r);
+    assert.deepStrictEqual(removed(w), attempted());
+    expectUps(w, "B");
+    expectRunning(w, "B");
+    expectState(w, { current: "B", previous: "A" });
+  });
+}
+
+// One world through every tick that must not prune, in one test for runtime. It ends on a successful
+// update, so a world with nothing to prune can't pass: what was left stays until then, the failed
+// release's image included (Decision 4).
+test("gc-update: U35 no prune on re-apply, no-op, rollback or skip; the next successful update prunes what was left", (t) => {
+  const w = newWorld(t, {
+    current: "A",
+    previous: "Z",
+    releases: ["B", "C", "O"],
+    scenario: (s) => {
+      seedLocal(s, "O");
+      webOnB(s);
+      unhealthy("B")(s);
+    },
+  });
+  const tick = (event, status) => {
+    expectEvent(w.run(), event, status);
+    assert.deepStrictEqual(w.callsOf("imageLs", "imageRm").map((c) => c.argv.join(" ")), [], `no prune on ${event}`);
+  };
+  tick("reapplied", 0);
+  tick("noop", 0);
+  pointMain(w, "B");
+  tick("rolled-back", 1);
+  tick("skip-bad-revision", 0);
+  pointMain(w, "C");
+  expectEvent(w.run(), "updated", 0);
+  assert.deepStrictEqual(removed(w), refsList("Z", "O", "B"));
+  expectState(w, { current: "C", previous: "A" });
+});
