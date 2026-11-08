@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the GC daily MySQL backup
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+Persistent=true
+Unit=gc-backup.service
+
+[Install]
+WantedBy=timers.target
