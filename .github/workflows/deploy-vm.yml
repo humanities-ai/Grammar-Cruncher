@@ -1,0 +1,42 @@
+name: deploy-vm
+
+# The VM deploy scripts' tests: deploy/vm/test/ runs gc-update.sh, gc-backup.sh and both together
+# against a stubbed `docker`. This proves the scripts' logic and argv, not the real docker CLI,
+# mysqldump or MySQL; those are checked by hand on the VM. The scripts and tests have no
+# dependencies, so there is no npm install, no secrets and no Docker.
+#
+# Runs when anything under deploy/ or this file changes.
+on:
+  push:
+    branches: [main, master, feature-gc-2.0-ui]
+    paths:
+      - 'deploy/**'
+      - '.github/workflows/deploy-vm.yml'
+  pull_request:
+    paths:
+      - 'deploy/**'
+      - '.github/workflows/deploy-vm.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-vm:
+    name: deploy scripts against a stubbed docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Test the deploy scripts
+        run: node --test deploy/vm/test/
