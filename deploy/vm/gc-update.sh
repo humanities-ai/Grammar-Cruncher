@@ -2,8 +2,7 @@
 # gc-update: poll the registry and move the gc stack to new image digests.
 # Contract: docs/specs/vm-deploy/plan.md ("The updater's contract"). Runs as root from a systemd timer.
 #
-# Implemented: lock, config, running-digest reading, the check path, update and rollback (D1.4).
-# Not yet (D1.6): the re-apply recovery and the image prune.
+# Implemented: lock, config, recovery re-apply, the check path, update, rollback and prune.
 set -euo pipefail
 umask 077
 
@@ -88,62 +87,6 @@ load_current() {
 }
 load_current
 
-# --- 3. Recovery check (R13): is what is running exactly current.digests? --------------------
-# A failing docker call is docker-unavailable, never "no containers".
-running_matches_current() {
-  local svc ids id image matches=0
-  for svc in "${SERVICES[@]}"; do
-    ids=$(docker ps -a --filter label=com.docker.compose.project=gc \
-      --filter "label=com.docker.compose.service=$svc" --format '{{.ID}}' 2>/dev/null) ||
-      die 1 docker-unavailable step=ps service="$svc"
-    if [[ -z $ids || $ids == *$'\n'* ]]; then
-      matches=1 # none, or more than one: not what current says
-      continue
-    fi
-    id=$ids
-    image=$(docker inspect --format '{{.Config.Image}}' "$id" 2>/dev/null) ||
-      die 1 docker-unavailable step=inspect service="$svc"
-    [[ $image == "$(repo_of "$svc")@${CURRENT[$svc]}" ]] || matches=1
-  done
-  return "$matches"
-}
-
-if ((HAVE_CURRENT)); then
-  if ! running_matches_current; then
-    # D1.6: write the override from current, up, wait for health, then reapplied / reapply-failed.
-    die 1 not-implemented step=reapply-current
-  fi
-fi
-
-# --- 4. Remote digests for $TAG (Decision 5) --------------------------------------------------
-declare -A REMOTE=()
-read_remote() {
-  local svc out failed=0
-  for svc in "${SERVICES[@]}"; do
-    if out=$(docker buildx imagetools inspect "$(repo_of "$svc"):$TAG" --format '{{.Manifest.Digest}}' 2>/dev/null) &&
-      [[ $out =~ $DIGEST_RE ]]; then
-      REMOTE[$svc]=$out
-    else
-      failed=1
-    fi
-  done
-  if ((failed)); then
-    # A missing buildx plugin is a configuration fault, not an outage.
-    docker buildx version >/dev/null 2>&1 || die 1 bad-config reason=buildx-missing
-    die 0 registry-unreachable tag="$TAG"
-  fi
-}
-read_remote
-
-# --- 5. No-op (R9) ----------------------------------------------------------------------------
-if ((HAVE_CURRENT)); then
-  same=1
-  for svc in "${SERVICES[@]}"; do
-    [[ ${REMOTE[$svc]} == "${CURRENT[$svc]}" ]] || same=0
-  done
-  ((same == 0)) || die 0 noop tag="$TAG"
-fi
-
 # --- Helpers shared by the update, the rollback and (D1.6) the re-apply recovery ---------------
 REV_RE='^[0-9a-f]{7,64}$'
 
@@ -180,7 +123,7 @@ compose_up() {
 # service_healthy <svc> <expected ref>: exactly one container, on that image, with status healthy.
 service_healthy() {
   local svc=$1 ref=$2 ids image status
-  ids=$(docker ps -a --filter label=com.docker.compose.project=gc \
+  ids=$(docker ps --filter label=com.docker.compose.project=gc \
     --filter "label=com.docker.compose.service=$svc" --format '{{.ID}}' 2>/dev/null) || return 1
   [[ -n $ids && $ids != *$'\n'* ]] || return 1
   image=$(docker inspect --format '{{.Config.Image}}' "$ids" 2>/dev/null) || return 1
@@ -211,6 +154,96 @@ wait_healthy() {
     nap=$(awk -v ms="$left" -v p="$HEALTH_POLL" 'BEGIN { s = ms / 1000; if (p + 0 < s) s = p + 0; printf "%.3f", s }')
     sleep "$nap"
   done
+}
+
+# --- 3. Recovery check (R13): is what is running exactly current.digests? --------------------
+# A failing docker call is docker-unavailable, never "no containers".
+running_matches_current() {
+  local svc ids id image matches=0
+  for svc in "${SERVICES[@]}"; do
+    ids=$(docker ps --filter label=com.docker.compose.project=gc \
+      --filter "label=com.docker.compose.service=$svc" --format '{{.ID}}' 2>/dev/null) ||
+      die 1 docker-unavailable step=ps service="$svc"
+    if [[ -z $ids || $ids == *$'\n'* ]]; then
+      matches=1 # none, or more than one: not what current says
+      continue
+    fi
+    id=$ids
+    image=$(docker inspect --format '{{.Config.Image}}' "$id" 2>/dev/null) ||
+      die 1 docker-unavailable step=inspect service="$svc"
+    [[ $image == "$(repo_of "$svc")@${CURRENT[$svc]}" ]] || matches=1
+  done
+  return "$matches"
+}
+
+if ((HAVE_CURRENT)); then
+  if ! running_matches_current; then
+    # Re-apply current: never dumps, never changes current, previous or bad.revision. New digests
+    # wait for the next tick, so this run ends here, before any registry call.
+    log reapplying-current
+    write_override CURRENT
+    if compose_up && wait_healthy CURRENT; then
+      die 0 reapplied
+    fi
+    die 1 reapply-failed
+  fi
+fi
+
+# --- 4. Remote digests for $TAG (Decision 5) --------------------------------------------------
+declare -A REMOTE=()
+read_remote() {
+  local svc out failed=0
+  for svc in "${SERVICES[@]}"; do
+    if out=$(docker buildx imagetools inspect "$(repo_of "$svc"):$TAG" --format '{{.Manifest.Digest}}' 2>/dev/null) &&
+      [[ $out =~ $DIGEST_RE ]]; then
+      REMOTE[$svc]=$out
+    else
+      failed=1
+    fi
+  done
+  if ((failed)); then
+    # A missing buildx plugin is a configuration fault, not an outage.
+    docker buildx version >/dev/null 2>&1 || die 1 bad-config reason=buildx-missing
+    die 0 registry-unreachable tag="$TAG"
+  fi
+}
+read_remote
+
+# --- 5. No-op (R9) ----------------------------------------------------------------------------
+if ((HAVE_CURRENT)); then
+  same=1
+  for svc in "${SERVICES[@]}"; do
+    [[ ${REMOTE[$svc]} == "${CURRENT[$svc]}" ]] || same=0
+  done
+  ((same == 0)) || die 0 noop tag="$TAG"
+fi
+
+# prune_images (Decision 4): after a successful update only, remove digests of our own three
+# repositories that are in neither current.digests nor previous.digests. Never -f, never
+# `docker image prune`. A failure here is a warning: it never changes the exit code or the state.
+prune_images() {
+  local keep=" " file line svc repo rows repository digest
+  for file in "$STATE_DIR/current.digests" "$STATE_DIR/previous.digests"; do
+    [[ -f $file ]] || continue
+    while IFS= read -r line || [[ -n $line ]]; do
+      [[ $line =~ (sha256:[0-9a-f]{64})$ ]] && keep+="${BASH_REMATCH[1]} "
+    done <"$file"
+  done
+  for svc in "${SERVICES[@]}"; do
+    repo=$(repo_of "$svc")
+    if ! rows=$(docker image ls --digests --format '{{.Repository}} {{.Digest}}' "$repo" 2>/dev/null); then
+      log prune-warning reason=list-failed service="$svc"
+      continue
+    fi
+    while read -r repository digest; do
+      [[ $repository == "$repo" && $digest =~ $DIGEST_RE ]] || continue
+      [[ $keep != *" $digest "* ]] || continue
+      if ! docker image rm "$repo@$digest" >/dev/null 2>&1; then
+        log prune-warning reason=rm-failed service="$svc"
+      fi
+    done <<<"$rows"
+  done
+  return 0
 }
 
 # --- 6. Pull by digest (R10.1) ----------------------------------------------------------------
@@ -262,8 +295,9 @@ fi
 if ((healthy)); then
   write_atomic "$STATE_DIR/current.digests" "$(digests_text REMOTE)"
   rm -f "$STATE_DIR/bad.revision"
-  # D1.6 adds the prune here.
-  die 0 updated revision="$REVISION" tag="$TAG"
+  log updated revision="$REVISION" tag="$TAG"
+  prune_images || log prune-warning reason=prune-failed
+  exit 0
 fi
 
 # --- 13. Not healthy: bad.revision first, then roll back to current (never restore a dump) ----
