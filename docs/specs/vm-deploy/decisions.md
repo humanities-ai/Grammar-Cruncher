@@ -119,3 +119,17 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
 **Recommendation:** A because the hazard still exists for plain builds. Confidence: high.
   What would change it: `.env.example` no longer naming production. If it turns out wrong: one line.
 **Timeline impact:** none, for every option.
+
+### D-8: Should nginx redirect `/admin` (no trailing slash) to `/admin/`?            [blocks: none, D3 follows the plan]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-11-09 by hawthorne · **Decided:** 2026-11-09
+**Answer (Hawthorne, review in the morning):** Option A. Follows the approved plan's table as written and changes nothing; recorded so Trevor can review it, since the delegation rules don't list this kind of question.
+  To reverse: Add `location = /admin { return 301 /admin/; }` to deploy/nginx.conf and allow six locations in images.test.js I10. (cost: One nginx line, one test edit and an image rebuild.)
+**Unblocked:** D3, follows, the, plan
+**Why it matters now:** D3 builds nginx.conf tonight from a table the tests pin. As written, an instructor typing `/admin` probably gets the student app rather than admin. Nothing breaks if this waits for the first real boot.
+**Context:** plan.md D3's location table has `/admin/` and `/`, with `try_files $uri /index.html` on `/`, so `/admin` falls to `/` (read from plan.md lines 971-976). `try_files $uri` won't match a directory, so no redirect happens (a guess from nginx's documented behaviour: nothing can run here, as there is no Docker). R14's smoke and design.md:76 only name `/admin/`. No data path is involved.
+**Options:**
+  A. Build the table as planned, and check `/admin` at the first real boot. No change tonight; instructors may see the wrong app at that one URL until fixed.
+  B. Add `location = /admin { return 301 /admin/; }` now. One line, but it's outside the approved table, and `images:` I10 pins exactly five locations, so tests would change too.
+**Recommendation:** A because the plan was approved as written and changing it needs Trevor. Confidence: medium.
+  What would change it: instructors being given bare `/admin` links. If it turns out wrong: the VM check shows the student app at `/admin`; adding B is one nginx line plus one test.
+**Timeline impact:** none for either option.
