@@ -51,7 +51,8 @@ None block D1 or D2. Trevor answered the ones that were his on 2026-11-08.
 
 **Production actions (Trevor only; agents do none of these)**
 13. On the VM: install the scripts and units, create `/etc/gc/backup.cnf` and the MySQL user, run
-    `docker login ghcr.io` as root (if the images are private), run the VM check, enable both timers.
+    `docker login ghcr.io` as root (if the images are private), run the VM check, enable both timers. Then prove
+    real firing (R9): 10 minutes later, `journalctl -u gc-update --since '-10min'` shows a tick on each 5-minute mark.
 
 ## Rules for every task
 
@@ -449,7 +450,7 @@ as `dump failed (exit <n>): <label>`:
 | `Unknown database` | `unknown-database` |
 | `unknown option` or `unknown variable` | `bad-credentials-file` |
 | `No such image` or `Unable to find image` | `image-missing` |
-| `network` and `not found` on one line | `network-missing` |
+| `network`, then later `not found`, on one line | `network-missing` |
 | anything else | `unrecognised` |
 
 Filtering failed twice: a real mysqldump 8.0.46 echoes a `backup.cnf` line whole when it has no `=`
@@ -769,8 +770,7 @@ system`).
     `docker compose -p gc run --rm api sh` open. If it logs `reapply-failed`, add
     `--filter label=com.docker.compose.oneoff=False` to both `ps` calls: a one-off import or seed must not trip
     recovery.
-11. Units: `systemd-analyze verify` on all four, `systemctl list-timers 'gc-*'`. Real firing (R9): after 10 minutes
-    with the timer on, `journalctl -u gc-update --since '-10min'` shows a tick on each 5-minute mark. `tdp-db`: compare
+11. Units: `systemd-analyze verify` on all four, `systemctl list-timers 'gc-*'`. `tdp-db`: compare
     `docker inspect --format '{{.Id}} {{.State.StartedAt}}'` on the mysql container before and after steps 6 and 9.
     Expect no change.
 
@@ -778,7 +778,7 @@ system`).
 
 | Req | Where |
 |---|---|
-| R9 | U1, U3, U6, U10 (cadence is static; real firing: VM check 11) |
+| R9 | U1, U3, U6, U10 (cadence is static; real firing: production action 13) |
 | R10 | U11 to U18 |
 | R11 | U19 to U22, U24 |
 | R12 | U23. The manual step's documentation is D6. |
@@ -797,7 +797,9 @@ system`).
 - **D6, Runbook.** Must cover: the VM check above; manual rollback by pin (Decision 5); how to retry a
   `bad.revision`; stopping the timer before taking the stack down; `backup.cnf` and the user's grants; updating
   scripts and `compose.yml` on the VM, which **the updater doesn't do** because they aren't in any image; the
-  proxy re-resolve note. And the restore recipe (R12, R16), with a user that has write grants, into a scratch
+  proxy re-resolve note; seeing a real error by hand, since the journal only has `compose-up-failed` and a fixed
+  dump label: re-run the updater's `docker compose … up -d web api rules` and the backup's `docker run … mysqldump`
+  in a shell, with the warning that this output can contain secrets. And the restore recipe (R12, R16), with a user that has write grants, into a scratch
   database first:
   ```
   gzip -dc <dump> | docker run -i --rm --pull never --log-driver none --network tdp-db \
