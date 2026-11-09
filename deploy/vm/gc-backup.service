@@ -1,0 +1,9 @@
+[Unit]
+Description=GC daily MySQL backup
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/opt/gc/deploy/vm/gc-backup.sh --daily
