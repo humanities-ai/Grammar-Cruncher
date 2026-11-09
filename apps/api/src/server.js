@@ -3,11 +3,12 @@
 // HTTP plumbing (plan.md "The seam"; R2, R7, R17, R18, P2, P11, P21, P22, P23). createServer returns an
 // unstarted node:http Server. Order: preflight (listed origin only, answered before anything else), auth,
 // state, body, route. One JSON log line per response. main() runs only as `node src/server.js`.
-// GET /healthz's handler is A3's (R24); until then it gets the normal 503 from the stub state in main().
+// GET /healthz (R24) is answered here from the `health` option, which main() takes from db.js.
 
 const http = require("node:http");
 const { HttpError, toResponse, safeCode } = require("./errors");
 const { loadAuthConfig, authorize, locate } = require("./auth");
+const db = require("./db");
 
 const BODY_LIMIT = 5000000;
 const JSON_TYPE = "application/json; charset=utf-8";
@@ -71,7 +72,7 @@ function createdId(out) {
 }
 
 // cors is { origins: [exact strings] }. Absent or empty means none; `*` is not a wildcard.
-function createServer({ route, auth, state, log, cors }) {
+function createServer({ route, auth, state, log, cors, health }) {
   const origins = new Set(
     cors && Array.isArray(cors.origins) ? cors.origins.filter((o) => typeof o === "string" && o !== "" && o !== "*") : []
   );
@@ -144,6 +145,13 @@ function createServer({ route, auth, state, log, cors }) {
       return answerError(req, res, err);
     }
 
+    // R24: GET /healthz needs no identity (auth let it through) and answers before the state gate, with
+    // { ok: false } and not { MSG } when the database isn't ready. HEAD and POST never reach here: auth refused them.
+    if (req.method === "GET" && resource === "healthz" && typeof health === "function") {
+      const report = health();
+      return send(res, report && report.ok === true ? 200 : 503, report && report.ok === true ? { ok: true, schema: report.schema } : { ok: false });
+    }
+
     if (!ROUTED.has(req.method)) return fail(res, 405, `${req.method} not supported.`);
     if (state() !== "serving") return fail(res, 503, "The service is temporarily unavailable.");
 
@@ -200,9 +208,8 @@ function createServer({ route, auth, state, log, cors }) {
   });
 }
 
-// Settings come from the process environment only (P1). A3 replaces the stub route and state below with
-// the database-backed ones and mounts /healthz; until then the stub is never "serving", so every
-// allowed request gets 503.
+// Settings come from the process environment only (P1). State and /healthz come from db.js (A3). The route
+// is still a stub that answers 503 until A4 replaces it with the real router.
 function main(settings = process.env) {
   let config;
   let port;
@@ -230,11 +237,14 @@ function main(settings = process.env) {
       throw new HttpError(503, "The service is temporarily unavailable.");
     }, // A3: the router
     auth: (req) => authorize(req, config),
-    state: () => "starting", // A3: the database state
+    state: db.state,
+    health: db.health,
     log,
     cors: { origins },
   });
   server.listen(port, host, () => process.stderr.write(`gc-api listening on ${host}:${port}\n`));
+  // Starts at once, in the background: the server listens (and answers 503) while the database is away.
+  db.start();
   return server;
 }
 
