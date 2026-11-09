@@ -14,7 +14,7 @@ env_dir=${GC_ENV_DIR:-/etc/gc}
 network=${GC_DB_NETWORK:-tdp-db}
 db_name=${GC_DB_NAME:-gc}
 keep_pre=${GC_PREUPDATE_KEEP:-5}
-case $keep_pre in '' | *[!0-9]*) keep_pre=5 ;; esac
+case $keep_pre in '' | *[!0-9]* | ??????*?) keep_pre=5 ;; esac
 if [ "$((10#$keep_pre))" -eq 0 ]; then keep_pre=5; else keep_pre=$((10#$keep_pre)); fi
 keep_daily=14
 cnf="$env_dir/backup.cnf"
