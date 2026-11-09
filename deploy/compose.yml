@@ -1,0 +1,23 @@
+# The GC stack on the VM: web (nginx), api (gc-api) and rules (Rule Engine). No ports are published:
+# the host's Apache reaches these over the gc network only, and a published port on api would
+# bypass the trusted-header login. Healthchecks come from the images. The updater deploys with
+# `docker compose -p gc -f compose.yml -f <state dir>/digests.override.yml up -d web api rules`.
+name: gc
+services:
+  web:
+    image: ghcr.io/humanities-ai/gc-web:${GC_TAG:-main}
+    restart: unless-stopped
+    networks: [gc]
+  api:
+    image: ghcr.io/humanities-ai/gc-api:${GC_TAG:-main}
+    restart: unless-stopped
+    env_file: /etc/gc/api.env
+    networks: [gc, tdp-db]
+  rules:
+    image: ghcr.io/humanities-ai/gc-rules:${GC_TAG:-main}
+    restart: unless-stopped
+    env_file: /etc/gc/rules.env
+    networks: [gc]
+networks:
+  gc: { name: gc }                        # the proxy joins it by this name
+  tdp-db: { external: true, name: tdp-db }

@@ -1,0 +1,21 @@
+# CI and local smoke only, never on the VM. It stands in for Apache and Shibboleth by setting a
+# fake signed-in user on every request to api and rules. request_header overwrites a client's copy.
+{
+	auto_https off
+	admin off
+}
+:8088 {
+	handle_path /api/* {
+		request_header X-Remote-User smoke-test@example.invalid
+		request_header X-Remote-Dept TEST
+		request_header X-Remote-Affiliation staff
+		reverse_proxy api:3002
+	}
+	handle_path /rules/* {
+		request_header X-Remote-User smoke-test@example.invalid
+		reverse_proxy rules:8000
+	}
+	handle {
+		reverse_proxy web:8080
+	}
+}
