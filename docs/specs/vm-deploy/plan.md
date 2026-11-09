@@ -362,11 +362,12 @@ change. Exit 0 keeps an outage from marking the unit failed every 5 minutes. If 
     non-zero `up` goes straight to step 13.
 12. **Healthy:** `current.digests := new`, remove `digests.rollback.yml`, log `updated revision=<r>`, prune
     (Decision 4), exit 0. `bad.revision` stays (D-1). If `current.digests` can't be written:
-    `state-write-failed`, exit 1, no prune; the next tick takes the crash table's round trip.
+    `state-write-failed`, exit 1, no prune; the next tick takes the crash table's round trip. If the rollback file
+    can't be removed: `state-cleanup-warning`, and carry on to `updated`. A leftover is harmless, because a rollback
+    point only counts when written in the same run, and step 10 overwrites the file.
 13. **Not healthy:**
     - Write `bad.revision` **first**, so a crash during rollback can't retry a known-bad release. If that
-      write fails, log `state-write-failed` and **carry on rolling back**: a full disk must never leave a
-      known-unhealthy release deployed.
+      write fails, log `state-write-failed` and **carry on rolling back**: a full disk must not stop a rollback.
     - No rollback point written this run (first run): `no-rollback-point`, exit 1.
     - Otherwise `mv` `digests.rollback.yml` over `digests.override.yml`, `up`, wait for health. `rolled-back`
       exit 1, or `rollback-failed` exit 1, including when that `mv` fails. `current` is unchanged either way.
@@ -374,8 +375,12 @@ change. Exit 0 keeps an outage from marking the unit failed every 5 minutes. If 
 
 **`write_atomic` must return non-zero rather than rely on `set -e`.** It is called as `write_atomic … || …`,
 where bash ignores `set -e` inside the function, so each step checks its own status: a failed write removes the
-temp file and returns 1, and never reaches `mv`. A truncated state file must be impossible. Recovery (step 3): a
-failed `write_override` is `reapply-failed reason=state-write`, exit 1, retried next tick.
+temp file and returns 1, and never reaches `mv`. A truncated state file must be impossible. There is one `sync`,
+on the temp file, with no fallback: a bare `sync` can't report an I/O error, so it would forgive a failed fsync.
+Recovery (step 3): a failed `write_override` is `reapply-failed reason=state-write`, exit 1, retried next tick,
+with no `up`. **Accepted limit:** a crash or a failed rollback `up`, then a full disk, can leave an unhealthy release
+running until space returns, even when the bytes for `current` are already on disk. It is logged at exit 1 and
+recovers by itself, and `up` is unlikely to work on that disk anyway.
 
 **`compose_up` discards compose's stderr as well as its stdout, and logs `compose-up-failed exit=<n>`.** Real
 compose echoes malformed `env_file` values on stderr, including secrets from `/etc/gc/*.env`, and the journal
@@ -396,7 +401,7 @@ while R10.4 records it before deploying. Writing it early is what lets a rollbac
 **Exit codes:** 0 means nothing a person needs to do (`noop`, `updated`, `reapplied`, `locked`,
 `registry-unreachable`, `pull-failed`, `label-mismatch`, `skip-bad-revision`). 1 means look at the journal
 (`bad-config`, `docker-unavailable`, `dump-failed`, `state-write-failed`, `rolled-back`, `rollback-failed`,
-`no-rollback-point`, `reapply-failed`). `prune-warning` never changes the code. `compose-up-failed` is logged
+`no-rollback-point`, `reapply-failed`). `prune-warning` and `state-cleanup-warning` never change the code. `compose-up-failed` is logged
 beside whichever of those follows, and doesn't set the code itself.
 
 **Log format:** every line starts `gc-update: <event>`, then `key=value` pairs. Tests match on the event
@@ -431,8 +436,24 @@ image rm <repo>@<digest>
 
 **Prerequisites on the VM:** bash, `flock`, `gzip`, `awk`, coreutils, findutils, Docker with the compose and buildx plugins.
 
-**Backup hardening (from review).** The failure line's `reason` is cut at the first `=` (`reason=${reason%%=*}`):
-mysql client option errors echo `name=value`, so a typo in `backup.cnf` would otherwise log the password. At
+**Backup hardening (from review).** The failure line's `reason` is a fixed label, never text from stderr. The script
+searches the whole captured stderr with `grep -q`, takes the first of these that matches, and logs only the label,
+as `dump failed (exit <n>): <label>`:
+
+| stderr contains | label |
+|---|---|
+| `Access denied` | `access-denied` |
+| `Can't connect` or `Unknown MySQL server host` | `cannot-connect` |
+| `Unknown database` | `unknown-database` |
+| `unknown option` or `unknown variable` | `bad-credentials-file` |
+| `No such image` or `Unable to find image` | `image-missing` |
+| `network` and `not found` on one line | `network-missing` |
+| anything else | `unrecognised` |
+
+Filtering failed twice: a real mysqldump 8.0.46 echoes a `backup.cnf` line whole when it has no `=`
+(`unknown option '--password <secret>'`), and also `(value '<secret>')` and `Can't get stat of '<secret>'`. To see
+the real error, an operator runs the same `docker run` by hand (D6's runbook), as with `compose_up`.
+`GC_PREUPDATE_KEEP` is read as decimal even when zero-padded (`10#`), and a value of zero falls back to 5. At
 start, the script removes its own `.tmp.*` files older than a day, since a SIGKILL or power loss leaves them behind
 and a full disk blocks deploys. Retention never removes the file this run just wrote: it keeps that one plus the
 newest `keep - 1` others, even if a clock error has left future-dated names.
@@ -656,6 +677,11 @@ test-writer lists the outcome and the lead runs them after D1.6 and D2.2.
 | `write_atomic` writes in place, with no temp file or `mv`, or without `sync` | U37 |
 | Show compose's stderr | U38 |
 | Stop rolling back when `bad.revision` can't be written | U39 |
+| Ignore a failed step 13 `mv` | U41 |
+| Unguarded `rm` of the rollback file, or `state-cleanup-warning` not logged | U43 |
+| Fall back to a bare `sync` | U44 |
+| Log any text from stderr, or a label for the wrong wording | B18 |
+| Read `GC_PREUPDATE_KEEP` as octal, or let zero through | B21 |
 | Write `bad.revision` after the rollback | U27 |
 | Restore or re-dump during rollback | U23 |
 | Run recovery after the registry read | U28 |
@@ -733,8 +759,10 @@ system`).
    next real update, the same command must produce an identical file, and an old `gc-*` digest must be gone.
 9. Rollback, once, before cutover: pin a tag whose image fails its healthcheck. Expect `rolled-back`, `bad.revision`
    set, the previous digests running. Then remove the pin and delete `bad.revision`.
-10. Secrets and one-off containers: put a typo in the password key of a scratch `backup.cnf` and confirm what
-    `mysqldump` prints reaches the journal without the password. Then run a tick with
+10. Secrets and one-off containers: with a scratch `backup.cnf`, try a typo in the password key (`pasword=<x>`)
+    and a password line with no `=` (`password <x>`). Each time expect `dump failed (exit <n>): bad-credentials-file` in the journal
+    and no `<x>` (`journalctl -u gc-backup | grep -c '<x>'` is 0). If it says `unrecognised`, this client words the
+    error differently: add that wording to the label table. Then run a tick with
     `docker compose -p gc run --rm api sh` open. If it logs `reapply-failed`, add
     `--filter label=com.docker.compose.oneoff=False` to both `ps` calls: a one-off import or seed must not trip
     recovery.
