@@ -1,0 +1,24 @@
+# The shared MySQL for the TDP applications, in its own project so it outlives any app release.
+# The port is published on loopback only, for the backup dump. Never change it to all interfaces.
+name: tdp-db
+services:
+  mysql:
+    image: mysql:8.4@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902
+    restart: unless-stopped
+    env_file: /etc/tdp/mysql.env
+    command: [--character-set-server=utf8mb4]
+    ports: ["127.0.0.1:3306:3306"]
+    volumes:
+      - tdp-mysql:/var/lib/mysql
+    networks: [tdp-db]
+    healthcheck:
+      # Over TCP, so it stays false during the image's socket-only first-start phase.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+networks:
+  tdp-db: { name: tdp-db }
+volumes:
+  tdp-mysql: { name: tdp-mysql }
