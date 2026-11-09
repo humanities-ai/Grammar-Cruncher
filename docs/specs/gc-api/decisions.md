@@ -1,0 +1,109 @@
+# Decisions — gc-api
+
+Every question put to Trevor, and his answer. Managed by `kit-status decision`; answer with `/decide gc-api`.
+
+### D-1: Should gc-api's branch also make admin show rejected requests?            [blocks: A10, spec approval]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-09 by web-spec · **Decided:** 2026-11-09
+**Answer (Trevor):** A: fix here. Add task A10 to gc-api's branch.
+**Unblocked:** A10, spec, approval
+**Why it matters now:** gc-api adds 401, 403 and 400 responses, and admin shows nothing for any of them. An instructor whose session expires clicks Save, sees no change, and may leave believing it saved.
+**Context:**
+- `apps/admin/src/actions/HTTP-requests/*.js`: 55 `.then`, 0 `.catch`. `apps/admin/src` has no interceptor or `validateStatus` (grep, 2026-11-09). Axios rejects non-2xx, so `submissionMSG`'s error branch never runs.
+- The 2026-10-28 draft said "neither app changes" and "the apps show their usual error alert". The second is false.
+- Bare axios also serves the Rule Engine, which must keep degrading quietly, so a global handler must filter by URL.
+**Options:**
+  A. Add task A10 here: one axios interceptor for backend URLs. It shows `MSG` in the alert banner, and a 401 says the session expired and to sign in from a new tab. No reload, which would lose the form. About 50 lines plus an e2e spec. Only the student app stays unchanged.
+  B. Same fix as a separate spec, required before cutover. Cleaner scope, but easy to miss.
+  C. Leave it. No app change; saves can fail silently in production.
+**Recommendation:** A, because gc-api creates these failures and they should land together. Confidence: high.
+  What would change it: Shibboleth sessions outlasting any working day (ask the Shibboleth dev), though 403 and 400 still need it. If it turns out wrong: delete one file.
+**Timeline impact:** A adds about half a day before M2; B adds the same before M4; C none.
+
+### D-2: Who counts as an instructor at launch, given UF documents no department attribute?            [blocks: A6, vm-deploy D4 env file]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-09 by web-spec · **Decided:** 2026-11-09
+**Answer (Trevor):** Lets just, for now, allow anyone who is a staff or faculty to access the admin page. No writing individual emails or whatever
+**Unblocked:** A6, vm-deploy, D4, env, file
+**Why it matters now:** You chose "LLC department" on 2026-10-28 (requirements, Decision 7). New facts may make that unbuildable as written, and R14 fixes the rule's shape.
+**Context:**
+- UF's SSO page names `primary-affiliation` (Staff, Student, Guest, Faculty; `STAFF|FACULTY` in its example), `mail`, `glid` and multivalued `UFAD_Groups`. It names no department attribute and says SP-unique data isn't supported. Not a full catalog, so UF IAM must confirm.
+- The draft's R14 compares exact lowercase values, so `FACULTY` would never match.
+- Guess: grad TAs may have primary affiliation Student, so an affiliation test could exclude them.
+- The rule lets every LLC instructor edit the shared dictionary, Spanish and French included.
+**Options:**
+  A. Launch on the `GC_INSTRUCTORS` allow-list. Keep one configurable header-plus-values rule, case-insensitive, off until values are known; it takes a department or a UFAD group with no code change.
+  B. Require the department rule before launch. Matches the decision, but blocks cutover on UF's answer.
+  C. Allow-list only. Simplest; each instructor needs an env edit and restart.
+**Recommendation:** A, because code and launch stop depending on UF's answer. Confidence: medium.
+  What would change it: UF IAM confirming a department attribute covering TAs (then enable it). If it turns out wrong: a config change.
+**Timeline impact:** A none; B moves M4 by UF's response time (unknown); C none.
+
+### D-3: How do agents get a throwaway MySQL to test against?            [blocks: A3, A4, A5, A7, A8]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-09 by web-spec · **Decided:** 2026-11-09
+**Answer (Trevor):** A: test-db.sh + Docker.
+**Unblocked:** A3, A4, A5, A7, A8
+**Why it matters now:** Five of the ten tasks verify against real MySQL, and without one agents can't prove them. This also decides what `/web-ship` or `/hawthorne` must have approved up front.
+**Context:**
+- This box has no `mysqld`. `docker` is installed and `/etc/group` lists trevorgross, but inside Claude Code's sandbox the socket answers "permission denied" (checked 2026-11-09).
+- `libaio` isn't in the linker cache, so MySQL's official tarball probably won't start (guess, not tried).
+- Agents never push (WEB-RULES), so CI-only means you push for every test run.
+- Docker socket access is equivalent to root on this box.
+**Options:**
+  A. `scripts/test-db.sh` starts a disposable `mysql:8.4` on `127.0.0.1`, runs the suites and removes it. Agents run only that script outside the sandbox, each run approved or pre-approved. CI runs it too. Costs the permission grant.
+  B. CI only. No grant, but slow iteration, and you become the test loop.
+  C. MySQL from a tarball in a temp directory. No Docker, but unproven here and not the same build as production.
+**Recommendation:** A, because it is the only option giving agents a fast loop on the production image. Confidence: high.
+  What would change it: not wanting agents near the socket at all (then B). If it turns out wrong: withdraw the grant and use B.
+**Timeline impact:** A none; B adds a push-and-wait per DB task; C adds setup time (unknown).
+
+### D-4: What should happen when a module or section that assignments use is deleted?            [blocks: nothing, can take the default]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-09 by web-spec · **Decided:** 2026-11-09
+**Answer (Trevor):** A: separate admin fix.
+**Unblocked:** nothing else
+**Why it matters now:** R6 copies the mock: the assignment survives with `module: null`. Admin's edit page then appears to crash, and production makes that a real instructor problem.
+**Context:**
+- `apps/admin/src/pages/assignments/EditAssignment.jsx:26,34,43` reads `assignment.course.id`, `.module.name` and `.section.name` unguarded in `componentDidMount`.
+- Neither app has an error boundary (grep), so the throw should blank the whole admin app. Read from the code, not run.
+- The assignment form sends no `moduleid` when none is chosen (`forms/assignments/index.js:62`), so saved assignments can reach this too.
+- Same behaviour against the mock today, so gc-api doesn't cause it.
+**Options:**
+  A. Keep R6 as written and file a small separate admin bugfix with null guards. No contract change; the crash stays until that lands.
+  B. gc-api refuses with 409 while assignments reference it. Prevents new cases, but differs from the mock, needs D-1's alert, and doesn't fix imported data.
+  C. Keep R6 and accept the crash. No work; students are unaffected.
+**Recommendation:** A, because the bug is in admin and only a guard there covers every path. Confidence: medium.
+  What would change it: instructors expecting deletes to be blocked. If it turns out wrong: B is one added check.
+**Timeline impact:** none for gc-api; the bugfix should land before M4.
+
+### D-5: What does production start with if nobody can produce a snapshot of the old content?            [blocks: nothing, can take the default]  [reversible: costly]
+**Status:** decided · **Raised:** 2026-11-09 by web-spec · **Decided:** 2026-11-09
+**Answer (Trevor):** A: keep importer, else empty. Nobody named yet to try a sample export.
+**Unblocked:** nothing else
+**Why it matters now:** A7 builds an importer for data nobody here has seen, and vm-deploy's cutover says "import or seed". Seeding production would show students demo content.
+**Context:**
+- Requirements Decision 4: migrate existing content "if it can be obtained". Nobody on the team has seen the old backend.
+- The snapshot format copies the old API's GET shapes as inferred from the mock, unverified against the real thing.
+- Agents may never contact the old host (AGENTS.md "Never"), so a person must make the snapshot.
+- `export` and `seed` use the same snapshot code, so dropping `import` saves only part of A7.
+**Options:**
+  A. Keep the importer. With no snapshot, production starts empty and instructors author from scratch. `seed` is for CI and test only. You name someone to try a small sample export early, which tests the format.
+  B. Seed production. Non-empty at launch, but fake courses are visible to real students.
+  C. Drop `import` until a snapshot exists. Saves perhaps half a day; old content then needs new work later.
+**Recommendation:** A, because it protects real content cheaply and keeps demo data out. Confidence: high.
+  What would change it: the old content being confirmed lost (then C). If it turns out wrong: import can still run later on an empty database, but not over content authored since.
+**Timeline impact:** none for M2. A late snapshot could move M4.
+
+### D-6: What target dates, if any, should gc-api's milestones carry?            [blocks: nothing, can take the default]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-09 by web-spec · **Decided:** 2026-11-09
+**Answer (Trevor):** A: no dates.
+**Unblocked:** nothing, can, take, the, default
+**Why it matters now:** `kit-status` forecasts against these targets, and the spec may not invent dates. All four are written as `none` until you say otherwise.
+**Context:**
+- Proposed in requirements.md: M1 spec approved; M2 gc-api green in CI (A8 and A10); M3 stack usable on the VM behind Shibboleth with a hosts-file override (vm-deploy R17); M4 DNS cutover.
+- M3 and M4 also depend on vm-deploy D3 to D7, the UF VM request and the Shibboleth dev. None of those has a date in any spec.
+- gc-api has no delivery history, so any forecast would be a guess.
+**Options:**
+  A. No dates for now. `kit-status` tracks progress only, and you can add dates at any time.
+  B. Give dates for M1 and M2 only, which this team controls. M3 and M4 stay `none`.
+  C. Give dates for all four, which means getting commitments from UFIT and the Shibboleth dev.
+**Recommendation:** B if a semester start or similar is driving this, otherwise A. Confidence: low, because I don't know of an external deadline.
+  What would change it: a fixed go-live date (then C, working back from it). If it turns out wrong: edit the table and run `kit-status sync gc-api`.
+**Timeline impact:** none; this records dates and moves nothing.
