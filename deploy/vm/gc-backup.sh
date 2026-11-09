@@ -14,7 +14,8 @@ env_dir=${GC_ENV_DIR:-/etc/gc}
 network=${GC_DB_NETWORK:-tdp-db}
 db_name=${GC_DB_NAME:-gc}
 keep_pre=${GC_PREUPDATE_KEEP:-5}
-case $keep_pre in '' | *[!0-9]* | 0) keep_pre=5 ;; esac
+case $keep_pre in '' | *[!0-9]*) keep_pre=5 ;; esac
+if [ "$((10#$keep_pre))" -eq 0 ]; then keep_pre=5; else keep_pre=$((10#$keep_pre)); fi
 keep_daily=14
 cnf="$env_dir/backup.cnf"
 tmp=
@@ -35,6 +36,19 @@ cleanup() {
   if [ -n "$errfile" ]; then rm -f -- "$errfile" || true; fi
 }
 trap cleanup EXIT
+
+# dump_reason: one fixed label, never stderr text (mysqldump echoes secrets from backup.cnf).
+dump_reason() {
+  [ -r "$errfile" ] || { echo unrecognised; return 0; }
+  if grep -q 'Access denied' "$errfile" 2>/dev/null; then echo access-denied
+  elif grep -q -e "Can't connect" -e 'Unknown MySQL server host' "$errfile" 2>/dev/null; then echo cannot-connect
+  elif grep -q 'Unknown database' "$errfile" 2>/dev/null; then echo unknown-database
+  elif grep -q -e 'unknown option' -e 'unknown variable' "$errfile" 2>/dev/null; then echo bad-credentials-file
+  elif grep -q -e 'No such image' -e 'Unable to find image' "$errfile" 2>/dev/null; then echo image-missing
+  elif grep -q 'network.*not found' "$errfile" 2>/dev/null; then echo network-missing
+  else echo unrecognised
+  fi
+}
 
 kind=
 revision=
@@ -99,9 +113,7 @@ docker run --rm --pull never --log-driver none --network "$network" \
   --set-gtid-purged=OFF --default-character-set=utf8mb4 "$db_name" \
   2>"$errfile" | gzip >"$tmp" || status=$?
 if [ "$status" -ne 0 ]; then
-  reason=$(head -n 1 -- "$errfile" 2>/dev/null | tr -d '\r' | cut -c1-200 || true)
-  reason=${reason%%=*}
-  fail "dump failed (exit $status)${reason:+: $reason}"
+  fail "dump failed (exit $status): $(dump_reason)"
 fi
 
 last=$(gzip -dc -- "$tmp" | tail -n 1) || fail "dump is not valid gzip"
