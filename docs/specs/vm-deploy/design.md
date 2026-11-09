@@ -34,7 +34,7 @@ smoke check (R14) proves this by loading `/admin/` and one of its JS chunks from
 ## Images (`deploy/`)
 | Image | Dockerfile | Build | Runtime |
 |---|---|---|---|
-| `gc-web` | `deploy/web.Dockerfile` | `node:20.20.2` stage: `npm ci -w gc-admin -w gc-student`, copy each `.env.example` to `.env`, build admin then student *sequentially* with `--max-old-space-size` (AGENTS.md) and the R3 values as `ENV` | `nginx:1.27-alpine`, `deploy/nginx.conf`: `/admin/*` falls back to `/admin/index.html`, `/*` to `/index.html`, long cache on hashed assets, no cache on `index.html` |
+| `gc-web` | `deploy/web.Dockerfile` | `node:20.20.2` stage: `npm ci -w gc-admin -w gc-student`, build admin then student *sequentially* with `--max-old-space-size` (AGENTS.md) and only the R3 values as `ENV` (including `REACT_APP_RECYCLE_VOCAB=true`), plus `GENERATE_SOURCEMAP=false`. Don't copy the `.env.example` files: `REACT_APP_BASE_API_DEV` would inline `localhost:3002` into admin's chunk, and source maps hold `localhost:8000`. Maps off also keeps sources off a public site | `nginx:1.27-alpine`, `deploy/nginx.conf`: `/admin/*` falls back to `/admin/index.html`, `/*` to `/index.html`, long cache on hashed assets, no cache on `index.html` |
 | `gc-api` | `deploy/api.Dockerfile` | `npm ci -w gc-api --omit=dev` | `node:20.20.2-slim`, non-root, `HEALTHCHECK` on `/healthz`; runs migrations on start (gc-api R12) |
 | `gc-rules` | `deploy/rules.Dockerfile`, build context `services/rule-engine/` | `python:3.12.14-slim`, `pip install --require-hashes -r requirements.txt` (the hash-checked lock; includes the model wheel). Copy `main.py` and `rules/` only: no tests, no `.env` | non-root, one process: `uvicorn main:app --no-access-log --host 0.0.0.0 --port 8000` *inside the container*; not published on the host (R6). `HEALTHCHECK --start-period=60s` on `/healthz` (503 until spaCy has loaded, then 200) with `python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"`, because python:slim has no curl. Settings from `env_file` only; `load_dotenv()` finds no file. See `docs/specs/rule-engine-prod/`. |
 
@@ -51,9 +51,10 @@ check proves those ports are closed from the host. AGENTS.md gets a sentence say
 - **`deploy/tdp-db/compose.yml`** is a separate project: `mysql:8.4@sha256:…`, volume `tdp-mysql`,
   `ports: ["127.0.0.1:3306:3306"]`, network `tdp-db`, root password from `/etc/tdp/mysql.env`,
   `--character-set-server=utf8mb4`. It is upgraded by hand (runbook), never by the updater.
-  `deploy/tdp-db/init/` holds no grants. Each app's database and user are created by hand
+  There is no `init/` directory and no init mount: nothing to put in it. Each app's database and user are created by hand
   (production actions), so no ECS credential ever enters this repo.
-- `api`: `env_file: /etc/gc/api.env` (`DATABASE_URL`, `AUTH_MODE=header`, `GC_INSTRUCTORS`,
+- `api`: `env_file: /etc/gc/api.env` (`DATABASE_URL`, `AUTH_MODE=header`, `GC_INSTRUCTORS` (empty),
+  `GC_INSTRUCTOR_DEPTS=*`, `GC_INSTRUCTOR_AFFILIATIONS=faculty;staff`, `CORS_ORIGINS=` (empty),
   `NODE_ENV=production`). It has no `depends_on` on mysql: compose can't express one across
   projects, and R7a keeps mysql in its own. gc-api tolerates a database that isn't up yet, and its
   healthcheck decides (gc-api R24).
@@ -71,7 +72,7 @@ check proves those ports are closed from the host. AGENTS.md gets a sentence say
 ### Routing table the production proxy must implement (hand-off to the Shibboleth dev)
 | Path | Upstream | Shibboleth | Notes |
 |---|---|---|---|
-| `/api/*` | `api:3002`, strip `/api` | session required; **401 if none, no redirect** | delete client `X-Remote-User`/`-Dept`/`-Affiliation`; set them from eppn, the department attribute and `eduPersonAffiliation` |
+| `/api/*` | `api:3002`, strip `/api` | session required; **401 if none, no redirect** | delete client `X-Remote-User`/`-Dept`/`-Affiliation`; set the identity from eppn or `glid` (the same value for gc-api and the Rule Engine) and `X-Remote-Affiliation` from `primary-affiliation` (or what UF confirms). `X-Remote-Dept` isn't needed at launch |
 | `/rules/*` | `rules:8000`, strip `/rules` | session required | delete client `X-Remote-User`; set it from eppn. In production the Rule Engine answers `/translate` and `/examples` with 401 when it is missing and rate-limits per value (429), because they cost money per call (DeepL, Claude). It trusts the header, so `rules:8000` must be reachable only through this proxy |
 | `/admin/*` | `web:8080` | session required | |
 | `/*` | `web:8080` | session required (students sign in) | |
@@ -81,11 +82,11 @@ check proves those ports are closed from the host. AGENTS.md gets a sentence say
 Trigger: push to `main` and `workflow_dispatch`. No path filters: any change can matter to an
 image.
 1. `test` jobs (parallel, each reusing the existing per-app steps): admin, student, mock backend,
-   and gc-api with a `mysql:8.4` service.
+   and gc-api through `scripts/test-db.sh`, which runs `test:db`, `test:differential` and the contract check.
 2. `build` (`needs: test`): `docker/build-push-action` builds the three images and pushes each as
    `sha-<sha>` to GHCR with `GITHUB_TOKEN` (`packages: write`).
 3. `smoke` (`needs: build`): pull the `sha-` images, `docker compose -f compose.yml -f
-   compose.dev-proxy.yml up --wait` with a throwaway MySQL, seed, run `deploy/smoke.sh` (R14),
+   compose.dev-proxy.yml up --wait` with a throwaway MySQL, seed it from the checkout (never from the image), run `deploy/smoke.sh` (R14),
    and grep the bundles for the R3 property.
 4. `promote` (`needs: smoke`): `docker buildx imagetools create` to point `main` at `sha-<sha>` for
    api, then rules, then web. The updater's label check (R4) covers the window between them.
@@ -155,9 +156,9 @@ next tick compares the running digests to `current.digests` and re-applies `curr
    create the `gc` database and user (gc-api design); install and enable `gc-update.timer` and
    `gc-backup.timer`.
 5. **The Shibboleth dev:** implement the routing table; register the SP for
-   `grammarcruncher.languages.ufl.edu` with UF; get eppn, the department attribute and affiliation
-   released.
-6. **Data:** import the old-data snapshot, or seed (gc-api production actions).
+   `grammarcruncher.languages.ufl.edu` with UF; get the identity attribute (eppn or `glid`) and
+   `primary-affiliation` released. The department attribute only to narrow D-2 later.
+6. **Data:** import the old-data snapshot if one exists, otherwise start empty. Never seed production (gc-api D-5).
 7. **Cutover:** freeze edits on the old admin, take the final snapshot, import, switch DNS, then retire `bitbucket-pipelines.yml` and the `*-built-files`
    pipelines in a separate change.
 
