@@ -30,6 +30,8 @@ None block D1 or D2. Trevor answered the ones that were his on 2026-11-08.
    after gc-api's A8" no longer applies to D1 and D2.
 7. **D-1: a successful update never clears `bad.revision`.** Only the next failed release overwrites
    it, as R11 says. Retrying a skipped release means deleting the file by hand; the log line says so.
+8. **D-2: the full-disk recovery limit is accepted (Trevor, 2026-11-09).** See "Accepted limit" under the
+   updater's contract. **D-3: a delta-only third review covers the fixes after the second round.**
 
 **Requirements with no complete check in this plan**
 9. **R9, R13, R16 are proven only against a stubbed `docker`.** Real timers, a real reboot and a real
@@ -453,7 +455,8 @@ as `dump failed (exit <n>): <label>`:
 Filtering failed twice: a real mysqldump 8.0.46 echoes a `backup.cnf` line whole when it has no `=`
 (`unknown option '--password <secret>'`), and also `(value '<secret>')` and `Can't get stat of '<secret>'`. To see
 the real error, an operator runs the same `docker run` by hand (D6's runbook), as with `compose_up`.
-`GC_PREUPDATE_KEEP` is read as decimal even when zero-padded (`10#`), and a value of zero falls back to 5. At
+`GC_PREUPDATE_KEEP` is read as decimal even when zero-padded (`10#`). Zero, or a value longer than 6 characters,
+falls back to 5: a longer one could overflow arithmetic, wrap negative and delete every older dump. At
 start, the script removes its own `.tmp.*` files older than a day, since a SIGKILL or power loss leaves them behind
 and a full disk blocks deploys. Retention never removes the file this run just wrote: it keeps that one plus the
 newest `keep - 1` others, even if a clock error has left future-dated names.
@@ -766,7 +769,8 @@ system`).
     `docker compose -p gc run --rm api sh` open. If it logs `reapply-failed`, add
     `--filter label=com.docker.compose.oneoff=False` to both `ps` calls: a one-off import or seed must not trip
     recovery.
-11. Units: `systemd-analyze verify` on all four, `systemctl list-timers 'gc-*'`. `tdp-db`: compare
+11. Units: `systemd-analyze verify` on all four, `systemctl list-timers 'gc-*'`. Real firing (R9): after 10 minutes
+    with the timer on, `journalctl -u gc-update --since '-10min'` shows a tick on each 5-minute mark. `tdp-db`: compare
     `docker inspect --format '{{.Id}} {{.State.StartedAt}}'` on the mysql container before and after steps 6 and 9.
     Expect no change.
 
@@ -774,7 +778,7 @@ system`).
 
 | Req | Where |
 |---|---|
-| R9 | U1, U3, U6, U10 (cadence is static; real firing: VM check 10) |
+| R9 | U1, U3, U6, U10 (cadence is static; real firing: VM check 11) |
 | R10 | U11 to U18 |
 | R11 | U19 to U22, U24 |
 | R12 | U23. The manual step's documentation is D6. |
