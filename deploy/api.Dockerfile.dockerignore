@@ -1,0 +1,10 @@
+*
+!package.json
+!package-lock.json
+!apps/api/package.json
+!apps/api/src
+!apps/api/bin
+!apps/api/migrations
+**/node_modules
+**/.env
+**/.env.*
