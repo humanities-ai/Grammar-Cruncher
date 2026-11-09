@@ -36,7 +36,8 @@ None block D1 or D2. Trevor answered the ones that were his on 2026-11-08.
 **Requirements with no complete check in this plan**
 9. **R9, R13, R16 are proven only against a stubbed `docker`.** Real timers, a real reboot and a real
    dump and restore are never exercised. R16's "`--single-transaction`" is proven only as a flag on a
-   command line. The check for this gap is "The stub gap and the VM check" below.
+   command line. The checks for this gap are "The stub gap and the VM check" below and, for real firing,
+   production action 13.
 10. **R12's "documented step" and R16's "restore steps in the runbook" belong to D6, which is
     deferred.** The behaviour lands here, the document doesn't. The restore recipe is kept under
     "Deferred" so it isn't lost.
@@ -799,7 +800,8 @@ system`).
   scripts and `compose.yml` on the VM, which **the updater doesn't do** because they aren't in any image; the
   proxy re-resolve note; seeing a real error by hand, since the journal only has `compose-up-failed` and a fixed
   dump label: re-run the updater's `docker compose … up -d web api rules` and the backup's `docker run … mysqldump`
-  in a shell, with the warning that this output can contain secrets. And the restore recipe (R12, R16), with a user that has write grants, into a scratch
+  in a shell, with stdout sent to `/dev/null` for the dump, and the warning that this output can contain secrets.
+  And the restore recipe (R12, R16), with a user that has write grants, into a scratch
   database first:
   ```
   gzip -dc <dump> | docker run -i --rm --pull never --log-driver none --network tdp-db \
