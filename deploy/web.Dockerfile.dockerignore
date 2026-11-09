@@ -1,0 +1,14 @@
+*
+!package.json
+!package-lock.json
+!apps/admin/package.json
+!apps/admin/public
+!apps/admin/src
+!apps/student/package.json
+!apps/student/public
+!apps/student/src
+!deploy/check-bundle.sh
+!deploy/nginx.conf
+**/node_modules
+**/.env
+**/.env.*
