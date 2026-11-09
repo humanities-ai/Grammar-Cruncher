@@ -726,6 +726,11 @@ const KEEP_VALUES = [
   ['3x', 5],
   ['-1', 5],
   ['', 5],
+  // Over 6 characters falls back to 5 (it wrapped negative in $((10#...)) and deleted everything); 6 is honoured,
+  // which with 12 older dumps means 13 files remain.
+  ['9999999999999999999', 5],
+  ['1000000', 5],
+  ['999999', 13],
 ];
 for (const [value, keep] of KEEP_VALUES) {
   test(`gc-backup: B21 GC_PREUPDATE_KEEP=${JSON.stringify(value)} keeps ${keep}: exit 0, ok, this run's file survives`, (t) => {
