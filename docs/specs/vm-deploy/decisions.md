@@ -45,3 +45,77 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
   What would change it: a plan to review `deploy/vm/` again when D3 to D5 land, which makes B cheap.
   If it turns out wrong: A costs an hour; B's flaw would surface at VM check or in the journal.
 **Timeline impact:** A: same day. B: none. C: merge waits.
+
+### D-4: Should D3 to D7 run tonight, before gc-api exists?            [blocks: D3, D4, D5, D6, D7]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-09 by web-planner · **Decided:** 2026-11-09
+**Answer (Trevor):** A: run all five tonight.
+**Unblocked:** D3, D4, D5, D6, D7
+**Why it matters now:** The spec's approval doesn't cover these tasks, so a run can't start them without your say. Guessing yes builds deploy files nobody approved; guessing no loses a night.
+**Context:**
+- `requirements.md:3-7` approves D1 and D2 only: "D3 to D7 wait for `docs/specs/gc-api/`, which is unapproved and unbuilt". `tasks.md:3`: "Starts after gc-api's A8". gc-api was approved today and is still unbuilt.
+- The run has no cross-spec dependencies, so `ship/vm-deploy` won't contain `apps/api`.
+- Tonight can prove: static tests, real `docker compose config`, `smoke.sh` against stubs, and a real build of both bundles.
+- Tonight can't prove: any image build or boot, `nginx -t`, hadolint, GHCR or the smoke run. No Docker daemon, no push (plan.md, "Morning actions").
+- Nothing can deploy: `publish.yml` runs only on a push, and a run never pushes.
+**Options:**
+  A. Run all five. Everything is ready for the first CI run after gc-api merges. Some files are unproven until then.
+  B. Run D3, D4 and D6; hold D5 and D7 until gc-api is green. Smaller unproven surface, one more session later.
+  (C. defer: all five wait for A8. Nothing is unproven, and M3 waits longest.)
+**Recommendation:** A because merging deploys nothing and the first CI run catches what tonight can't. Confidence: medium.
+  What would change it: expecting gc-api's start command or env names to change. If it turns out wrong: a red CI run, fixed on the branch before merge.
+**Timeline impact:** A none; B one extra session before M3; C moves M3 by however long A8 takes.
+
+### D-5: Should the `gc-web` image turn Vocab Recycle on?            [blocks: D3]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-09 by web-planner · **Decided:** 2026-11-09
+**Answer (Trevor):** B: turn it on. REACT_APP_RECYCLE_VOCAB=true in deploy/web.Dockerfile and R3. Trevor chose this over the recommendation.
+**Unblocked:** D3
+**Why it matters now:** D3 fixes the image's build values tonight, and D3's test pins them. R3 doesn't mention this flag, while vocab-recycle's condition for turning it on is now met.
+**Context:**
+- vocab-recycle R0 and open question 1: admin's Recycle controls stay hidden in production builds, and the flag "is turned on once the backend stores the fields".
+- `apps/admin/src/utils/recycleUtils.js:19-23`: unset means off in a production build; `"true"` means on.
+- gc-api R5 stores the fields. `gc-web` only ever talks to gc-api, never to the old API.
+- R3 lists the build values exactly and leaves this one out. It was written before gc-api's R5 (a guess from the dates).
+**Options:**
+  A. Keep R3 as written: unset, so Recycle stays hidden at launch. No spec change. Instructors can't use it until a later one-line image change.
+  B. Set `REACT_APP_RECYCLE_VOCAB=true` in `deploy/web.Dockerfile` and amend R3. The feature ships with the first image. Less tested: it has only ever run against the mock until gc-api's differential test.
+  (C. defer: same as A. Default if nobody decides.)
+**Recommendation:** A because launch already changes the backend, and a feature can follow once real data has been checked. Confidence: medium.
+  What would change it: instructors expecting Recycle on day one. If it turns out wrong: a one-line change, picked up by the next image.
+**Timeline impact:** none, for every option.
+
+### D-6: How do we prove `publish.yml` on a branch, given `workflow_dispatch` can't start it there?            [blocks: D5]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-09 by web-planner · **Decided:** 2026-11-09
+**Answer (Trevor):** A: add ship/vm-deploy to on.push.branches.
+**Unblocked:** D5
+**Why it matters now:** D5's test pins the workflow's triggers tonight. The proof `tasks.md` names may not be possible, and `main` must not be the first place this workflow runs.
+**Context:**
+- `tasks.md` D5 proves it with "a `workflow_dispatch` run on the branch".
+- GitHub's docs (events reference, read 2026-11-09): the Run workflow button needs the file on the default branch; API and CLI dispatch to any branch work "once a workflow has run at least once".
+- `main` (9c985ac) has no `publish.yml` and gets one only when all this work merges there.
+- Any run on a branch pushes `sha-<sha>` images to GHCR. Only `main` tags reach the VM, and `promote` is gated to `main`.
+**Options:**
+  A. Add `ship/vm-deploy` to `on.push.branches`. Your push starts it, stopping after `smoke`. Costs CI minutes on each push, and it's red until gc-api merges. The trigger goes dead when the branch is deleted.
+  B. Land a stub `publish.yml` on `main` first, then dispatch. Follows the spec, but needs a separate PR to `main` and is untested when it lands.
+  (C. defer: keep `main` and `workflow_dispatch` only. First real run is on `main`, with `promote` live. Default if nobody decides.)
+**Recommendation:** A because it proves the real file before `main` without touching `main`. Confidence: high.
+  What would change it: not wanting `sha-` images pushed from a branch. If it turns out wrong: delete one line; stray images do nothing.
+**Timeline impact:** A none; B about an hour; C risks a broken first promotion before M3.
+
+### D-7: What should AGENTS.md's "never serve a production build locally" rule say now?            [blocks: D7]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-09 by web-planner · **Decided:** 2026-11-09
+**Answer (Trevor):** A: narrow the rule, with the exact text in the brief.
+**Unblocked:** D7
+**Why it matters now:** `tasks.md` D7 says "Trevor to approve the wording", and nobody can at night. Replacing the rule outright would be wrong: plain builds still reach the old API.
+**Context:**
+- `apps/*/.env.example` sets `REACT_APP_BASE_API_PROD` to the production API, so `npm run build` output still targets it (`AGENTS.md:171`).
+- `.kit/deny-commands` blocks `serve` and `http-server` for that reason. A run can't edit it, and it stays correct under A.
+- Only `gc-web` differs: built with `/api` and `/rules`. Both bundles were built that way today; neither contains the API host.
+- It still loads Google Fonts (admin) and an unpkg script (student), so "only its own origin" would be false.
+**Options:**
+  A. Narrow the rule. `AGENTS.md:192-193` becomes:
+  "- Never send requests to `grammarcruncher.languages.ufl.edu`, and never serve the output of `npm run build` locally: built from `.env.example`, it talks to the production API. Both are in `.kit/deny-commands`. The `gc-web` image is the exception: `deploy/web.Dockerfile` builds with `/api` and `/rules`, so its API and Rule Engine calls go only to the origin that served it (R3, enforced by `deploy/check-bundle.sh`). Booting it locally through `deploy/compose.dev-proxy.yml` on 127.0.0.1 is allowed; agents can't, because the sandbox has no Docker socket."
+  B. Replace the rule, as `tasks.md` says. Shorter, but it invites serving a plain build, and leaves the deny entry unexplained.
+  (C. defer: D7 keeps today's line and everything else lands. The rule then wrongly forbids the smoke stack.)
+**Recommendation:** A because the hazard still exists for plain builds. Confidence: high.
+  What would change it: `.env.example` no longer naming production. If it turns out wrong: one line.
+**Timeline impact:** none, for every option.

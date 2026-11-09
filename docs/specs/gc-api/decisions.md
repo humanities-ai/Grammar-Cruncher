@@ -107,3 +107,40 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
 **Recommendation:** B if a semester start or similar is driving this, otherwise A. Confidence: low, because I don't know of an external deadline.
   What would change it: a fixed go-live date (then C, working back from it). If it turns out wrong: edit the table and run `kit-status sync gc-api`.
 **Timeline impact:** none; this records dates and moves nothing.
+
+### D-7: How should `scripts/test-db.sh` get Docker during an unattended run?            [blocks: A3, A4, A5, A7, A8]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-09 by hawthorne-prep · **Decided:** 2026-11-09
+**Answer (Trevor):** B: no exclusion. Reconfirmed after the correction that A4, A5, A7 and A8 also need Docker, so they need an attended /web-ship or a later exclusion.
+**Unblocked:** A3, A4, A5, A7, A8
+**Why it matters now:** D-3 chose Docker outside the sandbox, "each run approved or pre-approved". At night nobody can approve, and a run has no sandbox escape, so without a pre-approval five of gc-api's ten tasks can't pass.
+**Context:**
+- The overlay fixes `sandbox.allowUnsandboxedCommands: false`, and `hawthorne overlay` can add only allow rules (`hlib/overlay.sh:183,197`). `sandbox.excludedCommands` can come only from settings files, which agents can't write.
+- A run's guard checks command text only (`hooks/hawthorne-guard.sh`), and its comment says the sandbox's network rules cover what a command does inside (`hlib/policy.sh:5`).
+- A3's agent writes `test-db.sh`. It runs `test:db`, `test:differential` and `contract.sh`, also agent-written, so that code runs outside the sandbox: Docker socket (root-equivalent, D-3), `~/.ssh`, `gh` credentials, open network. Nobody reviews it first. The morning report's ref check would show a push; it wouldn't show anything else.
+- A4, A5 and A7 depend on A3, and A8 on those, so if A3 parks, all five wait.
+- The exact command takes no arguments, so agents can't run one suite alone.
+**Options:**
+  A. You add `scripts/test-db.sh` to `sandbox.excludedCommands`, plus an overlay allow rule. All ten tasks can finish tonight. Risk as above, for one night; remove the line afterwards.
+  B. No exclusion. A1, A2, A6 and A10 run tonight, and A3 parks at its verify (A9 waits on A8). You run `test-db.sh` yourself after reading it. A4, A5, A7 and A8 then need an attended `/web-ship` approving each `test-db.sh`, or an exclusion on a later night: no unattended run can reach Docker without one (corrected before Trevor reconfirmed B). Slower, nothing unreviewed leaves the sandbox.
+**Recommendation:** B, because this grants root-equivalent access to code no one has read, on a box with no one watching, and reading a roughly 60-line script in the morning is cheap. Confidence: medium.
+  What would change it: wanting gc-api finished by morning more than that protection (then A).
+  If it turns out wrong: B costs extra attended time. A's damage may not be visible in the report.
+**Timeline impact:** A none; B moves M2 until A4 to A8 have run, attended or on a later night.
+
+### D-8: May gc-api refuse or normalize values the mock stores but MySQL's typed columns can't hold?            [blocks: A2, A4, A5, A8]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-09 by web-planner · **Decided:** 2026-11-09
+**Answer (Trevor):** A: refuse or normalize. Added to the deliberate differences in design.md and to R7.
+**Unblocked:** A2, A4, A5, A8
+**Why it matters now:** design.md says anything outside its "Deliberate differences" list is a bug. These cases aren't listed, so an implementer must guess at an API contract.
+**Context:**
+- `server.js:545-546`: `Number()` keeps `1.5` and `1e30`; `start` and `due` are `BIGINT` (design.md, Data model).
+- `server.js:303,344,376,539,551`: `name`, `spelling`, `type` and `description` keep any JSON type. A `VARCHAR` turns `5` into `"5"` and rejects an object.
+- `server.js:226`: a non-object body (`[1]`, `null`) reaches routing. R7's 400 names only invalid JSON.
+- The admin form sends strings and integers (`forms/assignments/index.js:62-69`). Read, not run.
+**Options:**
+  A. Add to design.md's list: non-safe-integer `start`/`due` read as `NULL`; a non-string, non-null text field gets 400; a non-object body gets 400. About 15 lines plus tests.
+  B. Emulate the mock: store these as JSON or `DOUBLE`. Worse schema, no client benefit.
+  C. Defer. The run parks A4 if it hits one.
+**Recommendation:** A, because no client sends these. Confidence: high.
+  What would change it: old data with numeric names. If it turns out wrong: A7's import report lists them; a migration widens the column.
+**Timeline impact:** A none; B about half a day; C may move M2.
