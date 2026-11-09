@@ -15,6 +15,8 @@ All answered; the briefs and answers are in `decisions.md`. Nothing is open.
 | D-4 | What happens when a module or section in use is deleted? | R6 as written; separate admin bugfix, before M4 | |
 | D-5 | What does production start with if there is no snapshot? | Empty; `seed` is for CI and test only. Nobody is named yet to try a sample export | Question 4 of the draft |
 | D-6 | What target dates? | None | |
+| D-7 | How does `test-db.sh` get Docker during an unattended run? | No sandbox exclusion tonight: A3 parks at its verify, and A4, A5, A7, A8, A9 wait | |
+| D-8 | May gc-api refuse or normalize values typed columns can't hold? | Yes: design.md, deliberate difference 8; R7 | |
 
 **Header names** (question 3 of the draft) need no decision. `X-Remote-User`, `X-Remote-Dept` and
 `X-Remote-Affiliation` are defaults and all three are configurable. The Shibboleth dev confirms them
@@ -82,9 +84,9 @@ assignments through the student app. Neither group sees this service directly.
   that referenced it SHALL read it as `null` or omit it, as the mock does (see D-4 for what that does
   to admin's edit page).
 - R7. IF a request fails THEN THE gc-api SHALL answer with a non-2xx status and the JSON body `{ MSG }`:
-  - 400 for invalid JSON; for a non-null reference to a course, module, section, vocab list or word
-    that doesn't exist; for a module or section with no `courseid`; or for a value longer than its
-    column
+  - 400 for invalid JSON or a body that isn't a JSON object; for a non-null reference to a course,
+    module, section, vocab list or word that doesn't exist; for a module or section with no `courseid`;
+    for a value longer than its column; or for a non-null, non-string value in a text field (D-8)
   - 404 for an unknown resource or id
   - 405 for an unsupported method
   - 413 for a body over 5 MB

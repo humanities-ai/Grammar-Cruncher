@@ -1,7 +1,7 @@
 # VM deploy: tasks
 
-Starts after gc-api's A8, because the images and the smoke check need a working gc-api. Everything
-goes on one branch, `ship/vm-deploy`. Agents never deploy; Trevor runs the production actions in
+D3 to D7 are built before gc-api exists (D-4). The images and the smoke check need a working gc-api,
+so CI proves them only after gc-api merges. Everything goes on one branch, `ship/vm-deploy`. Agents never deploy; Trevor runs the production actions in
 design.md.
 
 - [x] **D1. Updater with tests first** (R9 to R13, R15).
@@ -35,11 +35,11 @@ design.md.
   - Owns those files.
   - Verify: run `docker compose config` cleanly in CI; the smoke check runs in D5.
 - [ ] **D5. Publish workflow** (R1, R4, R14). Depends on D3 and D4.
-  - Write `.github/workflows/publish.yml` (test → build → smoke → promote), with `workflow_dispatch`
-    so it can be proven on a branch.
+  - Write `.github/workflows/publish.yml` (test → build → smoke → promote), with `ship/vm-deploy` in
+    its push trigger so it can be proven on the branch (D-6), plus `workflow_dispatch`.
   - Owns `.github/workflows/publish.yml`.
-  - Verify: a `workflow_dispatch` run on the branch goes green through `smoke`. `promote` is gated
-    to `main`, so it doesn't run on the branch. Trevor triggers that run; agents don't push.
+  - Verify: plan.md's local test. The real proof: Trevor's push to `ship/vm-deploy` goes green through
+    `smoke` once gc-api has merged. `promote` is gated to `main`, so it doesn't run on the branch.
 - [ ] **D6. Runbook** (production actions).
   - Write `deploy/README.md`: VM bootstrap, `tdp-db` setup and upgrades, pre-cutover testing via a
     hosts file (R17), the cutover checklist, env files, GHCR login, timers, manual rollback and
@@ -49,8 +49,8 @@ design.md.
   - Verify: `agent-verify diff`, with the "Needs attention" items listed first in the hand-off.
 - [ ] **D7. Repo docs.**
   - Update AGENTS.md: layout (`deploy/`); Deploy section; the in-container `0.0.0.0` note; replace
-    "never serve a production build locally" with a note that the `gc-web` image talks only to its
-    own origin, which the old production rule doesn't cover — **Trevor to approve the wording**.
+    "never serve a production build locally" with the narrowed rule Trevor approved (D-7; exact text in
+    plan.md): plain builds stay banned, and the `gc-web` image is the one exception.
   - Update the root README's "Deployment" section and the header comment in
     `bitbucket-pipelines.yml`.
   - Owns those three files.

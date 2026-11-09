@@ -84,6 +84,9 @@ The differential test (R8) skips these explicitly; anything else that differs is
 6. **Length limits.** Over-long values get 400 (R7), and a vocab list's repeated module is stored once.
    The mock has no limits and keeps the duplicate.
 7. **Status codes:** 413 for an oversized body, and 503 while the database is down.
+8. **Values typed columns can't hold (D-8).** A `start` or `due` that isn't a safe integer reads as `NULL`.
+   A non-null, non-string `name`, `spelling`, `type`, `pos`, `description`, `punctuation` or `mapping` gets
+   400, and so does a body that isn't a JSON object. The mock keeps all of these. No client sends them.
 
 ## Data model (MySQL 8.4, InnoDB, `utf8mb4`)
 IDs are `VARCHAR(32)` strings. New ids continue the mock's scheme (module `m<n>`, vocab `vl<n>`,
