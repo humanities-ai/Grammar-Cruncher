@@ -567,32 +567,88 @@ test('gc-backup: B17 script executable; units as specified, with no host assumpt
   }
 });
 
-// The text is what a real client prints for a typo in backup.cnf: mysql-server 8.4's my_getopt.cc
-// reports the whole "name=value" under EE_UNKNOWN_VARIABLE. Not captured from a real client.
-test('gc-backup: B18 a failed dump keeps the first stderr line up to its first =, and nothing after', (t) => {
-  const kept = "mysqldump: [ERROR] unknown variable 'pasword";
-  const runStderr = `${kept}=${CNF_CANARY}'.\nmysqldump: second-line-marker ${CNF_CANARY}\nthird-line-marker\n`;
+// B18: the failure line's reason is a fixed label, never text from stderr (plan.md, "Backup hardening").
+// Both modes, each run checked whole: the exact line, no canary, and assertFailed's contract.
+function expectDumpLabel(t, runExit, runStderr, label) {
   for (const args of [['--daily'], ['--pre-update', 'abc1234']]) {
-    const box = setup(t, { runExit: 1, runStderr });
+    const box = setup(t, { runExit, runStderr });
     seed(box, dailies(2));
     const before = snapshot(box);
     const r = run(box, args);
-    const label = args[0];
-    assert.ok(![r.stdout, r.stderr].join('\n').includes(CNF_CANARY), `${label}: the password reached the output: ${r.stderr}`);
-    assert.ok(r.stderr.includes(kept), `${label}: the reason is kept: ${r.stderr}`);
-    assert.doesNotMatch(r.stderr, /line-marker/, `${label}: first line only`);
-    assertFailed(box, r, before, label);
+    assert.ok(![r.stdout, r.stderr].join('\n').includes(CNF_CANARY), `${args[0]}: the password reached the output: ${r.stderr}`);
+    assert.equal(r.stderr, `gc-backup: dump failed (exit ${runExit}): ${label}\n`, args[0]);
+    assertFailed(box, r, before, args[0]);
   }
+}
+
+// Each wording in the plan's table. "Can't connect" and "unknown option" are mysqldump 8.0.46's own text
+// (real-mysqldump-stderr.sh). The others need a server or a daemon, so they aren't captured from a real one:
+// the plan's wording inside the usual message.
+const DUMP_LABELS = [
+  ['Access denied', 2, "mysqldump: Got error: 1045: Access denied for user 'gc_backup'@'172.18.0.5' (using password: YES) when trying to connect\n", 'access-denied'],
+  ["Can't connect", 2, "mysqldump: Got error: 2003: Can't connect to MySQL server on '127.0.0.1:1' (111) when trying to connect\n", 'cannot-connect'],
+  ['Unknown MySQL server host', 2, "mysqldump: Got error: 2005: Unknown MySQL server host 'mysql' (-2) when trying to connect\n", 'cannot-connect'],
+  ['Unknown database', 2, "mysqldump: Got error: 1049: Unknown database 'gc' when selecting the database\n", 'unknown-database'],
+  ['unknown option', 2, "mysqldump: [ERROR] unknown option '--pasword'.\n", 'bad-credentials-file'],
+  ['unknown variable', 7, "mysqldump: [ERROR] unknown variable 'pasword=x'.\n", 'bad-credentials-file'],
+  ['No such image', 125, 'docker: Error response from daemon: No such image: mysql:8.4.\n', 'image-missing'],
+  ['Unable to find image', 125, "Unable to find image 'mysql:8.4' locally\n", 'image-missing'],
+  ['network and not found on one line', 125, 'docker: Error response from daemon: network tdp-db not found.\n', 'network-missing'],
+  ['anything else', 3, 'mysqldump: Error 2013: Lost connection to server during query\n', 'unrecognised'],
+  ['no stderr at all', 1, '', 'unrecognised'],
+  ['network alone', 125, 'docker: Error response from daemon: network is unreachable.\n', 'unrecognised'],
+  ['not found alone', 125, 'docker: Error response from daemon: volume not found.\n', 'unrecognised'],
+  ['network and not found on different lines', 125, 'docker: network is unreachable.\ndocker: volume not found.\n', 'unrecognised'],
+];
+for (const [name, runExit, runStderr, label] of DUMP_LABELS) {
+  test(`gc-backup: B18 stderr with ${name}: dump failed (exit ${runExit}): ${label}`, (t) => {
+    expectDumpLabel(t, runExit, runStderr, label);
+  });
+}
+
+const DENIED = "mysqldump: Got error: 1045: Access denied for user 'gc_backup'@'172.18.0.5' (using password: YES) when trying to connect\n";
+const WARNING = 'mysqldump: [Warning] Using a password on the command line interface can be insecure.\n';
+const LATER_LINES = [
+  ['a warning first', 2, WARNING + DENIED, 'access-denied'],
+  ['thousands of warnings first', 2, WARNING.repeat(5000) + DENIED, 'access-denied'],
+];
+for (const [name, runExit, runStderr, label] of LATER_LINES) {
+  test(`gc-backup: B18 the whole of stderr is searched: ${name} gives ${label}`, (t) => {
+    expectDumpLabel(t, runExit, runStderr, label);
+  });
+}
+
+// The first row of the plan's table that matches wins, wherever its text sits. Every neighbouring pair, with the
+// later row's text on the first line, pins the whole order.
+const TABLE_ROWS = DUMP_LABELS.filter(([, , , label], i, all) => label !== 'unrecognised' && all.findIndex((row) => row[3] === label) === i);
+TABLE_ROWS.slice(1).forEach(([laterName, , laterStderr, laterLabel], i) => {
+  const [, runExit, earlierStderr, label] = TABLE_ROWS[i];
+  test(`gc-backup: B18 the table's order decides: ${label} wins over ${laterLabel} (${laterName}) on an earlier line`, (t) => {
+    expectDumpLabel(t, runExit, laterStderr + earlierStderr, label);
+  });
 });
 
-test('gc-backup: B18 a first line with no = is kept whole', (t) => {
-  const reason = "mysqldump: Got error: 2002: Can't connect to MySQL server on 'mysql'";
-  const box = setup(t, { runExit: 2, runStderr: `${reason}\nsecond-line-marker\n` });
-  const r = run(box, ['--daily']);
-  assertFailed(box, r, {}, 'no =');
-  assert.ok(r.stderr.includes(reason), r.stderr);
-  assert.doesNotMatch(r.stderr, /line-marker/);
-});
+// mysqldump 8.0.46 printed these lines for a backup.cnf holding the canary (real-mysqldump-stderr.sh). Filtering
+// this text failed twice, so nothing of it may get through. Exits 2 and 9 are what it returned where run; the
+// = typo's exit is assumed. The "nothing but the secret" and "after a match" rows are constructed, not captured.
+const LEAKS = [
+  ['a password line with a space', 2, `mysqldump: [ERROR] unknown option '--password ${CNF_CANARY}'.\n`, 'bad-credentials-file'],
+  ['a password line with a colon', 2, `mysqldump: [ERROR] unknown option '--password: ${CNF_CANARY}'.\n`, 'bad-credentials-file'],
+  ['a mistyped key with a space', 2, `mysqldump: [ERROR] unknown option '--pasword ${CNF_CANARY}'.\n`, 'bad-credentials-file'],
+  ['a prefix of an option', 2, `mysqldump: [ERROR] unknown option '--pass ${CNF_CANARY}'.\n`, 'bad-credentials-file'],
+  ['a bare value', 2, `mysqldump: [ERROR] unknown option '--${CNF_CANARY}'.\n`, 'bad-credentials-file'],
+  ['a mistyped key with = (exit code not captured)', 2, `mysqldump: [ERROR] unknown variable 'pasword=${CNF_CANARY}'.\n`, 'bad-credentials-file'],
+  ['a value in a numeric key', 9, `mysqldump: [ERROR] Unknown suffix 'C' used for variable 'port' (value '${CNF_CANARY}').\nmysqldump: [ERROR] mysqldump: Error while setting value '${CNF_CANARY}' to 'port'.\n`, 'unrecognised'],
+  ['an include of the secret, no other error', 2, `mysqldump: Can't get stat of '${CNF_CANARY}' (OS errno 2 - No such file or directory)\n`, 'unrecognised'],
+  ['an include of the secret, whole output with no server', 2, `mysqldump: Can't get stat of '${CNF_CANARY}' (OS errno 2 - No such file or directory)\nmysqldump: [ERROR] Stopped processing the 'include' directive in file /run/gc/backup.cnf at line 5.\nmysqldump: Got error: 2003: Can't connect to MySQL server on '127.0.0.1:1' (111) when trying to connect\n`, 'cannot-connect'],
+  ['a line that is nothing but the secret', 1, `${CNF_CANARY}\n`, 'unrecognised'],
+  ['the secret on a line after a match', 2, `${DENIED}${CNF_CANARY}\n`, 'access-denied'],
+];
+for (const [name, runExit, runStderr, label] of LEAKS) {
+  test(`gc-backup: B18 no stderr text leaks, ${name}: only the label ${label}`, (t) => {
+    expectDumpLabel(t, runExit, runStderr, label);
+  });
+}
 
 // Stale means older than a day, by mtime. A younger one may belong to a live run beside this one.
 const PLANTED_TEMPS = ['.tmp.stale-dump', '.tmp.stale-err', '.tmp.young'];
@@ -654,5 +710,29 @@ for (const [label, args, kind, future, keep, env] of retentionCases) {
     const file = assertOk(box, r, kind);
     const newest = [...future].sort().slice(future.length - (keep - 1));
     assertHolds(box, before, [path.basename(file), ...newest]);
+  });
+}
+
+// Decimal even when zero-padded; zero and anything that isn't a number fall back to 5 (plan.md, "Backup
+// hardening"). Twelve older dumps, so each value leaves something to delete and this run's file is the newest.
+const KEEP_VALUES = [
+  ['08', 8],
+  ['09', 9],
+  ['010', 10],
+  ['0', 5],
+  ['00', 5],
+  ['000', 5],
+  ['abc', 5],
+  ['3x', 5],
+  ['-1', 5],
+  ['', 5],
+];
+for (const [value, keep] of KEEP_VALUES) {
+  test(`gc-backup: B21 GC_PREUPDATE_KEEP=${JSON.stringify(value)} keeps ${keep}: exit 0, ok, this run's file survives`, (t) => {
+    const box = setup(t);
+    seed(box, preupdates(12));
+    const before = snapshot(box);
+    const file = assertOk(box, run(box, ['--pre-update', 'abc1234'], { GC_PREUPDATE_KEEP: value }), 'pre-update');
+    assertHolds(box, before, [path.basename(file), ...preupdates(keep - 1)]);
   });
 }
