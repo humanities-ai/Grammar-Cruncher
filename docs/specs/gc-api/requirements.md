@@ -4,17 +4,16 @@ Draft of 2026-10-28, revised 2026-11-09 against the current code. **Not yet appr
 spec: `docs/specs/vm-deploy/` (how this runs on the UF VM). `vm-deploy` and `rule-engine-prod` cite
 these requirements by number, so R1 to R25 keep their numbers and new ones are added at the end.
 
-## Open decisions
-Briefs are in `decisions.md`, answered with `/decide gc-api`. The spec below is written as if each
-recommendation is taken. Earliest-blocking first:
+## Decisions from `/decide` (Trevor, 2026-11-09)
+All answered; the briefs and answers are in `decisions.md`. Nothing is open.
 
-| Id | Decision | Default in this spec | Replaces |
+| Id | Decision | Answer | Replaces |
 |---|---|---|---|
 | D-1 | Should gc-api's branch also make admin show rejected requests? | Yes: R32, task A10 | |
-| D-2 | Who counts as an instructor at launch? | Allow-list, plus a configurable rule that stays off until UF confirms values (R14) | Questions 1 and 2 of the 2026-10-28 draft |
+| D-2 | Who counts as an instructor at launch? | Any UF staff or faculty, in any department, with no individual list (R14) | Questions 1 and 2 of the 2026-10-28 draft |
 | D-3 | How do agents get a throwaway MySQL? | `scripts/test-db.sh`, Docker outside the sandbox | |
-| D-4 | What happens when a module or section in use is deleted? | R6 as written; separate admin bugfix | |
-| D-5 | What does production start with if there is no snapshot? | Empty; `seed` is for CI and test only | Question 4 of the draft |
+| D-4 | What happens when a module or section in use is deleted? | R6 as written; separate admin bugfix, before M4 | |
+| D-5 | What does production start with if there is no snapshot? | Empty; `seed` is for CI and test only. Nobody is named yet to try a sample export | Question 4 of the draft |
 | D-6 | What target dates? | None | |
 
 **Header names** (question 3 of the draft) need no decision. `X-Remote-User`, `X-Remote-Dept` and
@@ -32,9 +31,9 @@ at hand-off (design.md, "Production actions").
    Another dev owns the Shibboleth SP; this spec defines only the seam (R13 to R18).
 6. **Students sign in too.** Every API route except `/healthz` needs a UF identity. Student reads
    still don't record who the student is (R17).
-7. **Instructors are identified by department:** people in UF's Department of Languages,
-   Literatures, and Cultures (LLC). An explicit allow-list stays as an override. New facts on whether
-   UF releases that attribute are in D-2.
+7. **Instructors were to be identified by department:** people in UF's Department of Languages,
+   Literatures, and Cultures (LLC). **D-2 changes this for now:** any UF staff or faculty member is an
+   instructor. R14 keeps the department setting, so narrowing to LLC later is a config change.
 
 ## Context
 Both apps talk to one backend API for all content. The dictionary, courses/modules/sections, vocab
@@ -125,16 +124,17 @@ assignments through the student app. Neither group sees this service directly.
   named by `AUTH_USER_HEADER` (default `X-Remote-User`). IF it is missing or empty THEN gc-api SHALL
   answer 401 `{ MSG }` and not touch the database.
 - R14. [PROPERTY] WHILE `AUTH_MODE` is `header`, an identity is an **instructor** WHEN either:
-  - it is in `GC_INSTRUCTORS`, or
+  - it is in `GC_INSTRUCTORS` (optional; empty at launch), or
   - the header named by `AUTH_DEPT_HEADER` (default `X-Remote-Dept`) holds a value in
     `GC_INSTRUCTOR_DEPTS` *and* the header named by `AUTH_AFFILIATION_HEADER` (default
-    `X-Remote-Affiliation`) holds a value in `GC_INSTRUCTOR_AFFILIATIONS` (default
-    `faculty;staff;employee`).
+    `X-Remote-Affiliation`) holds a value in `GC_INSTRUCTOR_AFFILIATIONS` (default `faculty;staff`).
 
-  An empty `GC_INSTRUCTOR_DEPTS` SHALL turn the rule off. It SHALL never mean "any department". An
-  empty `GC_INSTRUCTOR_AFFILIATIONS` SHALL also turn the rule off; only the literal value `*` drops the
-  affiliation test. `AUTH_DEPT_HEADER` may name any attribute the proxy passes, such as a UFAD group,
-  with no code change (D-2).
+  An empty or unset `GC_INSTRUCTOR_DEPTS` SHALL turn the rule off, and so SHALL an empty
+  `GC_INSTRUCTOR_AFFILIATIONS`. Empty SHALL never mean "any". Only the literal value `*` drops one test.
+  IF both are `*` THEN gc-api SHALL refuse to start, because that would make every student an
+  instructor. **D-2's launch settings are `GC_INSTRUCTOR_DEPTS=*` and
+  `GC_INSTRUCTOR_AFFILIATIONS=faculty;staff`.** Narrowing later needs only a config change: a department
+  value, or `AUTH_DEPT_HEADER` naming another attribute the proxy passes, such as a UFAD group.
 
   Only an instructor SHALL be able to call POST, PUT or DELETE on any resource, or read any route not
   listed in R15 (`assignment-admin`, `stat`, `module`, `section`, `vocab` and anything unknown). Any
@@ -205,7 +205,8 @@ assignments through the student app. Neither group sees this service directly.
   be JSON). A 401 SHALL say the session has expired and to sign in again in a new tab and then retry.
   It SHALL NOT reload or navigate, so the form keeps what the instructor typed. Rule Engine requests
   SHALL stay silent, as today. The rejection SHALL still propagate, so the rest of the four-beat chain
-  doesn't run and the form doesn't redirect as if the save worked.
+  doesn't run and the form doesn't redirect as if the save worked, and so the two bulk-add flows
+  (`BulkAddWords.jsx`, `VocabList.jsx`), which already catch their own errors, keep showing them per row.
 
 ## What changes and what must not
 - **New:** `apps/api/` (workspace `gc-api`), its CI workflow, `scripts/test-db.sh`, and a `--target api`
@@ -218,17 +219,23 @@ assignments through the student app. Neither group sees this service directly.
 - **Root lockfile:** gains gc-api's dependencies, installed *inside* `apps/api/node_modules`. The root
   `node_modules` must still hold only workspace links (AGENTS.md "Never").
 
-**Known limit, stated rather than fixed:** a student whose session expires sees the Rule Engine panels
-degrade and any new backend read fail, logged only to the console. That loses nothing while the page
-stays open, but reloading to sign in loses the sentence, because nothing is persisted.
+**Known limits, stated rather than fixed:**
+- A student whose session expires sees the Rule Engine panels degrade and any new backend read fail,
+  logged only to the console. That loses nothing while the page stays open, but reloading to sign in
+  loses the sentence, because nothing is persisted.
+- **Under D-2, any UF staff or faculty member, in any department, can change or delete all content.**
+  The controls are the write log (R17) and `vm-deploy`'s dumps, and restoring one is manual. Tightening it
+  needs a department or group value from UF IAM.
+- **People whose UF affiliation isn't staff or faculty get a 403,** which may include graduate TAs (a
+  guess until UF IAM confirms). `GC_INSTRUCTORS` can admit individuals if that turns out to matter.
 
 ## Milestones
-Targets stay `none` until D-6 is answered. M3 and M4 also depend on `vm-deploy` D3 to D7, the UF VM and
-the Shibboleth dev.
+No target dates (D-6). M3 and M4 also depend on `vm-deploy` D3 to D7, the UF VM and the Shibboleth dev.
+M4 also needs the admin bugfix from D-4.
 
 | id | milestone | target |
 |---|---|---|
-| M1 | Spec approved: Trevor has approved this spec and answered D-1 to D-3 | none |
+| M1 | Spec approved: Trevor has approved this spec | none |
 | M2 | Green in CI: gc-api passes its unit, db, differential and contract suites on GitHub Actions (A8, A10) | none |
 | M3 | On the VM: the whole stack is usable behind Shibboleth through a hosts-file override (vm-deploy R17) | none |
 | M4 | Cutover: public DNS points at the VM and gc-api is the production backend | none |

@@ -156,7 +156,7 @@ imports it.
 |---|---|---|
 | No identity (`AUTH_MODE=header`) | `GET /healthz`, CORS preflight from a listed origin | `auth.js`, before routing |
 | Any UF identity | GET `course`, `word`, `word/spelling`, `assignment-student`, `assignment-section` | `auth.js` route classification |
-| Instructor: in `GC_INSTRUCTORS`, or matching the attribute rule (R14) | everything | `auth.js` |
+| Instructor (R14): at launch, any UF staff or faculty member (D-2); `GC_INSTRUCTORS` is optional | everything | `auth.js` |
 
 The identity headers can be trusted only because gc-api is reachable **only from the proxy**: its port is
 never published on the host, it lives on the compose network (vm-deploy R6), and the proxy
@@ -165,9 +165,11 @@ table in `auth.js`. Unknown routes are denied to non-instructors (fail closed).
 
 **What the headers carry at UF.** UF's SSO page names `primary-affiliation`, `glid`, `mail` and
 multivalued `UFAD_Groups`, and its example uses uppercase values, which is why comparison is
-case-insensitive (R14). The page isn't a full catalog, so the department attribute is still to be
-confirmed (D-2). `AUTH_USER_HEADER` is opaque to gc-api: whatever the proxy puts in it (eppn or `glid`)
-must be what `GC_INSTRUCTORS` lists, and `rule-engine-prod`'s `IDENTITY_HEADER` shares the same value.
+case-insensitive (R14). D-2's launch rule needs only the affiliation, so **the proxy must set
+`X-Remote-Affiliation` from `primary-affiliation`** or an equivalent UF confirms. Without it nobody is an
+instructor. Launch doesn't need a department attribute. `AUTH_USER_HEADER` is opaque to gc-api: whatever
+the proxy puts in it (eppn or `glid`) goes in the write log and must be what `GC_INSTRUCTORS` lists if that
+is ever used, and `rule-engine-prod`'s `IDENTITY_HEADER` shares the same value.
 
 **Session expiry:** the proxy must answer `/api/*` without a session with **401**, not a redirect
 to the UF IdP, or the apps' XHRs fail as opaque network errors (a seam requirement for the
@@ -184,6 +186,9 @@ chain. Instead there is **one response interceptor**, installed once at startup:
   401, 403, 500, non-JSON bodies and network errors, and `installBackendErrorAlerts(axios, store)`.
 - It acts only on URLs under the backend base that `apiParser` would use. Admin's Rule Engine calls use
   the same axios and must stay quiet (AGENTS.md, "Two HTTP surfaces").
+- The two bulk-add flows go through it as well. `BulkAddWords.jsx:155,195` and `VocabList.jsx:179` call
+  the backend directly and catch their own errors, so they keep their per-row messages and also get a
+  banner. That's wanted on a 401, where it explains why every row failed. A10 tests both.
 - It dispatches the existing `UPDATE_ALERT` with `{ message, type: "error", status, statusText }`, then
   **re-rejects**, so the chain still stops and the form doesn't get its `submitted` flag.
 - No new action types. The file is a plain module, so the class-components rule doesn't apply to it.
@@ -239,6 +244,9 @@ declares `-- min-code-schema: N` in its header, defaulting to the current floor.
   loading view; see the known limit in requirements.md.
 
 ## Security and privacy
+- **Write access is broad by decision (D-2):** any UF staff or faculty member can change or delete all
+  content. Nothing limits it to LLC until a department or group value is configured. What's left is
+  detection and recovery: the write log (R17) and the dumps (vm-deploy R10, R16), restored by hand.
 - No student data is stored. Reads don't log identity (R17). A student's eppn reaches a log only if they
   attempt a write, which admin's UI lets any signed-in person try and which gets a 403. Instructor eppns
   appear in write logs and in `GC_INSTRUCTORS`. Department and affiliation values are used for the
@@ -257,14 +265,16 @@ declares `-- min-code-schema: N` in its header, defaulting to the current floor.
    `CREATE DATABASE gc CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin; CREATE USER 'gc_api'@'%' IDENTIFIED BY '…';
    GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES ON gc.* TO 'gc_api'@'%';`
    (no grants on ECS's database; `gc_backup` is separate, see vm-deploy's plan).
-2. Set `DATABASE_URL`, `AUTH_MODE=header`, `GC_INSTRUCTORS=<eppns>` and `NODE_ENV=production` in the VM's
-   gc-api env file. Add `GC_INSTRUCTOR_DEPTS`, `AUTH_DEPT_HEADER` and `GC_INSTRUCTOR_AFFILIATIONS` once
-   D-2's values are known. vm-deploy's compose notes list only the first four, so D4 must allow the others.
+2. Set `DATABASE_URL`, `AUTH_MODE=header`, `NODE_ENV=production`, `GC_INSTRUCTOR_DEPTS=*` and
+   `GC_INSTRUCTOR_AFFILIATIONS=faculty;staff` in the VM's gc-api env file (D-2). `GC_INSTRUCTORS` stays
+   empty. vm-deploy's compose notes list `GC_INSTRUCTORS` and not the two rule settings, so D4 must add them.
 3. With the Shibboleth dev, from UF's [SSO page](https://it.ufl.edu/iam/authentication-systems/single-sign-on/):
    - A new SP needs a risk assessment, then an entry in the SP Registry by a technical or security
      contact, and annual recertification. Attribute changes go by SP Request ticket to the IAM team.
-   - Ask IAM: which attribute carries a person's department and what is LLC's value? What affiliation does
-     a graduate TA have? Is a UFAD group for LLC instructors a better fit?
+   - Needed for launch: release of the identity attribute and `primary-affiliation`, and whether its
+     values are what R14 expects. What affiliation does a graduate TA have?
+   - Needed only to narrow D-2 later: which attribute carries a person's department and what is LLC's
+     value? Is a UFAD group for LLC instructors a better fit?
    - Agree the three header names, and that the proxy deletes client copies and answers `/api/*` with 401.
 4. If a snapshot of the old data is obtained, run `import` once before cutover. Otherwise start empty, and
    don't `seed` production (D-5). vm-deploy's production action 6 says "or seed", which D-5 narrows.

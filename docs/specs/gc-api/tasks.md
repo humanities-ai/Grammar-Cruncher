@@ -51,9 +51,11 @@ A8. "DB verify" means `scripts/test-db.sh`, which exists from A3 on and needs Do
 - [ ] A6: Auth and CORS (R13 to R18).
   - Write the tests first: a property that no non-instructor identity reaches a write or an instructor-only
     read under any generated route, method or header set (user, department and affiliation values,
-    including multi-valued, blank, uppercase and look-alike values such as `LLC2`); an empty
-    `GC_INSTRUCTOR_DEPTS` or `GC_INSTRUCTOR_AFFILIATIONS` granting nobody; `*` dropping only the affiliation
-    test; 401 without the header; refusal to start in production without `header` mode; CORS echoes only
+    including multi-valued, blank, uppercase and look-alike values such as `LLC2`); D-2's launch settings
+    admitting `STAFF` and `FACULTY` from any department and refusing `STUDENT`, `GUEST` and a missing
+    affiliation; an empty or unset `GC_INSTRUCTOR_DEPTS`, or an empty `GC_INSTRUCTOR_AFFILIATIONS`, granting
+    nobody; `*` dropping only its own test; refusal to start when both are `*`; 401 without the header;
+    refusal to start in production without `header` mode; CORS echoes only
     listed origins and preflights need no identity; write logs carry no bodies and include refused
     attempts, and reads carry no identity.
   - Owns `src/auth.js`, `test/unit/auth.test.js`, `test/unit/auth.property.test.js`.
@@ -89,7 +91,8 @@ A8. "DB verify" means `scripts/test-db.sh`, which exists from A3 on and needs Do
   - Write the tests first: Jest for `alertForRejection` (400 with `MSG`, 401, 403, 500, non-JSON body, network
     error), and that a Rule Engine URL dispatches nothing and every case re-rejects. A Playwright spec
     intercepts a backend write with 401 and 403 and checks the banner, no redirect, and that typed values
-    remain.
+    remain. It also checks that both bulk-add flows (`BulkAddWords.jsx`, `VocabList.jsx`) still show their
+    per-row errors alongside the banner.
   - Then write the interceptor and install it where admin creates its store.
   - Owns `apps/admin/src/utils/backendErrors.js` and its test, `apps/admin/src/utils/configureStore.js` (one
     added call), and one new spec in `e2e/tests/`.
