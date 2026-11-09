@@ -38,6 +38,7 @@
 // it gets a real ENOSPC from the kernel. A moved symlink lands as an empty file, which is what a real
 // full disk leaves, so a write_atomic that carries on after a failed write truncates the state file.
 // world.failMvTo(name) makes moves onto that state file fail.
+// world.fakeTool(tool, body) puts one more sh tool on PATH, logged the same way, and replaces any there already.
 
 const { test } = require("node:test");
 const assert = require("node:assert");
@@ -63,7 +64,7 @@ const revisionOf = (name) => hex("sha1", name);
 const digestsFile = (name) => SERVICES.map((s) => `${s} ${release(name)[s]}\n`).join("");
 const sleepMs = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const REAL_TOOL = Object.fromEntries(
-  ["mktemp", "mv"].map((tool) => [tool, spawnSync("sh", ["-c", `command -v ${tool}`], { encoding: "utf8" }).stdout.trim()])
+  ["mktemp", "mv", "rm"].map((tool) => [tool, spawnSync("sh", ["-c", `command -v ${tool}`], { encoding: "utf8" }).stdout.trim()])
 );
 
 // Turned into the source of the fake tools with toString(), so it can use nothing but `cfg`.
@@ -383,19 +384,19 @@ function newWorld(t, opts = {}) {
   };
   for (const tool of ["docker", "mysql", "zcat", "gunzip"]) fake(path.join(bin, tool), tool);
   fake(backupCmd, "backup");
-  if (opts.stateTools) {
-    // sh, not node: a run makes many of these calls. The paths hold nothing JSON needs to escape.
-    const shellFake = (tool, body) =>
-      fs.writeFileSync(
-        path.join(bin, tool),
-        `#!/bin/sh
+  // sh, not node: a run makes many of these calls. The paths hold nothing JSON needs to escape.
+  const shellFake = (tool, body) =>
+    fs.writeFileSync(
+      path.join(bin, tool),
+      `#!/bin/sh
 args=
 for a in "$@"; do args="$args\${args:+,}\\"$a\\""; done
 printf '{"tool":"${tool}","kind":"${tool}","argv":[%s]}\\n' "$args" >>'${callLog}'
 ${body}
 `,
-        { mode: 0o755 }
-      );
+      { mode: 0o755 }
+    );
+  if (opts.stateTools) {
     shellFake(
       "mktemp",
       `tmp=$('${REAL_TOOL.mktemp}' "$@") || exit $?
@@ -437,6 +438,7 @@ exec '${REAL_TOOL.mv}' "$@"`
     fakeBackup: (file) => fake(file, "backup"),
     setDiskFull: (on) => (on ? fs.writeFileSync(diskFullMarker, "") : fs.rmSync(diskFullMarker, { force: true })),
     failMvTo: (name) => (name ? fs.writeFileSync(failMvFile, name) : fs.rmSync(failMvFile, { force: true })),
+    fakeTool: shellFake,
     // Names only: a temp file left behind by a failed write is a symlink to /dev/full, which never ends if read.
     stateNames: () => fs.readdirSync(stateDir).sort(),
     env: (extra = {}) => ({
@@ -716,6 +718,21 @@ test("gc-update: harness: the disk-full switch is a real ENOSPC, and a moved tem
   assert.strictEqual(sh("sync x").status, 0);
   assert.deepStrictEqual(w.callsOf("sync").map((c) => c.argv), [["x"]]);
   assert.strictEqual(w.callsOf("mv").length, 3);
+});
+
+test("gc-update: harness: fakeTool runs its body, logs the call, and replaces a state tool", (t) => {
+  const w = newWorld(t, { stateTools: true });
+  w.fakeTool("sync", 'if [ $# -gt 0 ]; then exit 3; fi\nexit 0');
+  assert.strictEqual(w.tool("sync", "x").status, 3);
+  assert.strictEqual(w.tool("sync").status, 0);
+  assert.deepStrictEqual(w.callsOf("sync").map((c) => c.argv), [["x"], []], "a call with no operand can be told apart");
+  w.fakeTool("rm", `case "$*" in *keep*) exit 1;; esac\nexec '${REAL_TOOL.rm}' "$@"`);
+  fs.writeFileSync(w.state("keep"), "text");
+  fs.writeFileSync(w.state("gone"), "text");
+  assert.strictEqual(w.tool("rm", "-f", w.state("keep")).status, 1);
+  assert.strictEqual(w.tool("rm", "-f", w.state("gone")).status, 0);
+  assert.deepStrictEqual(w.stateNames(), ["keep"]);
+  assert.deepStrictEqual(w.callsOf("rm").map((c) => c.argv), [["-f", w.state("keep")], ["-f", w.state("gone")]]);
 });
 
 test("gc-update: harness: up can write noise, exit with a chosen code, fill the disk, and logs the rollback file", (t) => {
@@ -1983,6 +2000,111 @@ test("gc-update: U41 a first run has no rollback point: no file at up, and a sta
   expectEvent(stale.run(quickFailure), "no-rollback-point", 1);
   expectUps(stale, "B");
 });
+
+// failMvTo("digests.override.yml") would fail at step 11. This one matches the source file as well, so only
+// step 13's own mv fails: `up` of the bad release has already run, and the temp-file writes all go through.
+test("gc-update: U41 only step 13's mv fails: rollback-failed, exit 1, no second up of the bad release, current unchanged", (t) => {
+  const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, scenario: unhealthy("B") });
+  w.fakeTool(
+    "mv",
+    `for a in "$@"; do src=$dest; dest=$a; done
+if [ "$(basename -- "$src")" = digests.rollback.yml ] && [ "$(basename -- "$dest")" = digests.override.yml ]; then exit 1; fi
+exec '${REAL_TOOL.mv}' "$@"`
+  );
+  const r = w.run(quickFailure);
+  expectEvent(r, "rollback-failed", 1);
+  assert.doesNotMatch(r.output, /^gc-update: (rolled-back|updated)/m);
+  expectLogFormat(r);
+  assert.deepStrictEqual(w.callsOf("mv").at(-1).argv.slice(-2), [w.state("digests.rollback.yml"), w.state("digests.override.yml")], "step 13 tried the mv");
+  expectUps(w, "B");
+  expectRunning(w, "B");
+  expectState(w, { current: "A", previous: "A", bad: "B" });
+  const from = w.calls().length;
+  expectReapplied(w, w.run(), "A", from);
+  expectEvent(w.run(), "skip-bad-revision", 0);
+  expectUps(w, "B", "A");
+});
+
+// Fails for that one file, with the message real rm prints, which must not reach the log either.
+const rmCantRemoveRollback = `for a in "$@"; do
+  if [ "$(basename -- "$a")" = digests.rollback.yml ]; then
+    echo "rm: cannot remove '$a': Read-only file system" >&2
+    exit 1
+  fi
+done
+exec '${REAL_TOOL.rm}' "$@"`;
+const triedToRemoveRollback = (w) =>
+  assert.ok(w.callsOf("rm").some((c) => c.argv.includes(w.state("digests.rollback.yml"))), "the script tried to remove the rollback file");
+
+test("gc-update: U43 the rollback file can't be removed after a healthy deploy: state-cleanup-warning, updated, exit 0, prune runs, current is new", (t) => {
+  const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" } });
+  w.fakeTool("rm", rmCantRemoveRollback);
+  const r = w.run();
+  expectEvent(r, "updated", 0);
+  expectLogFormat(r);
+  assert.deepStrictEqual(eventsOf(r), ["state-cleanup-warning", "updated"], r.output);
+  triedToRemoveRollback(w);
+  assert.deepStrictEqual(removed(w), refsList("Z"), "prune still runs");
+  expectRunning(w, "B");
+  expectState(w, { current: "B", previous: "A" });
+  assert.deepStrictEqual(overrideRefs(stateFile(w, "digests.rollback.yml")), refsOf("A"), "the leftover is still there");
+});
+
+test("gc-update: U43 with that leftover the next tick is a noop, and a later failed update rolls back to the new current, not to the leftover", (t) => {
+  const w = newWorld(t, { current: "A", previous: "Z", remote: { main: "B" }, releases: ["C"], scenario: unhealthy("C") });
+  w.fakeTool("rm", rmCantRemoveRollback);
+  expectEvent(w.run(), "updated", 0);
+  assert.deepStrictEqual(overrideRefs(stateFile(w, "digests.rollback.yml")), refsOf("A"), "the leftover holds the old release");
+
+  const noop = w.run();
+  expectEvent(noop, "noop", 0);
+  assert.deepStrictEqual(eventsOf(noop), ["noop"], noop.output);
+  expectUps(w, "B");
+  expectRunning(w, "B");
+
+  pointMain(w, "C");
+  const failed = w.run(quickFailure);
+  expectEvent(failed, "rolled-back", 1);
+  expectLogFormat(failed);
+  expectUps(w, "B", "C", "B");
+  expectRunning(w, "B");
+  expectState(w, { current: "B", previous: "B", bad: "C" });
+});
+
+// Real sync, checked on this box: exit 1 when it can't sync the file, and exit 0 with no operand, because a bare
+// sync(2) has no way to report an error. So a fallback to it would forgive every failed fsync.
+const syncFailsOnFile = `if [ $# -gt 0 ]; then
+  echo "sync: error syncing '$1': Input/output error" >&2
+  exit 1
+fi
+exit 0`;
+const syncFailures = [
+  ["the rollback point's first write", "previous", { current: "A", previous: "Z", badRevision: revisionOf("Y"), remote: { main: "B" } }],
+  ["a first run's deploy override", "override", { remote: { main: "B" } }],
+];
+for (const [name, step, opts] of syncFailures) {
+  test(`gc-update: U44 sync fails on ${name}: no bare sync, mv not reached, no temp file, target unchanged, state-write-failed, no up`, (t) => {
+    const w = newWorld(t, { stateTools: true, ...opts });
+    fs.writeFileSync(w.state("digests.override.yml"), "services: {}\n");
+    w.fakeTool("sync", syncFailsOnFile);
+    const before = stateBytes(w);
+    const r = w.run();
+    assert.deepStrictEqual(w.callsOf("sync").filter((c) => c.argv.length === 0), [], "no fallback to a bare sync");
+    assert.deepStrictEqual(w.callsOf("mv"), [], "a file whose fsync failed never reaches mv");
+    expectEvent(r, "state-write-failed", 1);
+    assert.match(r.output, new RegExp(`^gc-update: state-write-failed step=${step}$`, "m"));
+    expectNotUpdated(r);
+    expectLogFormat(r);
+    expectUntouched(w, before);
+    assert.deepStrictEqual(w.callsOf("up"), []);
+    const syncs = w.callsOf("sync");
+    assert.ok(syncs.length > 0, "sync was called");
+    for (const { argv } of syncs) {
+      assert.strictEqual(argv.length, 1, `one operand: sync ${argv.join(" ")}`);
+      assert.strictEqual(path.dirname(argv[0]), w.stateDir, "it syncs the temp file");
+    }
+  });
+}
 
 test("gc-update: U42 a symlinked updater finds gc-backup.sh beside its real path, not beside the link", (t) => {
   const w = newWorld(t, { current: "A", remote: { main: "B" } });

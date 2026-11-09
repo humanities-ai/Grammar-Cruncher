@@ -96,7 +96,7 @@ write_atomic() {
   mkdir -p -m 0700 "$STATE_DIR" 2>/dev/null || return 1
   tmp=$(mktemp "$STATE_DIR/.tmp.XXXXXX" 2>/dev/null) || return 1
   if ! printf '%s\n' "$content" >"$tmp" 2>/dev/null ||
-    ! { sync "$tmp" 2>/dev/null || sync 2>/dev/null; } ||
+    ! sync "$tmp" 2>/dev/null ||
     ! mv -f "$tmp" "$file" 2>/dev/null; then
     rm -f "$tmp" 2>/dev/null || true
     return 1
@@ -317,7 +317,7 @@ fi
 if ((healthy)); then
   write_atomic "$STATE_DIR/current.digests" "$(digests_text REMOTE)" ||
     die 1 state-write-failed step=current
-  rm -f "$STATE_DIR/digests.rollback.yml"
+  rm -f "$STATE_DIR/digests.rollback.yml" 2>/dev/null || log state-cleanup-warning file=digests.rollback.yml
   log updated revision="$REVISION" tag="$TAG"
   prune_images || log prune-warning reason=prune-failed
   exit 0
