@@ -4,14 +4,14 @@ Starts after gc-api's A8, because the images and the smoke check need a working 
 goes on one branch, `ship/vm-deploy`. Agents never deploy; Trevor runs the production actions in
 design.md.
 
-- [ ] **D1. Updater with tests first** (R9 to R13, R15).
+- [x] **D1. Updater with tests first** (R9 to R13, R15).
   - Write `deploy/vm/test/gc-update.test.js` first (stub `docker`, temp state dir): no-op, update,
     rollback, label mismatch, bad-revision skip, interrupted-run recovery, lock held.
   - Then write `gc-update.sh` and the systemd service and timer.
   - Wire the test into `EXTRA_FAST_CMD`.
   - Owns `deploy/vm/{gc-update.sh,gc-update.service,gc-update.timer,test/}`, `.kit/verify.env`.
   - Verify: `agent-verify fast`.
-- [ ] **D2. Backup** (R16).
+- [x] **D2. Backup** (R16).
   - Write `gc-backup.sh` (dump, 14-day retention), its timer, and a stubbed test (retention keeps
     exactly 14).
   - Owns `deploy/vm/{gc-backup.sh,gc-backup.service,gc-backup.timer}`,
