@@ -9,6 +9,7 @@ const http = require("node:http");
 const { HttpError, toResponse, safeCode } = require("./errors");
 const { loadAuthConfig, authorize, locate } = require("./auth");
 const db = require("./db");
+const { route } = require("./routes");
 
 const BODY_LIMIT = 5000000;
 const JSON_TYPE = "application/json; charset=utf-8";
@@ -233,9 +234,7 @@ function main(settings = process.env) {
     error: (line) => process.stderr.write(`${line}\n`),
   };
   const server = createServer({
-    route: () => {
-      throw new HttpError(503, "The service is temporarily unavailable.");
-    }, // A3: the router
+    route,
     auth: (req) => authorize(req, config),
     state: db.state,
     health: db.health,
