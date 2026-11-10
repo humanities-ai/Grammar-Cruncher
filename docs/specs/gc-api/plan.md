@@ -13,6 +13,15 @@ Answered by Trevor on 2026-11-09; the briefs are in `decisions.md`. Nothing is o
 1. **D-7: no sandbox exclusion for `scripts/test-db.sh` tonight.** A1, A2, A6 and A10 run. **A3 parks at its verify**,
    and A4, A5, A7, A8 and A9 wait. See A3's "At the verify step" and "Morning actions".
 2. **D-8: option A.** Added to design.md's deliberate differences, written out as P11 below.
+3. **D-9 (2026-11-10) supersedes D-7 for the run after A3.** Trevor excludes `scripts/test-db.sh` from the sandbox, so
+   A4, A5, A7 and A8 verify against a real MySQL unattended. A3's "At the verify step" no longer applies to them:
+   exit 3 from `test-db.sh` is now a real failure (`--infra docker`). **A8's gate:** its implementer changes
+   `scripts/test-db.sh` but never runs it. Before anyone runs the rewritten script, the lead has `web-reviewer` check
+   that file's diff against the rules in its own header comment (each docker call names `$RUN` apart from `info` and
+   one read-only `ps`; no prune or removal by filter or list; no bind, socket or `--privileged` mount, no
+   `--network host`; port on 127.0.0.1 only; passwords never on a command line; no env file read; no skip path),
+   plus no new network call or path outside the repo. A clean review lets it run; any finding parks A8
+   (`--kind question`). No task other than A8 may change `scripts/test-db.sh`.
 
 Nothing is needed under `.kit/`, `.githooks/` or `.claude/settings*` during the run:
 - `.kit/verify.env` (RISK_PATHS) is removed from A1's owned files. The lead commits that one change on the base

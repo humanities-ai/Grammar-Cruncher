@@ -109,7 +109,7 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
 **Timeline impact:** none; this records dates and moves nothing.
 
 ### D-7: How should `scripts/test-db.sh` get Docker during an unattended run?            [blocks: A3, A4, A5, A7, A8]  [reversible: yes]
-**Status:** decided · **Raised:** 2026-11-09 by hawthorne-prep · **Decided:** 2026-11-09
+**Status:** superseded · **Raised:** 2026-11-09 by hawthorne-prep · **Decided:** 2026-11-09 · **Superseded:** 2026-11-10 by D-9
 **Answer (Trevor):** B: no exclusion. Reconfirmed after the correction that A4, A5, A7 and A8 also need Docker, so they need an attended /web-ship or a later exclusion.
 **Unblocked:** A3, A4, A5, A7, A8
 **Why it matters now:** D-3 chose Docker outside the sandbox, "each run approved or pre-approved". At night nobody can approve, and a run has no sandbox escape, so without a pre-approval five of gc-api's ten tasks can't pass.
@@ -144,3 +144,22 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
 **Recommendation:** A, because no client sends these. Confidence: high.
   What would change it: old data with numeric names. If it turns out wrong: A7's import report lists them; a migration widens the column.
 **Timeline impact:** A none; B about half a day; C may move M2.
+
+### D-9: Should tonight's run get a sandbox exclusion for `scripts/test-db.sh`, so A4 onward can verify unattended?            [blocks: A4, A5, A7, A8]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-10 by hawthorne-prep · **Supersedes:** D-7 · **Decided:** 2026-11-10
+**Answer (Trevor):** B, amended (Trevor, 2026-11-10): "Run all of it, but review the rewrite of test-db.sh before running." Exclude `scripts/test-db.sh` from the sandbox for A4 to A8 in tonight's run. A8's implementer writes its test-db.sh changes without running them; the lead then has web-reviewer (Claude + Codex) check that diff against the script's header rules (every docker call names $RUN apart from `info` and one read-only `ps`; no prune or removal by filter; no bind, socket or --privileged mounts, no --network host; port on 127.0.0.1 only; passwords never on a command line; no env file read; no skip path). Only a clean review lets it run; any finding parks A8. Trevor chose an agent review tonight over reviewing it himself in the morning. Trevor removes the exclusion from ~/.claude/settings.json after the run.
+**Unblocked:** A4, A5, A7, A8
+**Why it matters now:** Under D-7, A4 to A8 can only finish attended. Trevor asked (2026-11-10) to unblock them in Hawthorne. The exclusion is his settings edit and has to be there before `hawthorne overlay`.
+**Context:**
+- New since D-7: Trevor has read and run `test-db.sh` (A3 merged, 02e1057). Still true: it runs `npm run test:db`, so every test file in `apps/api/test/db/` runs outside the sandbox, and the tests call `docker exec` themselves (`schema.test.js:749`). That gives them the Docker socket, `~/.ssh`, `gh` credentials, the rule engine's `.env` keys and the open network, unread and unwatched.
+- A8 rewrites `scripts/test-db.sh` itself (plan.md:363-365).
+- The pattern matches any worktree's copy of the script.
+**Options:**
+  A. Exclude it for A4, A5 and A7. A8 parks at its start. Remove the line in the morning.
+  B. Exclude it for A4 to A8. A8's edit to the excluded script also runs unread.
+  C. First move Docker out of the tests, so only the reviewed script needs it. This reworks A3's tests and D-3, attended. Not tonight.
+  D. Keep D-7.
+**Recommendation:** A, because it unblocks three tasks and keeps the script that holds the exclusion one Trevor has read. Confidence: medium; this is a risk acceptance.
+  What would change it: wanting no unread code near the socket (then D), or A8 tonight too (then B).
+  If it turns out wrong: the report shows pushes, not other effects.
+**Timeline impact:** A: M2 waits only for A8 (attended). B: none. C: about a day. D: A4-A8 all attended.
