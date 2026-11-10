@@ -121,7 +121,9 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
 **Timeline impact:** none, for every option.
 
 ### D-8: Should nginx redirect `/admin` (no trailing slash) to `/admin/`?            [blocks: none, D3 follows the plan]  [reversible: yes]
-**Status:** decided-by-hawthorne · **Raised:** 2026-11-09 by hawthorne · **Decided:** 2026-11-09
+**Status:** decided · **Raised:** 2026-11-09 by hawthorne · **Decided:** 2026-11-09 · **Decided:** 2026-11-10
+**Answer (Trevor):** Option B (changes Hawthorne's A). Trevor: "please redirect /admin to /admin/ if a user types in /admin that should take them to the admin app"
+**Unblocked:** D3, follows, the, plan
 **Answer (Hawthorne, review in the morning):** Option A. Follows the approved plan's table as written and changes nothing; recorded so Trevor can review it, since the delegation rules don't list this kind of question.
   To reverse: Add `location = /admin { return 301 /admin/; }` to deploy/nginx.conf and allow six locations in images.test.js I10. (cost: One nginx line, one test edit and an image rebuild.)
 **Unblocked:** D3, follows, the, plan
