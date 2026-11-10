@@ -126,7 +126,7 @@ backend's `node:test` suite (117: 15 server, 28 for `verify.js`, 74 recycle cont
 `agent-verify full` adds gc-api's property tests (`test:property`, 16). **`scripts/test-db.sh` is part of
 done for any change under `apps/api`**: it needs Docker, starts a throwaway MySQL, and runs the db (129),
 differential (13) and contract (14) steps; its last line is the verdict (`test-db: PASS db=129 differential=13 contract=14`).
-`scripts/ci.sh` does **not** cover gc-api (nor does `npm test`/`npm run ci`); `api.yml` does. `agent-verify e2e` runs
+Root `npm test` and `npm run lint` do include gc-api's unit tests and lint (every workspace's `test:ci`/`lint`), but not `test:property`, `test:db` or `test:differential`. `scripts/ci.sh` (so `npm run ci`) runs per-app commands for admin, the mock backend and student only and does **not** cover gc-api; `api.yml` does. `agent-verify e2e` runs
 `scripts/contract.sh` (14 live calls), then the browser suite below. **No component tests**
 (React 16.8 would need `@testing-library/react` v11/v12; not installed), and
 the Rule Engine has a pytest suite in `services/rule-engine/tests/` (331 unit, 14 model). agent-verify's

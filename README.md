@@ -38,10 +38,10 @@ token, which is a placeholder (the mock backend ignores it). The Rule Engine's k
 | Command | Does |
 |---|---|
 | `npm run build` | Production build of both apps, one after the other (two CRA builds at once can exhaust a small machine) |
-| `npm test` | Both apps' Jest suites (single pass), then the mock backend's `node:test` suite |
-| `npm run lint` | eslint in both apps; admin fails on errors only, student on any warning |
+| `npm test` | Both apps' Jest suites and gc-api's unit tests (single pass), then the mock backend's `node:test` suite. Not gc-api's property, db or differential tests |
+| `npm run lint` | eslint in both apps and gc-api; admin fails on errors only, student on any warning |
 | `npm run typecheck` | Runs each workspace's `typecheck` script. Neither app has TypeScript, so this does nothing yet |
-| `npm run ci` | `scripts/ci.sh`: lint, tests, the mock-backend contract check across both apps, both builds (`--quick` skips builds) |
+| `npm run ci` | `scripts/ci.sh`: lint, tests, the mock-backend contract check across both apps, both builds (`--quick` skips builds). Does not cover gc-api |
 | `npm run dev -- start` | `scripts/dev.sh start` (also `stop`, `status`, `logs <svc>`) |
 | `npm run <script> -w gc-admin` | Any app script, in one app (`gc-admin` or `gc-student`) |
 
