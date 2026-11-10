@@ -163,3 +163,22 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
   What would change it: wanting no unread code near the socket (then D), or A8 tonight too (then B).
   If it turns out wrong: the report shows pushes, not other effects.
 **Timeline impact:** A: M2 waits only for A8 (attended). B: none. C: about a day. D: A4-A8 all attended.
+
+### D-10: Should design.md list "assignment-section after a section delete" as deliberate difference 9?            [blocks: nothing, can take the default]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-11-10 by hawthorne · **Decided:** 2026-11-10
+**Answer (Hawthorne, review in the morning):** Option A. gc-api's [] is what R6 already requires ("read it as null or omit it"); documenting it is docs-only and inside the spec.
+  To reverse: delete deliberate difference 9 from design.md and the citation in apps/api/test/support/ops.js's header comment; or pick option B with a migration that drops fk_assignments_section's SET NULL. (cost: docs revert is minutes; option B is one migration plus differential-suite changes.)
+**Unblocked:** nothing, can, take, the, default
+**Why it matters now:** R8 allows only the differences design.md lists. The differential suite avoids this one by reading `assignment-section` only for live sections (test/support/ops.js:33-36). Until it's listed, that is an undocumented exclusion.
+**Context:**
+- The mock keeps the dangling `sectionid` (mock-backend/server.js:518-522). After `DELETE section/1`, `GET assignment-section/1` still lists 4 assignments (repro `.agent/review/gc-api-section-delete-mock.sh`).
+- In gc-api, `fk_assignments_section ON DELETE SET NULL` (migrations/001_init.sql:118) gives `[]`.
+- R6 says a deleted section reads "as null or omit it, as the mock does". D-4 kept R6 and left admin's crash to a separate fix; it says nothing on this route.
+- Guess: only a stale deep link reaches it, because the student picker lists live sections.
+**Options:**
+  A. Add it to design.md's differences (docs only), and have ops.js cite it. No code change.
+  B. Match the mock by keeping dangling section ids. This undoes difference 1 (referential integrity) and needs a migration.
+  C. Defer. The code stays as it is and the exclusion stays undocumented.
+**Recommendation:** A, because gc-api's `[]` is what R6 intends, and B gives up integrity for a route no client reaches. Confidence: high.
+  What would change it: a student flow that needs a deleted section's assignments. If it turns out wrong: B is one migration.
+**Timeline impact:** none for any option.
