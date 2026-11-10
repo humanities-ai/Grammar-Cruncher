@@ -13,7 +13,7 @@ few others) are listed in `docs/specs/gc-api/design.md`.
 ## Configuration
 
 **Environment variables only (P1).** gc-api reads `process.env` and no `.env` file, so nothing here
-needs one. Export the variables, or have the process manager set them. Nothing prints `DATABASE_URL`
+needs one. `.env.example` is a list of variable names and placeholder values, not a file gc-api loads: export them in the shell, or give them to the process manager (vm-deploy's `env_file`). Nothing prints `DATABASE_URL`
 or a password.
 
 | Variable | Default | Meaning |
