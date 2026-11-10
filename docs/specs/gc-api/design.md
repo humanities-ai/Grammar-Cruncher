@@ -87,6 +87,10 @@ The differential test (R8) skips these explicitly; anything else that differs is
 8. **Values typed columns can't hold (D-8).** A `start` or `due` that isn't a safe integer reads as `NULL`.
    A non-null, non-string `name`, `spelling`, `type`, `pos`, `description`, `punctuation` or `mapping` gets
    400, and so does a body that isn't a JSON object. The mock keeps all of these. No client sends them.
+9. **`assignment-section` after a section is deleted (D-10).** `GET assignment-section/<deleted id>`
+   answers `[]`: the foreign key sets the assignments' `sectionid` to `NULL` (difference 1, R6's "read it
+   as null or omit it"). The mock keeps the dangling id and still lists the assignments that held it.
+   The differential suite reads `assignment-section` only for live sections.
 
 ## Data model (MySQL 8.4, InnoDB, `utf8mb4`)
 IDs are `VARCHAR(32)` strings. New ids continue the mock's scheme (module `m<n>`, vocab `vl<n>`,

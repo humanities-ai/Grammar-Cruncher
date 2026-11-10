@@ -101,7 +101,7 @@ function createPool(env = process.env) {
   // The listener runs before the connection is handed out, and commands on a connection run in order, so
   // every connection is strict before its first query, whatever the server's global mode is.
   pool.pool.on("connection", (conn) => {
-    conn.query(`SET SESSION sql_mode = '${SQL_MODE}'`, () => {});
+    conn.query("SET SESSION sql_mode = ?", [SQL_MODE], () => {});
   });
   return pool;
 }
@@ -298,22 +298,19 @@ async function watch() {
         await ping();
       }
       if (current !== "serving") {
-        schema = (await readCurrentVersion()) || schema;
-        current = "serving";
+        // R12 again: a database that comes back may be empty, behind, or from a newer release. None of
+        // bringUp's states is serving, so it stays out of service until the checks pass.
+        await bringUp();
         stderr("gc-api: database back");
       }
       wait = BACKOFF_START_MS;
     } catch (err) {
+      if (err instanceof MigrationError) return onFatal(`gc-api refuses to continue: ${err.message} (${err.code})`);
       if (current === "serving") stderr(`gc-api: database lost (${codeOf(err)})`);
       current = "degraded";
       wait = Math.min(wait * 2, BACKOFF_CEILING_MS);
     }
   }
-}
-
-async function readCurrentVersion() {
-  const found = await withinLimit(readVersions(pool()), PING_LIMIT_MS);
-  return found.version;
 }
 
 // Begins the loop and returns at once: nothing here needs an await. Pass { onFatal } to replace the default,
