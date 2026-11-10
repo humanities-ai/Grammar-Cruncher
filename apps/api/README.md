@@ -18,7 +18,7 @@ or a password.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DATABASE_URL` | none; required | `mysql://user:password@host:port/database`. Not set, not a URL, or not `mysql:` makes the tools exit non-zero. The server still starts and answers 503 until the database is reachable. |
+| `DATABASE_URL` | none; required | `mysql://user:password@host:port/database`. Not set, not a URL, or not `mysql:` makes the tools and the server exit 1 (the server writes one `gc-api refuses to start` line to stderr). A valid URL whose database can't be reached is different: the server keeps retrying and answers 503 until it can connect. |
 | `HOST` | `127.0.0.1` | Bind address. **Never `0.0.0.0` or `::` on a dev box**: there is no login in `AUTH_MODE=none`, and these boxes have public IPs. In production the port is reachable only from the proxy. |
 | `PORT` | `3002` | An integer 0 to 65535, else it refuses to start. 3002 is the mock's port too, so run one or the other. |
 | `AUTH_MODE` | `none` outside production | `header` trusts identity headers set by the proxy; `none` allows everyone. Any other value refuses to start. |

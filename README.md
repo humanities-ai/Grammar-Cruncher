@@ -80,8 +80,9 @@ GitHub Actions, in `.github/workflows/`:
 | `api.yml` | gc-api lint, unit and property tests, then `scripts/test-db.sh` (throwaway MySQL in Docker) | `apps/api/**`, the mock backend, `test-db.sh`, `contract.sh`, root `package.json`/lockfile, or the workflow changes |
 
 All run on pushes to `main`, `master` and `feature-gc-2.0-ui`, on pull requests, and on
-demand. None needs secrets. Each job installs only its own workspace (`npm ci -w gc-<app>`) and
-creates `.env` from `.env.example`.
+demand. None needs secrets. Each job installs only its own workspace (`npm ci -w gc-<app>`). The admin, student
+and contract jobs also create `.env` from `.env.example`; `api.yml` doesn't, because gc-api reads no
+`.env` file (its settings come from the environment).
 
 ## Deployment
 
