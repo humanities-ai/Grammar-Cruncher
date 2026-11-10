@@ -231,8 +231,11 @@ const rowsOf = async (open, sql, params) =>
 
 const versions = (db) => rowsOf(db.admin, "SELECT version, min_code_schema FROM schema_migrations ORDER BY version");
 
+// An INSERT answers with a ResultSetHeader, not rows, so this doesn't go through rowsOf.
 const insertVersion = (db, version, floor) =>
-  rowsOf(db.admin, "INSERT INTO schema_migrations (version, min_code_schema, applied_at) VALUES (?, ?, NOW())", [version, floor]);
+  withConn(db.admin, (conn) =>
+    conn.query("INSERT INTO schema_migrations (version, min_code_schema, applied_at) VALUES (?, ?, NOW())", [version, floor]),
+  );
 
 // Runs fn(db.js) in a child process with DATABASE_URL set. fn is source, so it uses only its argument.
 function inDbModule(url, fn, { limitMs = 60000 } = {}) {
