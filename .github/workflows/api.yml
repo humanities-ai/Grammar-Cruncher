@@ -1,0 +1,62 @@
+name: api
+
+# lint · unit · property · database tests for apps/api (gc-api). scripts/test-db.sh starts a throwaway
+# MySQL in Docker (the runner has it), runs the database, differential and contract steps, and removes it.
+# No secrets and no `services:`: the script makes its own passwords. apps/admin/mock-backend is the
+# differential suite's reference, so changes there run this too. Also on demand from the Actions tab.
+on:
+  push:
+    branches: [main, master, feature-gc-2.0-ui]
+    paths:
+      - 'apps/api/**'
+      - 'apps/admin/mock-backend/**'
+      - 'scripts/test-db.sh'
+      - 'scripts/contract.sh'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/api.yml'
+  pull_request:
+    paths:
+      - 'apps/api/**'
+      - 'apps/admin/mock-backend/**'
+      - 'scripts/test-db.sh'
+      - 'scripts/contract.sh'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/api.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: lint · test · database
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      # Installs only this workspace's dependencies from the shared root lockfile.
+      - name: Install
+        run: npm ci -w gc-api
+
+      - name: Lint
+        run: npm run lint -w gc-api
+
+      - name: Unit tests
+        run: npm test -w gc-api
+
+      - name: Property tests
+        run: npm run test:property -w gc-api
+
+      # Database, differential and contract steps against a throwaway MySQL.
+      - name: Database tests
+        run: scripts/test-db.sh

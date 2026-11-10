@@ -158,6 +158,16 @@ run_step() {
   CHILD=""
   wait "$TAILER"
   TAILER=""
+  if [ "$name" = contract ]; then
+    # verify.js's own summary line, whole and exact: 14 calls, none failed.
+    if [ "$rc" -eq 0 ] && grep -qx '14 passed, 0 failed' "$log"; then
+      PASSED="$PASSED contract=14"
+    else
+      echo "test-db: step contract failed: exit $rc, need exit 0 and the line '14 passed, 0 failed'."
+      FAILED="${FAILED:+$FAILED,}$name"
+    fi
+    return
+  fi
   pass="$(sed -n 's/^# pass \([0-9][0-9]*\)$/\1/p' "$log" | tail -n 1)"
   if [ "$rc" -eq 0 ] && [ "${pass:-0}" -gt 0 ] && all_zero "$log" fail && all_zero "$log" cancelled &&
     all_zero "$log" skipped && all_zero "$log" todo; then
@@ -170,6 +180,8 @@ run_step() {
 
 # Every step runs, even after one fails.
 run_step db 300 npm run test:db -w gc-api
+run_step differential 240 npm run test:differential -w gc-api
+run_step contract 120 scripts/contract.sh --target api
 
 if [ -n "$FAILED" ]; then
   VERDICT="test-db: FAIL $FAILED (logs: $LOGS)"
