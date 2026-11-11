@@ -44,7 +44,8 @@ async function listWords(conn) {
 
 // Exactly the six buckets, plus any other pos a PUT gave a word, as the mock.
 async function spellingBuckets(conn, spelling) {
-  const out = {};
+  // No prototype: a pos of "constructor" or "__proto__" must not find an inherited member.
+  const out = Object.create(null);
   POS_BUCKETS.forEach((p) => (out[p] = []));
   const [rows] = await conn.query(
     "SELECT `id`, `pos`, `spelling`, `data` FROM words WHERE `spelling_lc` = ? ORDER BY `seq`",

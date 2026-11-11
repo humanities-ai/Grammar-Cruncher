@@ -17,11 +17,19 @@ function install(world) {
     }
     return [[{ version: world.version, floor: world.floor }]];
   };
-  const answer = async (sql) => {
+  const answer = async (sql, params) => {
     if (!world.up) throw down();
     if (/schema_migrations/.test(sql) && /^SELECT/.test(sql)) return versions();
     if (/DATABASE\(\)/.test(sql)) return [[{ db: "gc" }]];
     if (/GET_LOCK/.test(sql)) return [[{ got: 1 }]];
+    if (world.failOn && world.failOn.test(sql)) throw Object.assign(new Error("You have an error in your SQL syntax"), { code: "ER_PARSE_ERROR", sqlState: "42000" });
+    if (/CREATE TABLE/.test(sql)) world.created = (world.created || 0) + 1;
+    if (/^INSERT INTO schema_migrations/.test(sql)) {
+      // As the real table would: it now exists, and holds this version and floor.
+      world.schemaPresent = true;
+      world.version = Number(params[0]);
+      world.floor = Math.max(world.floor, Number(params[1]));
+    }
     world.other.push(sql);
     return [[{ 1: 1 }]];
   };
