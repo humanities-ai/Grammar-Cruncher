@@ -102,7 +102,9 @@ npm run seed -w gc-api
   It also refuses, without creating anything, if the schema is absent.
 - **`import`** refuses a database that already has content (any row in `words`, `courses`, `modules`,
   `sections`, `vocab_lists` or `assignments`; counters alone aren't content). It validates the whole
-  file and lists every bad record before writing anything.
+  file and lists every bad record before writing anything. It also refuses (exit 1, nothing written)
+  while another `import` or `seed` holds the import lock (`GET_LOCK` on `gc_import_<database>`); wait for
+  it to finish and run again.
 - **`import --replace` deletes all content** in the database, in the same transaction as the import.
   It prints a count per type first. A rejected import under `--replace` deletes nothing. Do not use it
   on production data without a fresh export.

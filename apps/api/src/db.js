@@ -203,7 +203,8 @@ function health() {
   return current === "serving" ? { ok: true, schema } : { ok: false };
 }
 
-async function withTx(fn) {
+// One attempt: a pooled connection, one transaction, rolled back on any failure and always released.
+async function attemptTx(fn) {
   const conn = await pool().getConnection();
   try {
     await conn.beginTransaction();
@@ -222,6 +223,23 @@ async function withTx(fn) {
     return result;
   } finally {
     conn.release();
+  }
+}
+
+const isDeadlock = (err) => Boolean(err) && (err.errno === 1213 || err.code === "ER_LOCK_DEADLOCK");
+
+// Runs fn in one transaction. InnoDB resolves a deadlock by rolling one transaction back with ER_LOCK_DEADLOCK
+// (errno 1213), which is safe to replay, so that one error, and only that, is retried: once, in a new
+// transaction on a connection that has been rolled back and released. A second deadlock propagates, as every
+// other error does at once. Replay is safe because every callback in routes.js does only database work on
+// `conn` (the repo functions read their arguments and write nothing outside it), so nothing runs twice but SQL
+// that was rolled back.
+async function withTx(fn) {
+  try {
+    return await attemptTx(fn);
+  } catch (err) {
+    if (!isDeadlock(err)) throw err;
+    return attemptTx(fn);
   }
 }
 
