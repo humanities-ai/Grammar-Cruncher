@@ -165,7 +165,9 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
 **Timeline impact:** A: M2 waits only for A8 (attended). B: none. C: about a day. D: A4-A8 all attended.
 
 ### D-10: Should design.md list "assignment-section after a section delete" as deliberate difference 9?            [blocks: nothing, can take the default]  [reversible: yes]
-**Status:** decided-by-hawthorne · **Raised:** 2026-11-10 by hawthorne · **Decided:** 2026-11-10
+**Status:** decided · **Raised:** 2026-11-10 by hawthorne · **Decided:** 2026-11-10 · **Decided:** 2026-11-11
+**Answer (Trevor):** Keep A: difference 9 stays as documented.
+**Unblocked:** nothing, can, take, the, default
 **Answer (Hawthorne, review in the morning):** Option A. gc-api's [] is what R6 already requires ("read it as null or omit it"); documenting it is docs-only and inside the spec.
   To reverse: delete deliberate difference 9 from design.md and the citation in apps/api/test/support/ops.js's header comment; or pick option B with a migration that drops fk_assignments_section's SET NULL. (cost: docs revert is minutes; option B is one migration plus differential-suite changes.)
 **Unblocked:** nothing, can, take, the, default
@@ -182,3 +184,20 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
 **Recommendation:** A, because gc-api's `[]` is what R6 intends, and B gives up integrity for a route no client reaches. Confidence: high.
   What would change it: a student flow that needs a deleted section's assignments. If it turns out wrong: B is one migration.
 **Timeline impact:** none for any option.
+
+### D-11: Fix review findings 5 and 6 (first-ever id deadlock, unserialized imports) before the PR, or accept them as known limits?            [blocks: PR into feature-gc-2.0-ui (only if A)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-11 by web-verifier · **Decided:** 2026-11-11
+**Answer (Trevor):** A: fix both before the PR. Fix both findings 5 and 6 now in one task, with the two needs-db repros as db tests, then re-run test-db.sh.
+**Unblocked:** PR, into, feature-gc-2.0-ui, (only, if, A)
+**Why it matters now:** both are real but LOW. Fixing them now adds a task before the PR. If they're accepted, they need to be written down so they aren't rediscovered at M4.
+**Context:**
+- (5) In `ids.js:8-12`, `SELECT … FOR UPDATE` plus `INSERT IGNORE` on an empty `id_counters` deadlocks two concurrent first creates, and one of them gets a 500. Only D-5's empty start hits it, once per counter, and import and seed write all six counters.
+- (6) In `snapshot.js:373-409`, `contentCounts` is an unlocked read. Two simultaneous different imports can both commit (R19).
+- The fixes are small (review file): an upsert `INSERT … ON DUPLICATE KEY UPDATE` (or retry once on 1213), and `GET_LOCK('gc_import_<db>', 0)` around an import.
+**Options:**
+  A. Fix both now: one task, about 60 lines plus the two needs-db repros as db tests, then test-db.sh again. This delays the PR by roughly one task.
+  B. Accept both, and document them in design.md's failure modes and the runbook. No delay.
+  C. Defer to vm-deploy D4/D6. Default: B's behaviour, undocumented.
+**Recommendation:** A for 5 and B for 6. 5 hits real instructors on day one of an empty start; 6 needs two operators at once. Confidence: medium.
+  What would change it: a snapshot of the old data turns up (D-5), because the import writes all six counters, which makes 5 unreachable. If it turns out wrong: you'd see a one-off 500 with a banner, and the fix is small.
+**Timeline impact:** A, about one task before the PR; B and C, none.
