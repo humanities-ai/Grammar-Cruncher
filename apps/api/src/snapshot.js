@@ -4,6 +4,7 @@
 // P11, P12, P14 to P17). Shared by bin/import.js, bin/export.js and bin/seed.js. Every SQL string here is a
 // literal with `?` placeholders. Nothing here prints DATABASE_URL or a password: a failure is reported by code.
 
+const crypto = require("node:crypto");
 const db = require("./db");
 const { recycleFields } = require("./recycle");
 const { listWords } = require("./repo/words");
@@ -351,6 +352,13 @@ async function contentCounts(conn) {
   };
 }
 
+// One import at a time per database (R19): GET_LOCK on the import connection, never waited for, held until
+// RELEASE_LOCK in importSnapshot's finally (or the connection's end). Hashed when the name would pass MySQL's 64.
+function importLockName(database) {
+  const name = `gc_import_${database}`;
+  return name.length <= 64 ? name : `gc_import_${crypto.createHash("sha1").update(database).digest("hex")}`;
+}
+
 // Validates, migrates, and writes in one transaction. `out` and `err` take one line each. Returns an exit
 // code: 0 written, 1 refused or invalid, 2 the database could not be reached.
 async function importSnapshot(snap, { replace = false, tool = "import", out, err } = {}) {
@@ -368,8 +376,18 @@ async function importSnapshot(snap, { replace = false, tool = "import", out, err
     err(e.report);
     return 2;
   }
+  let lock = null;
   try {
     await applyMigrations(conn);
+    const [[{ db: database }]] = await conn.query("SELECT DATABASE() AS db");
+    const name = importLockName(database);
+    const [[got]] = await conn.query("SELECT GET_LOCK(?, 0) AS got", [name]);
+    if (Number(got.got) !== 1) {
+      err(`${tool}: another import is running against this database; nothing written`);
+      err(`${tool}: wait for it to finish, then run this again`);
+      return 1;
+    }
+    lock = name;
     await conn.beginTransaction();
     try {
       const counts = await contentCounts(conn);
@@ -427,6 +445,13 @@ async function importSnapshot(snap, { replace = false, tool = "import", out, err
     else err(`${tool}: failed (${codeOf(e)}); nothing written`);
     return db.isTransient(e) && !(e instanceof db.MigrationError) ? 2 : 1;
   } finally {
+    if (lock) {
+      try {
+        await conn.query("SELECT RELEASE_LOCK(?)", [lock]);
+      } catch (e) {
+        // the lock goes with the connection
+      }
+    }
     conn.destroy();
   }
 }

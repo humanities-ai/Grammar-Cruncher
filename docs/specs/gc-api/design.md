@@ -94,7 +94,10 @@ The differential test (R8) skips these explicitly; anything else that differs is
 
 ## Data model (MySQL 8.4, InnoDB, `utf8mb4`)
 IDs are `VARCHAR(32)` strings. New ids continue the mock's scheme (module `m<n>`, vocab `vl<n>`,
-others `<n>`) from an `id_counters` table read `FOR UPDATE` inside the write's transaction.
+others `<n>`) from an `id_counters` table (`next` is the next id to hand out). `nextId` is one upsert inside
+the write's transaction, `INSERT … VALUES (?, 2) ON DUPLICATE KEY UPDATE next = next + 1`, then a read of
+`next - 1`. It takes no gap lock before inserting, so two first-ever creates on an empty table don't
+deadlock.
 
 | Table | Columns (FKs) |
 |---|---|
@@ -242,7 +245,13 @@ declares `-- min-code-schema: N` in its header, defaulting to the current floor.
 - **Rollback past a contract migration:** the floor makes gc-api refuse, so the rollback fails loudly. The
   fix is the pre-update dump, by hand (vm-deploy R12). Contract migrations should be rare and separate.
 - **Concurrent writes from two instructors:** last write wins per row, as today. The id counter
-  is serialized by `FOR UPDATE`.
+  is serialized by the row lock its upsert takes (`ids.js`). InnoDB can still pick a transaction as a
+  deadlock victim (ER_LOCK_DEADLOCK, errno 1213); `withTx` replays the whole transaction **once** on that
+  error and on no other. That is safe because every `withTx` callback only does database work on its `conn`.
+  A second deadlock is a 500.
+- **Two imports at once:** `import` and `seed` take `GET_LOCK('gc_import_<database>', 0)` on their
+  connection before the content check and hold it to the end. If another import holds it they print that
+  and exit 1 with nothing written (R19). The name is hashed if it would pass MySQL's 64 characters.
 - **Header spoofing:** only possible if gc-api's port is exposed, which R6 in vm-deploy forbids
   and a vm-deploy smoke test checks.
 - **Import with dangling references** (old data is likely messy): it is rejected as a whole, with

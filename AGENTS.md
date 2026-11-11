@@ -121,11 +121,11 @@ the limiter and the Wiktionary cache are in-process. Admin uses the first two; s
 
 ### Testing
 `agent-verify fast` runs each affected app's lint + Jest (admin 218, student 113), gc-api's lint + unit
-tests (`npm test -w gc-api`, `test/unit/`: 492; no database), and always the mock
+tests (`npm test -w gc-api`, `test/unit/`: 504; no database), and always the mock
 backend's `node:test` suite (117: 15 server, 28 for `verify.js`, 74 recycle contract) plus `deploy/vm/test` (220), both via `EXTRA_FAST_CMD`.
 `agent-verify full` adds gc-api's property tests (`test:property`, 16). **`scripts/test-db.sh` is part of
-done for any change under `apps/api`**: it needs Docker, starts a throwaway MySQL, and runs the db (129),
-differential (13) and contract (14) steps; its last line is the verdict (`test-db: PASS db=129 differential=13 contract=14`).
+done for any change under `apps/api`**: it needs Docker, starts a throwaway MySQL, and runs the db (133),
+differential (13) and contract (14) steps; its last line is the verdict (`test-db: PASS db=133 differential=13 contract=14`).
 Root `npm test` and `npm run lint` do include gc-api's unit tests and lint (every workspace's `test:ci`/`lint`), but not `test:property`, `test:db` or `test:differential`. `scripts/ci.sh` (so `npm run ci`) runs per-app commands for admin, the mock backend and student only and does **not** cover gc-api; `api.yml` does. `agent-verify e2e` runs
 `scripts/contract.sh` (14 live calls), then the browser suite below. **No component tests**
 (React 16.8 would need `@testing-library/react` v11/v12; not installed), and
