@@ -288,9 +288,13 @@ test('compose: C6b the templates say where they go, and the traps they carry', (
   }
 });
 
-test('compose: C7 a digest override wins on the real compose.yml, needing no env files', (t) => {
+// The env overlay stands in for /etc/gc/*.env, which exist on the VM but not here. It sets only env_file
+// (from the committed templates), so it can't change an image. Whether `config --images` reads env files
+// depends on the compose build: Ubuntu's 2.40.3 skips them, GitHub's ubuntu-latest fails on the missing file.
+test('compose: C7 a digest override wins on the real compose.yml', (t) => {
   mustExist(BASE);
   assert.ok(!fs.existsSync(path.join(DEPLOY, 'compose.override.yml')), 'compose would auto-load that name for manual commands');
+  const envs = overlay(t, VM_OVERLAY);
 
   // The shape gc-update.sh writes.
   const override = path.join(tmpDir(t), 'digests.override.yml');
@@ -300,7 +304,7 @@ test('compose: C7 a digest override wins on the real compose.yml, needing no env
   const pinned = 'sha-' + 'd'.repeat(40);
   for (const [label, env] of [['GC_TAG unset', {}], ['GC_TAG set', { GC_TAG: pinned }]]) {
     for (const prefix of [[], ['-p', 'gc']]) {
-      const out = composeOk(t, [...prefix, '-f', BASE, '-f', override, 'config', '--images'], { env });
+      const out = composeOk(t, [...prefix, '-f', BASE, '-f', envs, '-f', override, 'config', '--images'], { env });
       assert.deepEqual(lines(out), Object.values(digests).sort(), `${label}, ${prefix.join(' ') || 'no -p'}`);
       assert.doesNotMatch(out, /mysql/i, `${label}: no mysql image`);
     }
@@ -308,9 +312,9 @@ test('compose: C7 a digest override wins on the real compose.yml, needing no env
 
   // Without the override the tag decides, which is how a pin by GC_TAG works.
   const tagged = (tag) => SERVICES.map((svc) => imageOf(svc, tag)).sort();
-  assert.deepEqual(lines(composeOk(t, ['-f', BASE, 'config', '--images'])), tagged('main'));
-  assert.deepEqual(lines(composeOk(t, ['-f', BASE, 'config', '--images'], { env: { GC_TAG: pinned } })), tagged(pinned));
-  assert.deepEqual(lines(composeOk(t, ['-f', BASE, 'config', '--services'])), SERVICES);
+  assert.deepEqual(lines(composeOk(t, ['-f', BASE, '-f', envs, 'config', '--images'])), tagged('main'));
+  assert.deepEqual(lines(composeOk(t, ['-f', BASE, '-f', envs, 'config', '--images'], { env: { GC_TAG: pinned } })), tagged(pinned));
+  assert.deepEqual(lines(composeOk(t, ['-f', BASE, '-f', envs, 'config', '--services'])), SERVICES);
 });
 
 test('compose: C8 tdp-db is its own project with the pinned image, on loopback only', (t) => {

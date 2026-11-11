@@ -1026,7 +1026,7 @@ elsewhere (`rules`). From memory of the BuildKit docs; CI proves it.
 | `config` | fails: `env file /etc/gc/api.env not found` |
 | `config --no-env-resolution`, also with `--no-consistency`, `--no-normalize` or `--no-path-resolution`, or `-q` | **all fail the same way** |
 | `config --no-interpolate --no-env-resolution --format json` | works, but `image` keeps `${GC_TAG:-main}` |
-| `config --services`, `config --images`, `config --networks` | work |
+| `config --services`, `config --images`, `config --networks` | work here, but not on GitHub's `ubuntu-latest` compose, which fails on the missing env file (first `publish.yml` run, 2026-11-11); C7 uses the overlay |
 | `-f compose.yml -f <overlay> config --format json`, where the overlay sets `env_file: !override [<template>]` | **works, and resolves the templates' values** |
 
 - **Use the overlay.** `!override` is a documented compose feature, whereas the `--no-interpolate` result looks like an
@@ -1142,7 +1142,7 @@ label=com.docker.compose.service=<svc> --format {{.ID}}`). Don't log response bo
   exact, `GC_INSTRUCTORS` and `CORS_ORIGINS` present and `""`. C5 `rules` environment: `RULES_ENV`, `CORS_ORIGINS` present
   and `""`, keys present and empty. C6 every secret-named value in all three templates is empty or `CHANGE_ME`. C7
   Decision 1's seam: real `compose.yml` plus a generated digest override, `config --images` gives exactly three digest
-  refs and no mysql, with `GC_TAG` set and unset, needing no env files. C8 `tdp-db`: name, service, the exact pinned
+  refs and no mysql, with `GC_TAG` set and unset (the env-template overlay stands in for `/etc/gc`). C8 `tdp-db`: name, service, the exact pinned
   image, `host_ip: 127.0.0.1` and 3306, network and volume names without a project prefix, no `init`. C9 dev proxy merged
   over the base: one new service, only `127.0.0.1` ports, `web`, `api`, `rules` still have no `ports`. C10 Caddyfile text:
   both `handle_path`s, the three headers on `/api`, `X-Remote-User` on `/rules`, `auto_https off`, the warning comment.
