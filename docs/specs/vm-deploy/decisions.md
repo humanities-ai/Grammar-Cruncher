@@ -135,3 +135,17 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
 **Recommendation:** A because the plan was approved as written and changing it needs Trevor. Confidence: medium.
   What would change it: instructors being given bare `/admin` links. If it turns out wrong: the VM check shows the student app at `/admin`; adding B is one nginx line plus one test.
 **Timeline impact:** none for either option.
+
+### D-9: Should gc-api (merged as #13) be merged into `ship/vm-deploy` before tonight's review?            [blocks: vm-deploy spec-complete step (review, verifier)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-11 by claude · **Decided:** 2026-11-11
+**Answer (Trevor):** A (Trevor, 2026-11-11, at /hawthorne prep): merge the updated base (gc-api, #13) into ship/vm-deploy now, attended; keep both sides of the AGENTS.md and README.md conflicts. Tonight's run does only the spec-complete step.
+**Unblocked:** vm-deploy, spec-complete, step, (review, verifier)
+**Why it matters now:** D3 to D7 were built before gc-api existed (D-4). A review without gc-api checks the images, compose file and `publish.yml` against an `apps/api` that isn't there.
+**Context:** Base `feature-gc-2.0-ui` (bef4b5e) now has PR #13. `git merge-tree` finds conflicts only in `AGENTS.md` (Layout `scripts/` row, Testing paragraph) and `README.md` (paths and CI tables). plan.md "Morning actions" step 3: keep both sides. D7's `repo-docs.test.js` pins this text. plan.md "What gc-api must provide" lists 7 assumptions to check.
+**Options:**
+  A. Merge now, with Trevor here: resolve, `agent-verify fast`, commit on `ship/vm-deploy`. Tonight's review checks against real `apps/api`.
+  B. A plan task for tonight: conflicts resolved unattended.
+  C. Review without gc-api: integration review moves to another run.
+**Recommendation:** A, because it's docs-only and small, and Trevor should see it. Confidence: high.
+  What would change it: the merge breaking a non-docs test. If it turns out wrong: `git reset --hard 5a049bc` on `ship/vm-deploy`; nothing pushed.
+**Timeline impact:** A none; B about 30 min more run; C a later run.
