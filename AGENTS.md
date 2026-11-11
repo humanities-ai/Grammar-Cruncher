@@ -30,16 +30,19 @@ until 2026-10-18; their histories are rewritten under `apps/`; `scripts/` came f
 |---|---|
 | `apps/admin` (`gc-admin`) | Instructor app. Also `mock-backend/`: zero-dependency stand-in for the backend API that **both** apps use locally (:3002). |
 | `apps/student` (`gc-student`) | Student app. |
+| `apps/api` (`gc-api`) | The production backend API: Node (no framework) and MySQL, replacing the external GC API. Same contract as the mock (`mock-backend/README.md`) plus `/healthz`, header auth, referential integrity. Owns `migrations/`, `bin/` (`migrate`, `import`, `export`, `seed`), and its own runbook in `README.md`. Not used by the apps locally (see the diagram). |
 | `services/rule-engine` | The Rule Engine: FastAPI + spaCy German NLP service **both** apps use (:8000). Python, not an npm workspace. Its runbook is its `README.md`. It used to live inside the student app; `git log --follow` reaches the older history. |
 | `packages/` | Shared code. **Empty** — nothing is extracted; the apps keep drifted copies of the same files (`httpUtils.js`, `AutoComplete/`, `PartOfSpeech/`, SCSS partials). A fix to one copy does not reach the other. |
-| `scripts/` | `dev.sh` (whole stack, loopback only), `ci.sh` (CI locally), `contract.sh` (mock-backend contract check). |
+| `scripts/` | `dev.sh` (whole stack, loopback only), `ci.sh` (CI locally), `contract.sh` (backend contract check; `--target api` runs it against gc-api), `test-db.sh` (gc-api's database tests in a throwaway MySQL). |
 
 Neither app imports the other. The real cross-app contracts are the backend API (pinned by
-`mock-backend/verify.js`), the Rule Engine's four endpoints, and the ECS export.
+`mock-backend/verify.js`, which also runs against gc-api), the Rule Engine's four endpoints, and the ECS export.
+**Dev backend vs production backend:** locally the apps talk to the mock on :3002. Production is meant to
+talk to gc-api on MySQL, which replaces the external API; gc-api's differential test pins it to the mock.
 
 ```
 apps/admin (3000) ──writes──▶ GC backend API ◀──reads── apps/student (3001)
-                              (real, external — or apps/admin/mock-backend on :3002)
+                              (production: apps/api on MySQL; locally: apps/admin/mock-backend on :3002)
        └──────────▶ Rule Engine (8000) ◀──────────┘   spaCy · german-nouns · de.wiktionary · DeepL · Claude Haiku
 ```
 
@@ -48,7 +51,8 @@ npm ci                                  # one root lockfile; Node 20.20.2 / Pyth
 cp apps/admin/.env.example apps/admin/.env; cp apps/student/.env.example apps/student/.env
 scripts/dev.sh start                    # dev.sh and ci.sh create a missing .env themselves
 npm test | npm run lint | npm run build # both apps (builds sequential); npm run ci = scripts/ci.sh [--quick]
-npm run <script> -w gc-admin            # one app (or -w gc-student); e.g. test:mock, mock-backend:verify
+npm run <script> -w gc-admin            # one app (or -w gc-student, -w gc-api); e.g. test:mock, mock-backend:verify
+scripts/test-db.sh                      # gc-api database, differential and contract suites; needs Docker
 cd apps/admin && npx react-styleguidist server            # live component docs
 cd services/rule-engine && python -m venv .venv && ./.venv/bin/pip install --require-hashes -r requirements.txt -r requirements-dev.txt
 ./.venv/bin/uvicorn main:app --port 8000 # from services/rule-engine/ (cwd matters for its .env)
@@ -73,7 +77,9 @@ cd services/rule-engine && python -m venv .venv && ./.venv/bin/pip install --req
 - **SCSS is global and BEM-ish**, partials imported in fixed order by `main.scss`; no CSS modules.
   New component classes carry their own prefix (student 2.0 builder: `cs__`). `rem` on a 10px root.
 - **Failures are alerts, not exceptions.** No error boundaries; a rejected request skips the rest
-  of the thunk chain and the alert banner is the only signal.
+  of the thunk chain and the alert banner is the only signal. Admin installs an axios interceptor
+  (`index.js`, `utils/backendErrors.js`) that alerts on any rejected **backend** request (401/403/413/5xx,
+  no response); Rule Engine calls are excluded. Before it, a rejected request showed nothing.
 - `NODE_OPTIONS=--openssl-legacy-provider` is in every app script and must stay. `node-sass` is a
   package alias for `sass`. `npm run typecheck` does nothing (no TypeScript).
 
@@ -114,8 +120,13 @@ development, and production requires it set and empty. Production also needs the
 the limiter and the Wiktionary cache are in-process. Admin uses the first two; student all four.
 
 ### Testing
-`agent-verify fast` runs each affected app's lint + Jest (admin 187, student 113) and always the mock
-backend's `node:test` suite (117: 15 server, 28 for `verify.js`, 74 recycle contract; via `EXTRA_FAST_CMD`); `agent-verify e2e` runs
+`agent-verify fast` runs each affected app's lint + Jest (admin 218, student 113), gc-api's lint + unit
+tests (`npm test -w gc-api`, `test/unit/`: 508; no database), and always the mock
+backend's `node:test` suite (119: 17 server, 28 for `verify.js`, 74 recycle contract) plus `deploy/vm/test` (220), both via `EXTRA_FAST_CMD`.
+`agent-verify full` adds gc-api's property tests (`test:property`, 16). **`scripts/test-db.sh` is part of
+done for any change under `apps/api`**: it needs Docker, starts a throwaway MySQL, and runs the db (133),
+differential (13) and contract (14) steps; its last line is the verdict (`test-db: PASS db=133 differential=13 contract=14`).
+Root `npm test` and `npm run lint` do include gc-api's unit tests and lint (every workspace's `test:ci`/`lint`), but not `test:property`, `test:db` or `test:differential`. `scripts/ci.sh` (so `npm run ci`) runs per-app commands for admin, the mock backend and student only and does **not** cover gc-api; `api.yml` does. `agent-verify e2e` runs
 `scripts/contract.sh` (14 live calls), then the browser suite below. **No component tests**
 (React 16.8 would need `@testing-library/react` v11/v12; not installed), and
 the Rule Engine has a pytest suite in `services/rule-engine/tests/` (331 unit, 14 model). agent-verify's
@@ -159,14 +170,17 @@ change done**, and add or extend a spec in `e2e/tests/` for the journey you chan
 
 CI (GitHub Actions, path-filtered): `admin.yml` (lint, tests, mock tests, build), `student.yml`
 (lint, tests, build), `rules.yml` (Rule Engine unit and model suites), `contract.yml` (contract
-check), `verify.yml` (gitleaks). The JS jobs install one
+check), `api.yml` (gc-api lint, unit, property and `scripts/test-db.sh`; the runner has Docker), `verify.yml` (gitleaks). The JS jobs install one
 workspace (`npm ci -w gc-<app>`) and copy `.env.example` to `.env`. None needs secrets.
 
 ## Data and environments
-- **No database in this repo.** Content lives in the external GC backend API (production:
-  `https://grammarcruncher.languages.ufl.edu/api`). Locally, the mock backend serves seeded synthetic
+- **Content lives behind the backend API.** Today's production API is external
+  (`https://grammarcruncher.languages.ufl.edu/api`); `apps/api` (gc-api, MySQL) is its replacement and is not
+  yet what production runs. Locally, the mock backend serves seeded synthetic
   data from `mock-backend/data.json` (gitignored); `npm run mock-backend:reset -w gc-admin` reseeds.
-  Agents use only the mock backend.
+  Agents use only the mock backend, plus a throwaway MySQL through `scripts/test-db.sh`. gc-api reads
+  `DATABASE_URL` and its other settings from `process.env` only (no `.env`); see `apps/api/README.md`.
+  Never point gc-api, `migrate`, `import --replace` or `seed` at a hosted database.
 - **Which API a build talks to:** `apiParser` uses the dev host (`REACT_APP_BASE_API_DEV`, :3002)
   only under `NODE_ENV=development` or `REACT_APP_DEV_HARDSET=true`. **Any production build talks to
   the production API**, and it has no authentication.
@@ -197,7 +211,10 @@ agents make none. `npm run deploy` in admin points at a `test.sh` that doesn't e
 - Never delete/regenerate `package-lock.json`, `npm dedupe` or `npm audit fix --force`. Nothing is
   hoisted (root `node_modules` holds only the two workspace links), and CRA 3's preflight aborts
   admin's build if it finds a different `webpack`/`jest`/`eslint`/`babel-*` higher in the tree.
-  Add deps with `npm install <pkg> -w gc-<app>`, then check `ls node_modules` shows only the links.
+  Add deps with the tested recipe, **not** `npm install <pkg> -w gc-<app>` (on a new workspace that does
+  nothing; otherwise it hoists, 101 packages including `eslint`): declare the dependency by hand in the
+  workspace's `package.json`, then run `npm install --package-lock-only --install-strategy=nested --no-audit --no-fund`
+  from the repo root with **no `-w`** (mise's npm 10.8.2), then check `ls node_modules` shows only workspace links.
 - Never upgrade or align dependencies between the apps unless that is the task.
 - Never run two production builds at once, or a build beside the dev stack, on a small box. The
   Rule Engine is ~600MB (`dev.sh stop rules`). A heap ceiling means calling the binary directly:

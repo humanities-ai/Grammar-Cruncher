@@ -3,6 +3,8 @@ import React, { Component } from "react";
 import ReactDOM from "react-dom";
 import { Provider } from "react-redux";
 import configureStore from "./utils/configureStore";
+import axios from "axios";
+import { installBackendErrorAlerts } from "./utils/backendErrors";
 
 // ############### ROUTES ###############
 import { BrowserRouter as Router, Route, Switch } from "react-router-dom";
@@ -20,6 +22,7 @@ import "./styles/main.scss";
 
 library.add(fontAwesomeIcons);
 const store = configureStore();
+installBackendErrorAlerts(axios, store);
 
 class Index extends Component {
   state = { isValidBrowser: false };

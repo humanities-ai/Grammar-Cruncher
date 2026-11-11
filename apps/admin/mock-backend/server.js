@@ -188,7 +188,8 @@ const POS_BUCKETS = ["noun", "verb", "modifier", "article", "preposition", "pron
 // GET word/spelling?spelling=X returns POS-keyed buckets, and one spelling can
 // have several entries in the same bucket.
 function spellingBuckets(spelling) {
-  const out = {};
+  // No prototype: a pos of "constructor" or "__proto__" must not find an inherited member.
+  const out = Object.create(null);
   POS_BUCKETS.forEach((p) => (out[p] = []));
   db.words
     .filter((w) => (w.spelling || "").toLowerCase() === String(spelling).toLowerCase())

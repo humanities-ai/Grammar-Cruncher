@@ -230,6 +230,22 @@ describe("dictionary writes", () => {
     const after = (await api("/vocab")).body.find((v) => v.id === list.body.id);
     assert.equal(after.nounlist.length, 0, "dangling reference must be cleaned up");
   });
+
+  for (const pos of ["constructor", "__proto__"]) {
+    test(`a word re-typed to pos "${pos}" still answers GET word/spelling (no inherited-member collision)`, async () => {
+      const spelling = `Proto${pos.replace(/_/g, "")}`;
+      const made = await api("/word/noun", { method: "POST", body: JSON.stringify({ spelling }) });
+      assert.equal(made.status, 200);
+      const put = await api(`/word/noun/${made.body.id}`, { method: "PUT", body: JSON.stringify({ pos }) });
+      assert.equal(put.status, 200);
+      const { status, body } = await api(`/word/spelling?spelling=${spelling}`);
+      assert.equal(status, 200);
+      assert.deepEqual(Object.keys(body), ["noun", "verb", "modifier", "article", "preposition", "pronoun", pos]);
+      const bucket = Object.getOwnPropertyDescriptor(body, pos).value;
+      assert.equal(bucket.length, 1);
+      assert.equal(bucket[0].id, made.body.id);
+    });
+  }
 });
 
 describe("the ECS mapping contract", () => {
