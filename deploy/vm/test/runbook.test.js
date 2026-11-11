@@ -140,7 +140,7 @@ test('runbook: RB4 the content section imports, and says never to seed', () => {
   const s = section(doc, 'Content');
   const imp = dockerCommands(s.code).find((c) => c.includes('npm run import'));
   assert.ok(imp, 'no docker command running `npm run import` in the content section');
-  for (const part of ['docker compose -p gc -f /opt/gc/deploy/compose.yml run --rm --no-deps', ':/tmp/snapshot.json:ro',
+  for (const part of ['docker compose -p gc -f /opt/gc/deploy/compose.yml -f /var/lib/gc/digests.override.yml run --rm --no-deps', ':/tmp/snapshot.json:ro',
     'npm run import -w gc-api -- /tmp/snapshot.json']) {
     assert.ok(imp.includes(part), `the import command lacks ${part}: ${imp}`);
   }

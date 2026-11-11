@@ -454,8 +454,8 @@ test('images: I10 nginx.conf follows the location table and runs as a non-root p
   assert.deepEqual(single(server.block, 'root', 'server').args, ['/usr/share/nginx/html']);
 
   assert.deepEqual(named(server.block, 'location').map((l) => l.args.join(' ')).sort(), sorted(
-    '/', '/admin/', '= /admin/index.html', '= /index.html', '~ ^/(admin/)?static/',
-  ), 'the table lists five locations, with these modifiers. ^~ on /admin/ would stop the static regex matching');
+    '/', '/admin/', '= /admin', '= /admin/index.html', '= /index.html', '~ ^/(admin/)?static/',
+  ), 'the table lists six locations, with these modifiers. ^~ on /admin/ would stop the static regex matching');
 
   // Hashed assets: a missing chunk is a 404, never HTML, and a found one is cached for a year.
   const assets = location(server, '~', '^/(admin/)?static/');
@@ -466,6 +466,17 @@ test('images: I10 nginx.conf follows the location table and runs as a non-root p
   for (const page of ['/index.html', '/admin/index.html']) {
     assert.deepEqual(cacheControl(location(server, '=', page)), ['no-cache'], `= ${page}`);
   }
+
+  // D-8 (Option B): a bare /admin redirects to /admin/, and the exact match sits before /admin/.
+  const bare = location(server, '=', '/admin');
+  const returns = named(bare.block, 'return');
+  assert.equal(returns.length, 1, 'location = /admin needs exactly one return');
+  assert.deepEqual(returns[0].args, ['301', '/admin/'], 'location = /admin redirects to /admin/');
+  const locs = named(server.block, 'location');
+  assert.ok(
+    locs.indexOf(bare) < locs.indexOf(location(server, '/admin/')),
+    'location = /admin comes before location /admin/',
+  );
 
   // Each app's fallback goes to its own entry point, with no long cache on the way.
   const admin = location(server, '/admin/');

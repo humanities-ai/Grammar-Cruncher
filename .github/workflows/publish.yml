@@ -311,13 +311,13 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Move gc-api
-        run: docker buildx imagetools create -t ghcr.io/humanities-ai/gc-api:main ghcr.io/humanities-ai/gc-api:sha-${{ github.sha }}
+        run: docker buildx imagetools create --prefer-index=false -t ghcr.io/humanities-ai/gc-api:main ghcr.io/humanities-ai/gc-api:sha-${{ github.sha }}
 
       - name: Move gc-rules
-        run: docker buildx imagetools create -t ghcr.io/humanities-ai/gc-rules:main ghcr.io/humanities-ai/gc-rules:sha-${{ github.sha }}
+        run: docker buildx imagetools create --prefer-index=false -t ghcr.io/humanities-ai/gc-rules:main ghcr.io/humanities-ai/gc-rules:sha-${{ github.sha }}
 
       - name: Move gc-web
-        run: docker buildx imagetools create -t ghcr.io/humanities-ai/gc-web:main ghcr.io/humanities-ai/gc-web:sha-${{ github.sha }}
+        run: docker buildx imagetools create --prefer-index=false -t ghcr.io/humanities-ai/gc-web:main ghcr.io/humanities-ai/gc-web:sha-${{ github.sha }}
 
       - name: Check gc-api digests match
         run: |
