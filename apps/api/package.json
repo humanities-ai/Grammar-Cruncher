@@ -1,0 +1,20 @@
+{
+  "name": "gc-api", "version": "0.1.0", "private": true,
+  "description": "Grammar Cruncher backend API: Node and MySQL",
+  "engines": { "node": ">=20" },
+  "dependencies": { "mysql2": "^3.24.6" },
+  "devDependencies": { "eslint": "^8.57.1", "fast-check": "^4.10.2" },
+  "scripts": {
+    "start": "node src/server.js",
+    "migrate": "node bin/migrate.js",
+    "import": "node bin/import.js",
+    "export": "node bin/export.js",
+    "seed": "node bin/seed.js",
+    "lint": "eslint src bin test --no-error-on-unmatched-pattern",
+    "test": "node --test test/unit/",
+    "test:ci": "node --test test/unit/",
+    "test:property": "node --test test/property/",
+    "test:db": "node --test --test-reporter=tap --test-concurrency=1 --test-timeout=120000 test/db/",
+    "test:differential": "node --test --test-reporter=tap --test-concurrency=1 --test-timeout=300000 test/differential/"
+  }
+}

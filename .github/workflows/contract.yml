@@ -13,12 +13,14 @@ on:
     paths:
       - 'apps/admin/**'
       - 'apps/student/**'
+      - 'apps/api/**'
       - 'packages/**'
       - '.github/workflows/contract.yml'
   pull_request:
     paths:
       - 'apps/admin/**'
       - 'apps/student/**'
+      - 'apps/api/**'
       - 'packages/**'
       - '.github/workflows/contract.yml'
   workflow_dispatch:

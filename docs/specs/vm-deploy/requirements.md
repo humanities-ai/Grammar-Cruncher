@@ -1,10 +1,10 @@
 # VM deploy (CI images → UF VM, self-updating): requirements
 
 Written 2026-10-28. Approved by Trevor on 2026-11-08 with the defaults in "Open questions" (one
-MySQL server in its own `tdp-db` project, private GHCR images, no staging), for tasks **D1 and D2
-only**. D3 to D7 wait for `docs/specs/gc-api/`, which is unapproved and unbuilt. The exact Shibboleth
-setup and VM hardware may differ from what is described here, so nothing built from this spec may
-assume them. Depends on `docs/specs/gc-api/` (the backend it runs).
+MySQL server in its own `tdp-db` project, private GHCR images, no staging), for tasks **D1 and D2**,
+and on 2026-11-09 for **D3 to D7** (D-4), to be built before gc-api exists and proven by CI once it
+merges. The exact Shibboleth setup and VM hardware may differ from what is described here, so nothing
+built from this spec may assume them. Depends on `docs/specs/gc-api/` (the backend it runs).
 
 ## Trevor's notes, as read
 | Note | Meaning in this spec |
@@ -77,7 +77,7 @@ assume them. Depends on `docs/specs/gc-api/` (the backend it runs).
 - R3. THE `gc-web` image SHALL be built with `REACT_APP_BASE_API_PROD=/api`,
   `REACT_APP_RULE_ENGINE_URL=/rules`, `REACT_APP_VERSION=v1.2`, `REACT_APP_DEV_HARDSET=false` and
   `REACT_APP_STUDENT_URL=$PUBLIC_ORIGIN`, so every API and Rule Engine call goes to the origin
-  that served the page. [PROPERTY] No built bundle in the image SHALL contain
+  that served the page, and with `REACT_APP_RECYCLE_VOCAB=true` (D-5), so admin shows Vocab Recycle. [PROPERTY] No built bundle in the image SHALL contain
   `grammarcruncher.languages.ufl.edu/api`, `localhost:3002` or `localhost:8000`.
 - R4. WHEN all three `sha-` images are pushed and the composed stack passes the smoke check (R14)
   THE workflow SHALL move the `main` tag of all three images to that commit. The VM follows `main`.
