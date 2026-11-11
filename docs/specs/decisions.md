@@ -20,3 +20,17 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
   What would change it: if you'd rather A4 be written while iterating against a real database (then A).
   If it turns out wrong: A4's branch needs more fixing than a fresh attended write would. Cost: one discarded branch.
 **Timeline impact:** A: M2 waits for attended A4-A8. B: same, minus A4's writing time.
+
+### D-2: How should vm-deploy's spec-complete step run, given `hawthorne next` never schedules it?            [blocks: vm-deploy review and verifier]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-11 by claude · **Decided:** 2026-11-11
+**Answer (Trevor):** A (Trevor, 2026-11-11): patch hlib/run.sh:283 so a spec with no tasks in the run gets its spec step; back up run.sh first; re-init, dry-run, overlay, approve.
+**Unblocked:** vm-deploy, review, and, verifier
+**Why it matters now:** Run 20261111T055313Z stopped "all-done" after one `hawthorne next`, doing nothing; 20261110 skipped the same step. Rerunning unchanged repeats it.
+**Context:** `hlib/run.sh:235-236`: `init` imports only tasks not yet done, so vm-deploy (7/7 done before tonight) gets 0. `hlib/run.sh:283`: `next` offers `action: "spec"` only when the run holds at least one done task of that spec. Zero tasks, so it skips to `stop("all-done")`. The kit isn't a git repo.
+**Options:**
+  A. Patch line 283 to also offer the spec step when the run holds no tasks of that spec (init only does that when all are done). Back up `run.sh` first, then re-init, dry-run, overlay, approve; Trevor runs `hawthorne start`. About 5 minutes.
+  B. Leave the kit; run the step attended now with `/web-ship` steps 7 to 9 (2-3 hours, prompts need Trevor).
+  C. Leave it; Trevor fixes the kit himself, and the review waits.
+**Recommendation:** A, because it's a one-condition change that fixes tonight and future runs. Confidence: high.
+  What would change it: another kit consumer depending on the skip. If it turns out wrong: `next` would offer a spec step too early; restore `run.sh.bak`.
+**Timeline impact:** A: tonight. B: tonight, attended. C: the vm-deploy review moves to another night.
