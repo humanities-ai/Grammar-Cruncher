@@ -344,10 +344,13 @@ To import, after the first deploy has gone through the updater (so gc-api has mi
 and with the file copied to the VM, run a one-off container:
 
 ```bash
-docker compose -p gc -f /opt/gc/deploy/compose.yml run --rm --no-deps \
+docker compose -p gc -f /opt/gc/deploy/compose.yml -f /var/lib/gc/digests.override.yml run --rm --no-deps \
   -v <snapshot>:/tmp/snapshot.json:ro api npm run import -w gc-api -- /tmp/snapshot.json
 ```
 
+- `-f /var/lib/gc/digests.override.yml` makes the container run the deployed digest, not whatever
+  `gc-api:main` now points at (import applies that image's migrations first). Run this only with no
+  pin set.
 - `--no-deps` stops compose starting anything else; `api` joins `tdp-db` and reads `/etc/gc/api.env`
   as usual. The import is rejected as a whole, with every bad record listed, so fix the snapshot and
   retry.

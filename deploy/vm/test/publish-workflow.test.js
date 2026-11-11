@@ -604,8 +604,8 @@ test('publish: P11 promote moves api, rules, web in separate steps, then compare
   const creates = list.filter((e) => /imagetools create/.test(e.text));
   assert.deepEqual(
     creates.map((e) => e.text),
-    order.map((i) => `docker buildx imagetools create -t ${REPO}${i}:main ${REPO}${i}:sha-${SHA}`),
-    'api, then rules, then web, one source each',
+    order.map((i) => `docker buildx imagetools create --prefer-index=false -t ${REPO}${i}:main ${REPO}${i}:sha-${SHA}`),
+    'api, then rules, then web, one source each, with --prefer-index=false so :main gets the same digest as sha-<sha>',
   );
   assert.equal(new Set(creates.map((e) => e.step.index)).size, 3, 'each tag moves in its own step');
   assert.ok(
