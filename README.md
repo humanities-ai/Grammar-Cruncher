@@ -11,6 +11,7 @@ locally; `apps/api`, gc-api on MySQL, is its production replacement):
 | [`services/rule-engine`](services/rule-engine/README.md) | Rule Engine: FastAPI + spaCy German NLP service that both apps call. | `README.md` |
 | [`packages/`](packages/README.md) | Shared code. Empty for now. | |
 | [`scripts/`](scripts/) | `dev.sh` (run the whole stack), `ci.sh` (run CI locally; does not cover gc-api) and `test-db.sh` (gc-api's database tests, needs Docker). | |
+| [`deploy/`](deploy/README.md) | How production will run: image Dockerfiles, compose files, the dev proxy, env templates, the VM updater and backup. | `README.md` (the runbook) |
 
 This repository merges the former `humanities-ai/gc-admin` and `humanities-ai/gc-student`
 repos (branch `feature-gc-2.0-ui`). Their full histories are here, rewritten under
@@ -77,19 +78,27 @@ GitHub Actions, in `.github/workflows/`:
 | `admin.yml` | lint, unit tests, mock backend tests, build | `apps/admin/**`, `packages/**`, root `package.json`/`package-lock.json`, or the workflow changes |
 | `student.yml` | lint, unit tests, build | `apps/student/**`, `packages/**`, root `package.json`/`package-lock.json`, or the workflow changes |
 | `contract.yml` | mock-backend contract check across both apps | either app, `packages/**`, or the workflow changes |
+| `rules.yml` | Rule Engine unit and model suites | `services/rule-engine/**`, or the workflow changes |
 | `api.yml` | gc-api lint, unit and property tests, then `scripts/test-db.sh` (throwaway MySQL in Docker) | `apps/api/**`, the mock backend, `test-db.sh`, `contract.sh`, root `package.json`/lockfile, or the workflow changes |
+| `verify.yml` | secret scan (gitleaks) over all history | every push to those branches and every pull request |
+| `deploy-vm.yml` | tests for the `deploy/` scripts and compose files | `deploy/**`, or the workflow changes |
+| `publish.yml` | tests, builds `gc-web`, `gc-api` and `gc-rules`, pushes `sha-<sha>` images to GHCR, smoke-tests them, moves `main` | every push to `main` (and `ship/vm-deploy`, which proves it before merge), and on demand; only a push to `main` moves the `main` tag |
 
-All run on pushes to `main`, `master` and `feature-gc-2.0-ui`, on pull requests, and on
-demand. None needs secrets. Each job installs only its own workspace (`npm ci -w gc-<app>`). The admin, student
+`admin.yml`, `student.yml`, `contract.yml`, `rules.yml`, `api.yml` and `deploy-vm.yml` are path-filtered.
+`verify.yml` and `publish.yml` are not, and `publish.yml` is the only workflow that pushes anything.
+The others run on pushes to `main`, `master` and `feature-gc-2.0-ui`, on pull requests, and on demand. Only `publish.yml` needs secrets, and that is the built-in
+`GITHUB_TOKEN`. Each JS job installs only its own workspace (`npm ci -w gc-<app>`). The admin, student
 and contract jobs also create `.env` from `.env.example`; `api.yml` doesn't, because gc-api reads no
 `.env` file (its settings come from the environment).
 
 ## Deployment
 
-Nothing in this repo builds for production. `bitbucket-pipelines.yml` (slated for replacement)
-triggers the `gc-admin-built-files` and `gc-student-built-files` pipelines, which build and
-publish — admin to `https://grammarcruncher.languages.ufl.edu/admin/`, student to the site root.
-Whatever builds production now has to:
+Two paths until cutover.
+
+**Today:** `bitbucket-pipelines.yml` (slated for replacement) triggers the `gc-admin-built-files`
+and `gc-student-built-files` pipelines, which build and publish — admin to
+`https://grammarcruncher.languages.ufl.edu/admin/`, student to the site root. Whatever builds
+production that way has to:
 
 1. Check out this repo and run `npm ci` at the root (or `npm ci -w gc-admin` / `-w gc-student`).
 2. Provide the `REACT_APP_*` build variables, which used to come from the committed `.env`:
@@ -97,3 +106,8 @@ Whatever builds production now has to:
    environment (real environment variables override `.env` in CRA).
 3. Build with `npm run build -w gc-admin` / `-w gc-student`.
 4. Publish `apps/admin/build` to `/admin/` and `apps/student/build` to `/`.
+
+**After cutover:** a push to `main` runs `.github/workflows/publish.yml`, which tests, builds `gc-web`,
+`gc-api` and `gc-rules`, pushes `sha-<sha>` to GHCR, smoke-tests them and moves `main`; the UF VM's
+`gc-update.timer` polls for that tag. Runbook: [`deploy/README.md`](deploy/README.md). Agents make no
+deploys and cannot build the images, because their sandbox has no Docker socket.

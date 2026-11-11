@@ -1,0 +1,9 @@
+# CI and local smoke only, never on the VM. This proxy forges a signed-in user for anyone who
+# reaches it, so it publishes on loopback only. On the VM the host's Apache does this job.
+services:
+  dev-proxy:
+    image: caddy:2-alpine
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    ports: ["127.0.0.1:8088:8088"]
+    networks: [gc]

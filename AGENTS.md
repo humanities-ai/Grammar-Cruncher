@@ -34,6 +34,7 @@ until 2026-10-18; their histories are rewritten under `apps/`; `scripts/` came f
 | `services/rule-engine` | The Rule Engine: FastAPI + spaCy German NLP service **both** apps use (:8000). Python, not an npm workspace. Its runbook is its `README.md`. It used to live inside the student app; `git log --follow` reaches the older history. |
 | `packages/` | Shared code. **Empty** — nothing is extracted; the apps keep drifted copies of the same files (`httpUtils.js`, `AutoComplete/`, `PartOfSpeech/`, SCSS partials). A fix to one copy does not reach the other. |
 | `scripts/` | `dev.sh` (whole stack, loopback only), `ci.sh` (CI locally), `contract.sh` (backend contract check; `--target api` runs it against gc-api), `test-db.sh` (gc-api's database tests in a throwaway MySQL). |
+| `deploy/` | How production will run: three image Dockerfiles, compose files, the dev proxy, env templates, the VM updater and backup (`vm/`). Runbook: its `README.md`. |
 
 Neither app imports the other. The real cross-app contracts are the backend API (pinned by
 `mock-backend/verify.js`, which also runs against gc-api), the Rule Engine's four endpoints, and the ECS export.
@@ -122,7 +123,8 @@ the limiter and the Wiktionary cache are in-process. Admin uses the first two; s
 ### Testing
 `agent-verify fast` runs each affected app's lint + Jest (admin 218, student 113), gc-api's lint + unit
 tests (`npm test -w gc-api`, `test/unit/`: 508; no database), and always the mock
-backend's `node:test` suite (119: 17 server, 28 for `verify.js`, 74 recycle contract) plus `deploy/vm/test` (220), both via `EXTRA_FAST_CMD`.
+backend's `node:test` suite (119: 17 server, 28 for `verify.js`, 74 recycle contract; via `EXTRA_FAST_CMD`), then `node --test deploy/vm/test/` (the deploy scripts against a stubbed `docker`,
+plus `docker compose config` checks that need the CLI and no daemon), 369 tests.
 `agent-verify full` adds gc-api's property tests (`test:property`, 16). **`scripts/test-db.sh` is part of
 done for any change under `apps/api`**: it needs Docker, starts a throwaway MySQL, and runs the db (133),
 differential (13) and contract (14) steps; its last line is the verdict (`test-db: PASS db=133 differential=13 contract=14`).
@@ -183,7 +185,8 @@ workspace (`npm ci -w gc-<app>`) and copy `.env.example` to `.env`. None needs s
   Never point gc-api, `migrate`, `import --replace` or `seed` at a hosted database.
 - **Which API a build talks to:** `apiParser` uses the dev host (`REACT_APP_BASE_API_DEV`, :3002)
   only under `NODE_ENV=development` or `REACT_APP_DEV_HARDSET=true`. **Any production build talks to
-  the production API**, and it has no authentication.
+  the production API** (`npm run build`; the `gc-web` image is built with relative URLs instead:
+  `deploy/web.Dockerfile`), and it has no authentication.
 - `.env` files are never committed (`.gitignore`; purged from imported history). Each app's
   `.env.example` holds the public build-time `REACT_APP_*` values; `REACT_APP_HASH_DEV` (dev API
   token) is a placeholder the mock ignores. `services/rule-engine/.env` holds `DEEPL_API_KEY` and
@@ -197,17 +200,28 @@ workspace (`npm ci -w gc-<app>`) and copy `.env.example` to `.env`. None needs s
   admin 3000/admin, student 3001). Start the mock backend first or every list is empty.
 
 ## Deploy
-Nothing here builds production. `bitbucket-pipelines.yml` (slated for replacement) triggers the
+Two paths until cutover. **Today:** `bitbucket-pipelines.yml` (slated for replacement) triggers the
 `gc-admin-built-files` and `gc-student-built-files` pipelines, which publish admin to
-`grammarcruncher.languages.ufl.edu/admin/` and student to the site root. No preview deploys exist;
-agents make none. `npm run deploy` in admin points at a `test.sh` that doesn't exist.
+`grammarcruncher.languages.ufl.edu/admin/` and student to the site root. **After cutover:** a push to
+`main` runs `.github/workflows/publish.yml`, which tests, builds `gc-web`, `gc-api` and `gc-rules`,
+pushes `sha-<sha>` to GHCR, smoke-tests them and moves `main`; the UF VM's `gc-update.timer` polls for
+that tag. Runbook: `deploy/README.md`. No preview deploys exist; agents make none, and can't build
+images, because the sandbox has no Docker socket. `npm run deploy` in admin points at a `test.sh` that
+doesn't exist.
 
 ## Never
-- Never send requests to `grammarcruncher.languages.ufl.edu`, and never serve a production build
-  locally (it writes to the production API). Both are in `.kit/deny-commands`.
+- Never send requests to `grammarcruncher.languages.ufl.edu`, and never serve the output of
+  `npm run build` locally: built from `.env.example`, it talks to the production API. Both are in
+  `.kit/deny-commands`. The `gc-web` image is the exception: `deploy/web.Dockerfile` builds with `/api`
+  and `/rules`, so its API and Rule Engine calls go only to the origin that served it (R3, enforced by
+  `deploy/check-bundle.sh`). Booting it locally through `deploy/compose.dev-proxy.yml` on 127.0.0.1 is
+  allowed; agents can't, because the sandbox has no Docker socket.
 - Never bind a service to `0.0.0.0` or `::`. Neither app has auth, and dev boxes have public IPs. URLs
   compiled into the bundle resolve in the viewer's browser, and the CORS allow-list is
   `localhost`-only. Forward ports over SSH to `127.0.0.1` (not `localhost`, which can be `::1`).
+  Inside a container it's required, so the proxy can reach the service on the compose network; that
+  isn't a host bind. `deploy/compose.yml` publishes no host port for `web`, `api` or `rules`, and
+  `deploy/smoke.sh` checks it.
 - Never delete/regenerate `package-lock.json`, `npm dedupe` or `npm audit fix --force`. Nothing is
   hoisted (root `node_modules` holds only the two workspace links), and CRA 3's preflight aborts
   admin's build if it finds a different `webpack`/`jest`/`eslint`/`babel-*` higher in the tree.

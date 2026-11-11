@@ -1,0 +1,338 @@
+name: publish
+
+# Tests, builds, smoke-tests and then publishes the three GC images (vm-deploy R1, R4, R14).
+#
+# Order: five test jobs, then build (pushes images tagged with the full commit sha), then smoke
+# (boots exactly those images with throwaway passwords), then promote (moves the :main tag the VM
+# follows, on main only). Every job below is a gate: none is skipped by a condition, so a failed
+# or missing one stops the chain and nothing is published untested. test-api is red until gc-api
+# is on the branch, and that is intended; do not guard it.
+#
+# The steps are inline, not reusable workflows, so this file parses on a branch without api.yml.
+# Keep the test-api steps in step with api.yml once gc-api has merged.
+#
+# Only the built-in GITHUB_TOKEN is used, at the three logins. The smoke passwords are generated
+# per run and masked. Nothing here prints an env file or `docker compose config`.
+on:
+  push:
+    branches: [main, ship/vm-deploy]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One publish at a time, and never cancelled part-way: a cancel between two tag moves would leave
+# the images disagreeing about the release.
+concurrency:
+  group: publish-main
+  cancel-in-progress: false
+
+env:
+  PUBLIC_ORIGIN: https://grammarcruncher.languages.ufl.edu
+
+jobs:
+  # As admin.yml.
+  test-admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install
+        run: npm ci -w gc-admin
+
+      - name: Create env file
+        run: cp apps/admin/.env.example apps/admin/.env
+
+      - name: Lint
+        run: npm run lint -w gc-admin
+
+      - name: Unit tests
+        run: npm run test:ci -w gc-admin
+
+      - name: Mock backend tests
+        run: npm run test:mock -w gc-admin
+
+      - name: Build
+        run: npm run build -w gc-admin
+
+  # As student.yml.
+  test-student:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install
+        run: npm ci -w gc-student
+
+      - name: Create env file
+        run: cp apps/student/.env.example apps/student/.env
+
+      - name: Lint
+        run: npm run lint -w gc-student
+
+      - name: Unit tests
+        run: npm run test:ci -w gc-student
+
+      - name: Build
+        run: npm run build -w gc-student
+
+  # gc-api's suites. scripts/test-db.sh starts its own disposable MySQL and needs Docker.
+  test-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install
+        run: npm ci -w gc-api
+
+      - name: Lint
+        run: npm run lint -w gc-api
+
+      - name: Unit tests
+        run: npm test -w gc-api
+
+      - name: Property tests
+        run: npm run test:property -w gc-api
+
+      - name: Database, differential and contract tests
+        run: scripts/test-db.sh
+
+  # As rules.yml.
+  test-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/rule-engine
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jdx/mise-action@v2
+        with:
+          install_args: python
+
+      - name: Install
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --require-hashes -r requirements.txt -r requirements-dev.txt
+
+      - name: Unit tests
+        run: .venv/bin/pytest -m "not model"
+
+      - name: Model tests
+        run: .venv/bin/pytest -m model
+
+  # The deploy scripts and workflow text checks.
+  test-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Test the deploy bundle
+        run: node --test deploy/vm/test/
+
+  # Lints each Dockerfile, then builds and pushes the three images under the full sha only.
+  # provenance and sbom are off so each push is one plain manifest whose digest the VM's updater
+  # reads and that promote re-tags unchanged.
+  build:
+    needs: [test-admin, test-student, test-api, test-rules, test-deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint the web Dockerfile
+        run: docker run --rm -i hadolint/hadolint:2.12.0-alpine hadolint --failure-threshold error - < deploy/web.Dockerfile
+
+      - name: Lint the api Dockerfile
+        run: docker run --rm -i hadolint/hadolint:2.12.0-alpine hadolint --failure-threshold error - < deploy/api.Dockerfile
+
+      - name: Lint the rules Dockerfile
+        run: docker run --rm -i hadolint/hadolint:2.12.0-alpine hadolint --failure-threshold error - < deploy/rules.Dockerfile
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build and push gc-web
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/web.Dockerfile
+          build-args: PUBLIC_ORIGIN=${{ env.PUBLIC_ORIGIN }}
+          push: true
+          tags: ghcr.io/humanities-ai/gc-web:sha-${{ github.sha }}
+          platforms: linux/amd64
+          provenance: false
+          sbom: false
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/humanities-ai/Grammar-Cruncher
+
+      - name: Build and push gc-api
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/api.Dockerfile
+          push: true
+          tags: ghcr.io/humanities-ai/gc-api:sha-${{ github.sha }}
+          platforms: linux/amd64
+          provenance: false
+          sbom: false
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/humanities-ai/Grammar-Cruncher
+
+      - name: Build and push gc-rules
+        uses: docker/build-push-action@v7
+        with:
+          context: services/rule-engine
+          file: deploy/rules.Dockerfile
+          push: true
+          tags: ghcr.io/humanities-ai/gc-rules:sha-${{ github.sha }}
+          platforms: linux/amd64
+          provenance: false
+          sbom: false
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/humanities-ai/Grammar-Cruncher
+
+  # Boots the pushed images behind the dev proxy on the production env file paths, against a
+  # throwaway MySQL, and runs deploy/smoke.sh. The passwords exist only for this run.
+  smoke:
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    env:
+      GC_TAG: sha-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Generate throwaway passwords
+        run: |
+          ROOT_PW=$(openssl rand -hex 16)
+          echo "::add-mask::$ROOT_PW"
+          API_PW=$(openssl rand -hex 16)
+          echo "::add-mask::$API_PW"
+          echo "ROOT_PW=$ROOT_PW" >> "$GITHUB_ENV"
+          echo "API_PW=$API_PW" >> "$GITHUB_ENV"
+
+      - name: Write the env files from the real templates
+        run: |
+          sudo mkdir -p /etc/tdp /etc/gc
+          sed "s/CHANGE_ME/$ROOT_PW/" deploy/mysql.env.example | sudo tee /etc/tdp/mysql.env > /dev/null
+          sed "s/CHANGE_ME/$API_PW/" deploy/api.env.example | sudo tee /etc/gc/api.env > /dev/null
+          sudo cp deploy/rules.env.example /etc/gc/rules.env
+
+      - name: Start the shared MySQL
+        run: docker compose -f deploy/tdp-db/compose.yml up -d --wait
+
+      # gc-api's production statements, so this also proves those grants are enough to migrate.
+      - name: Create the database and the gc_api user
+        env:
+          MYSQL_PWD: ${{ env.ROOT_PW }}
+        run: |
+          docker compose -f deploy/tdp-db/compose.yml exec -T -e MYSQL_PWD mysql mysql -uroot <<SQL
+          CREATE DATABASE gc CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin;
+          CREATE USER 'gc_api'@'%' IDENTIFIED BY '$API_PW';
+          GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES ON gc.* TO 'gc_api'@'%';
+          SQL
+
+      - name: Start the stack
+        run: docker compose -f deploy/compose.yml -f deploy/compose.dev-proxy.yml up -d --wait --wait-timeout 180
+
+      - name: Install gc-api
+        run: npm ci -w gc-api
+
+      - name: Seed the throwaway database from the checkout
+        run: DATABASE_URL=mysql://gc_api:$API_PW@127.0.0.1:3306/gc npm run seed -w gc-api
+
+      - name: Smoke checks
+        run: deploy/smoke.sh
+
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose -p gc logs --no-color --tail 100
+
+  # Moves :main to the verified sha, api then rules then web, then proves each pair matches.
+  promote:
+    needs: [smoke]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Move gc-api
+        run: docker buildx imagetools create --prefer-index=false -t ghcr.io/humanities-ai/gc-api:main ghcr.io/humanities-ai/gc-api:sha-${{ github.sha }}
+
+      - name: Move gc-rules
+        run: docker buildx imagetools create --prefer-index=false -t ghcr.io/humanities-ai/gc-rules:main ghcr.io/humanities-ai/gc-rules:sha-${{ github.sha }}
+
+      - name: Move gc-web
+        run: docker buildx imagetools create --prefer-index=false -t ghcr.io/humanities-ai/gc-web:main ghcr.io/humanities-ai/gc-web:sha-${{ github.sha }}
+
+      - name: Check gc-api digests match
+        run: |
+          main_digest=$(docker buildx imagetools inspect ghcr.io/humanities-ai/gc-api:main --format '{{.Manifest.Digest}}')
+          sha_digest=$(docker buildx imagetools inspect ghcr.io/humanities-ai/gc-api:sha-${{ github.sha }} --format '{{.Manifest.Digest}}')
+          [ "$main_digest" = "$sha_digest" ]
+
+      - name: Check gc-rules digests match
+        run: |
+          main_digest=$(docker buildx imagetools inspect ghcr.io/humanities-ai/gc-rules:main --format '{{.Manifest.Digest}}')
+          sha_digest=$(docker buildx imagetools inspect ghcr.io/humanities-ai/gc-rules:sha-${{ github.sha }} --format '{{.Manifest.Digest}}')
+          [ "$main_digest" = "$sha_digest" ]
+
+      - name: Check gc-web digests match
+        run: |
+          main_digest=$(docker buildx imagetools inspect ghcr.io/humanities-ai/gc-web:main --format '{{.Manifest.Digest}}')
+          sha_digest=$(docker buildx imagetools inspect ghcr.io/humanities-ai/gc-web:sha-${{ github.sha }} --format '{{.Manifest.Digest}}')
+          [ "$main_digest" = "$sha_digest" ]

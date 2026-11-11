@@ -1,0 +1,7 @@
+*
+!main.py
+!requirements.txt
+!rules
+**/node_modules
+**/.env
+**/.env.*
