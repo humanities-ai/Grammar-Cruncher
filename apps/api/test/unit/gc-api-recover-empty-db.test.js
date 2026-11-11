@@ -24,12 +24,17 @@ test("a database that comes back without a schema is not reported healthy", asyn
   world.up = false; // MySQL goes away
   assert.ok(await until(() => db.state() === "degraded", 10000), "notices the outage");
 
+  world.version = 0;
+  world.created = 0;
   world.schemaPresent = false; // ...and comes back as an empty database
   world.up = true;
-  await until(() => db.state() !== "degraded", 10000);
+  await until(() => db.state() === "serving", 10000);
 
-  // Expected: not healthy until migrations are done (or it migrates first). Actual: {ok:true, schema:1}.
-  assert.notDeepStrictEqual(db.health(), { ok: true, schema: 1 }, `state=${db.state()} health=${JSON.stringify(db.health())}`);
+  // R24/R26: it migrates the empty database before serving, and then reports the migrated schema. The fake
+  // records INSERT INTO schema_migrations, so a recovery that skips migrating ends {ok:true, schema:0}.
+  assert.ok(world.created > 0, `no migration ran on recovery; state=${db.state()} health=${JSON.stringify(db.health())}`);
+  assert.deepStrictEqual(db.health(), { ok: true, schema: 1 });
+  assert.deepStrictEqual(fatal, []);
   // db.js has no stop(); its watch loop would keep the process alive after a failure.
 });
 

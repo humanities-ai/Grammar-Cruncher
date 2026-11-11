@@ -121,8 +121,8 @@ the limiter and the Wiktionary cache are in-process. Admin uses the first two; s
 
 ### Testing
 `agent-verify fast` runs each affected app's lint + Jest (admin 218, student 113), gc-api's lint + unit
-tests (`npm test -w gc-api`, `test/unit/`: 504; no database), and always the mock
-backend's `node:test` suite (117: 15 server, 28 for `verify.js`, 74 recycle contract) plus `deploy/vm/test` (220), both via `EXTRA_FAST_CMD`.
+tests (`npm test -w gc-api`, `test/unit/`: 508; no database), and always the mock
+backend's `node:test` suite (119: 17 server, 28 for `verify.js`, 74 recycle contract) plus `deploy/vm/test` (220), both via `EXTRA_FAST_CMD`.
 `agent-verify full` adds gc-api's property tests (`test:property`, 16). **`scripts/test-db.sh` is part of
 done for any change under `apps/api`**: it needs Docker, starts a throwaway MySQL, and runs the db (133),
 differential (13) and contract (14) steps; its last line is the verdict (`test-db: PASS db=133 differential=13 contract=14`).
