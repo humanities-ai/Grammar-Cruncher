@@ -109,7 +109,7 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
 **Timeline impact:** none; this records dates and moves nothing.
 
 ### D-7: How should `scripts/test-db.sh` get Docker during an unattended run?            [blocks: A3, A4, A5, A7, A8]  [reversible: yes]
-**Status:** decided · **Raised:** 2026-11-09 by hawthorne-prep · **Decided:** 2026-11-09
+**Status:** superseded · **Raised:** 2026-11-09 by hawthorne-prep · **Decided:** 2026-11-09 · **Superseded:** 2026-11-10 by D-9
 **Answer (Trevor):** B: no exclusion. Reconfirmed after the correction that A4, A5, A7 and A8 also need Docker, so they need an attended /web-ship or a later exclusion.
 **Unblocked:** A3, A4, A5, A7, A8
 **Why it matters now:** D-3 chose Docker outside the sandbox, "each run approved or pre-approved". At night nobody can approve, and a run has no sandbox escape, so without a pre-approval five of gc-api's ten tasks can't pass.
@@ -144,3 +144,60 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
 **Recommendation:** A, because no client sends these. Confidence: high.
   What would change it: old data with numeric names. If it turns out wrong: A7's import report lists them; a migration widens the column.
 **Timeline impact:** A none; B about half a day; C may move M2.
+
+### D-9: Should tonight's run get a sandbox exclusion for `scripts/test-db.sh`, so A4 onward can verify unattended?            [blocks: A4, A5, A7, A8]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-10 by hawthorne-prep · **Supersedes:** D-7 · **Decided:** 2026-11-10
+**Answer (Trevor):** B, amended (Trevor, 2026-11-10): "Run all of it, but review the rewrite of test-db.sh before running." Exclude `scripts/test-db.sh` from the sandbox for A4 to A8 in tonight's run. A8's implementer writes its test-db.sh changes without running them; the lead then has web-reviewer (Claude + Codex) check that diff against the script's header rules (every docker call names $RUN apart from `info` and one read-only `ps`; no prune or removal by filter; no bind, socket or --privileged mounts, no --network host; port on 127.0.0.1 only; passwords never on a command line; no env file read; no skip path). Only a clean review lets it run; any finding parks A8. Trevor chose an agent review tonight over reviewing it himself in the morning. Trevor removes the exclusion from ~/.claude/settings.json after the run.
+**Unblocked:** A4, A5, A7, A8
+**Why it matters now:** Under D-7, A4 to A8 can only finish attended. Trevor asked (2026-11-10) to unblock them in Hawthorne. The exclusion is his settings edit and has to be there before `hawthorne overlay`.
+**Context:**
+- New since D-7: Trevor has read and run `test-db.sh` (A3 merged, 02e1057). Still true: it runs `npm run test:db`, so every test file in `apps/api/test/db/` runs outside the sandbox, and the tests call `docker exec` themselves (`schema.test.js:749`). That gives them the Docker socket, `~/.ssh`, `gh` credentials, the rule engine's `.env` keys and the open network, unread and unwatched.
+- A8 rewrites `scripts/test-db.sh` itself (plan.md:363-365).
+- The pattern matches any worktree's copy of the script.
+**Options:**
+  A. Exclude it for A4, A5 and A7. A8 parks at its start. Remove the line in the morning.
+  B. Exclude it for A4 to A8. A8's edit to the excluded script also runs unread.
+  C. First move Docker out of the tests, so only the reviewed script needs it. This reworks A3's tests and D-3, attended. Not tonight.
+  D. Keep D-7.
+**Recommendation:** A, because it unblocks three tasks and keeps the script that holds the exclusion one Trevor has read. Confidence: medium; this is a risk acceptance.
+  What would change it: wanting no unread code near the socket (then D), or A8 tonight too (then B).
+  If it turns out wrong: the report shows pushes, not other effects.
+**Timeline impact:** A: M2 waits only for A8 (attended). B: none. C: about a day. D: A4-A8 all attended.
+
+### D-10: Should design.md list "assignment-section after a section delete" as deliberate difference 9?            [blocks: nothing, can take the default]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-10 by hawthorne · **Decided:** 2026-11-10 · **Decided:** 2026-11-11
+**Answer (Trevor):** Keep A: difference 9 stays as documented.
+**Unblocked:** nothing, can, take, the, default
+**Answer (Hawthorne, review in the morning):** Option A. gc-api's [] is what R6 already requires ("read it as null or omit it"); documenting it is docs-only and inside the spec.
+  To reverse: delete deliberate difference 9 from design.md and the citation in apps/api/test/support/ops.js's header comment; or pick option B with a migration that drops fk_assignments_section's SET NULL. (cost: docs revert is minutes; option B is one migration plus differential-suite changes.)
+**Unblocked:** nothing, can, take, the, default
+**Why it matters now:** R8 allows only the differences design.md lists. The differential suite avoids this one by reading `assignment-section` only for live sections (test/support/ops.js:33-36). Until it's listed, that is an undocumented exclusion.
+**Context:**
+- The mock keeps the dangling `sectionid` (mock-backend/server.js:518-522). After `DELETE section/1`, `GET assignment-section/1` still lists 4 assignments (repro `.agent/review/gc-api-section-delete-mock.sh`).
+- In gc-api, `fk_assignments_section ON DELETE SET NULL` (migrations/001_init.sql:118) gives `[]`.
+- R6 says a deleted section reads "as null or omit it, as the mock does". D-4 kept R6 and left admin's crash to a separate fix; it says nothing on this route.
+- Guess: only a stale deep link reaches it, because the student picker lists live sections.
+**Options:**
+  A. Add it to design.md's differences (docs only), and have ops.js cite it. No code change.
+  B. Match the mock by keeping dangling section ids. This undoes difference 1 (referential integrity) and needs a migration.
+  C. Defer. The code stays as it is and the exclusion stays undocumented.
+**Recommendation:** A, because gc-api's `[]` is what R6 intends, and B gives up integrity for a route no client reaches. Confidence: high.
+  What would change it: a student flow that needs a deleted section's assignments. If it turns out wrong: B is one migration.
+**Timeline impact:** none for any option.
+
+### D-11: Fix review findings 5 and 6 (first-ever id deadlock, unserialized imports) before the PR, or accept them as known limits?            [blocks: PR into feature-gc-2.0-ui (only if A)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-11-11 by web-verifier · **Decided:** 2026-11-11
+**Answer (Trevor):** A: fix both before the PR. Fix both findings 5 and 6 now in one task, with the two needs-db repros as db tests, then re-run test-db.sh.
+**Unblocked:** PR, into, feature-gc-2.0-ui, (only, if, A)
+**Why it matters now:** both are real but LOW. Fixing them now adds a task before the PR. If they're accepted, they need to be written down so they aren't rediscovered at M4.
+**Context:**
+- (5) In `ids.js:8-12`, `SELECT … FOR UPDATE` plus `INSERT IGNORE` on an empty `id_counters` deadlocks two concurrent first creates, and one of them gets a 500. Only D-5's empty start hits it, once per counter, and import and seed write all six counters.
+- (6) In `snapshot.js:373-409`, `contentCounts` is an unlocked read. Two simultaneous different imports can both commit (R19).
+- The fixes are small (review file): an upsert `INSERT … ON DUPLICATE KEY UPDATE` (or retry once on 1213), and `GET_LOCK('gc_import_<db>', 0)` around an import.
+**Options:**
+  A. Fix both now: one task, about 60 lines plus the two needs-db repros as db tests, then test-db.sh again. This delays the PR by roughly one task.
+  B. Accept both, and document them in design.md's failure modes and the runbook. No delay.
+  C. Defer to vm-deploy D4/D6. Default: B's behaviour, undocumented.
+**Recommendation:** A for 5 and B for 6. 5 hits real instructors on day one of an empty start; 6 needs two operators at once. Confidence: medium.
+  What would change it: a snapshot of the old data turns up (D-5), because the import writes all six counters, which makes 5 unreachable. If it turns out wrong: you'd see a one-off 500 with a banner, and the fix is small.
+**Timeline impact:** A, about one task before the PR; B and C, none.

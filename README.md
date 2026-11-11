@@ -1,14 +1,16 @@
 # gc — Grammar Cruncher
 
-A University of Florida German-language learning tool, in two apps that share one backend:
+A University of Florida German-language learning tool, in two apps that share one backend (the mock
+locally; `apps/api`, gc-api on MySQL, is its production replacement):
 
 | Path | App | Docs |
 |---|---|---|
 | [`apps/admin`](apps/admin/README.md) | Instructor authoring app — the **only writer** in the system. Also holds the local mock backend (`apps/admin/mock-backend`). | `ARCHITECTURE.md`, `ABOUT-THE-INSTRUCTOR-APP.md` |
 | [`apps/student`](apps/student/README.md) | Student sentence-builder — read-only against the backend. | `ARCHITECTURE.md`, `ABOUT-THE-STUDENT-APP.md` |
+| [`apps/api`](apps/api/README.md) | gc-api: the backend API on Node and MySQL, replacing the external API. Runbook, env vars, import/export. Not started by `dev.sh`; local development uses the mock. | `README.md` |
 | [`services/rule-engine`](services/rule-engine/README.md) | Rule Engine: FastAPI + spaCy German NLP service that both apps call. | `README.md` |
 | [`packages/`](packages/README.md) | Shared code. Empty for now. | |
-| [`scripts/`](scripts/) | `dev.sh` (run the whole stack) and `ci.sh` (run CI locally). | |
+| [`scripts/`](scripts/) | `dev.sh` (run the whole stack), `ci.sh` (run CI locally; does not cover gc-api) and `test-db.sh` (gc-api's database tests, needs Docker). | |
 | [`deploy/`](deploy/README.md) | How production will run: image Dockerfiles, compose files, the dev proxy, env templates, the VM updater and backup. | `README.md` (the runbook) |
 
 This repository merges the former `humanities-ai/gc-admin` and `humanities-ai/gc-student`
@@ -37,10 +39,10 @@ token, which is a placeholder (the mock backend ignores it). The Rule Engine's k
 | Command | Does |
 |---|---|
 | `npm run build` | Production build of both apps, one after the other (two CRA builds at once can exhaust a small machine) |
-| `npm test` | Both apps' Jest suites (single pass), then the mock backend's `node:test` suite |
-| `npm run lint` | eslint in both apps; admin fails on errors only, student on any warning |
+| `npm test` | Both apps' Jest suites and gc-api's unit tests (single pass), then the mock backend's `node:test` suite. Not gc-api's property, db or differential tests |
+| `npm run lint` | eslint in both apps and gc-api; admin fails on errors only, student on any warning |
 | `npm run typecheck` | Runs each workspace's `typecheck` script. Neither app has TypeScript, so this does nothing yet |
-| `npm run ci` | `scripts/ci.sh`: lint, tests, the mock-backend contract check across both apps, both builds (`--quick` skips builds) |
+| `npm run ci` | `scripts/ci.sh`: lint, tests, the mock-backend contract check across both apps, both builds (`--quick` skips builds). Does not cover gc-api |
 | `npm run dev -- start` | `scripts/dev.sh start` (also `stop`, `status`, `logs <svc>`) |
 | `npm run <script> -w gc-admin` | Any app script, in one app (`gc-admin` or `gc-student`) |
 
@@ -60,9 +62,11 @@ So:
 
 - **Do not delete `package-lock.json` and regenerate it.** A fresh resolution hoists shared
   packages to the root, which breaks `apps/admin`'s build and silently upgrades dependencies.
-- Add a dependency to one app with `npm install <pkg> -w gc-admin` (or `-w gc-student`).
-  Afterwards check `ls node_modules` at the root still shows only `gc-admin` and `gc-student`
-  links; if npm hoisted something CRA 3 cares about, the admin build will say so.
+- Add a dependency by declaring it by hand in the workspace's `package.json`, then running
+  `npm install --package-lock-only --install-strategy=nested --no-audit --no-fund` at the root (no `-w`).
+  Plain `npm install <pkg> -w gc-<app>` hoists packages (including `eslint`) and, on a new workspace,
+  does nothing. Afterwards check `ls node_modules` at the root shows only workspace links; if npm
+  hoisted something CRA 3 cares about, the admin build will say so.
 - Never run `npm audit fix --force` (see `apps/admin/README.md`).
 
 ## CI
@@ -75,15 +79,17 @@ GitHub Actions, in `.github/workflows/`:
 | `student.yml` | lint, unit tests, build | `apps/student/**`, `packages/**`, root `package.json`/`package-lock.json`, or the workflow changes |
 | `contract.yml` | mock-backend contract check across both apps | either app, `packages/**`, or the workflow changes |
 | `rules.yml` | Rule Engine unit and model suites | `services/rule-engine/**`, or the workflow changes |
+| `api.yml` | gc-api lint, unit and property tests, then `scripts/test-db.sh` (throwaway MySQL in Docker) | `apps/api/**`, the mock backend, `test-db.sh`, `contract.sh`, root `package.json`/lockfile, or the workflow changes |
 | `verify.yml` | secret scan (gitleaks) over all history | every push to those branches and every pull request |
 | `deploy-vm.yml` | tests for the `deploy/` scripts and compose files | `deploy/**`, or the workflow changes |
 | `publish.yml` | tests, builds `gc-web`, `gc-api` and `gc-rules`, pushes `sha-<sha>` images to GHCR, smoke-tests them, moves `main` | every push to `main` (and `ship/vm-deploy`, which proves it before merge), and on demand; only a push to `main` moves the `main` tag |
 
-`admin.yml`, `student.yml`, `contract.yml`, `rules.yml` and `deploy-vm.yml` are path-filtered.
+`admin.yml`, `student.yml`, `contract.yml`, `rules.yml`, `api.yml` and `deploy-vm.yml` are path-filtered.
 `verify.yml` and `publish.yml` are not, and `publish.yml` is the only workflow that pushes anything.
 The others run on pushes to `main`, `master` and `feature-gc-2.0-ui`, on pull requests, and on demand. Only `publish.yml` needs secrets, and that is the built-in
-`GITHUB_TOKEN`. Each JS job installs only its own workspace (`npm ci -w gc-<app>`) and creates `.env`
-from `.env.example`.
+`GITHUB_TOKEN`. Each JS job installs only its own workspace (`npm ci -w gc-<app>`). The admin, student
+and contract jobs also create `.env` from `.env.example`; `api.yml` doesn't, because gc-api reads no
+`.env` file (its settings come from the environment).
 
 ## Deployment
 

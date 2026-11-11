@@ -1,0 +1,13 @@
+{
+  "root": true,
+  "env": { "node": true, "es2022": true },
+  "parserOptions": { "ecmaVersion": 2022, "sourceType": "script" },
+  "extends": "eslint:recommended",
+  "overrides": [{
+    "files": ["src/repo/**/*.js"],
+    "rules": { "no-restricted-syntax": ["error", {
+      "selector": "CallExpression[callee.property.name=/^(query|execute)$/] > :not(Literal, TemplateLiteral[expressions.length=0]).arguments:first-child",
+      "message": "SQL must be a string literal: no concatenation, interpolation or variables (design.md, Security)."
+    }] }
+  }]
+}
