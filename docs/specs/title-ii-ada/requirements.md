@@ -16,7 +16,7 @@ Answered by Trevor on 2026-12-06 in `/decide title-ii-ada`. The full briefs and 
 - **D-5** Manual audit: **A, Trevor runs T15's checklist**, and the ACR is self-attested. An
   external audit wouldn't fit the date.
 - **D-6** Accessibility link: **B, a footer link to UF's existing accessibility or barrier-report
-  page** in both apps. Trevor supplies the URL before T17.
+  page** in both apps. The URL is `https://accessibility.ufl.edu/` (Trevor, 2026-12-06).
 
 ## Context
 **The rule.** The DOJ's 2024 ADA Title II rule (28 CFR 35, subpart H) requires state and local
@@ -222,8 +222,9 @@ R34. WHEN the work is done THE repo SHALL contain the following in `docs/accessi
      - the known-exceptions list.
 
 R35. (D-6 = B.) Both apps SHALL show an "Accessibility" link in the footer, on every page and in
-     both layouts. It points to UF's accessibility or barrier-report page, at the URL Trevor
-     supplies.
+     both layouts. It points to `https://accessibility.ufl.edu/`, UF's accessibility hub, which
+     leads to UF's digital accessibility guidance and the ADA office's barrier report (Trevor,
+     2026-12-06).
 
 ## What changes
 - `apps/student/src`: builder keyboard model, focus, live region, `lang`, contrast, nav, headings.

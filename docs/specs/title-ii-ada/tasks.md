@@ -170,8 +170,8 @@ Each task is about 200 lines of change or less.
   rationale and known exceptions. `pending.ts` must be empty. Owns `docs/accessibility/acr-*`,
   `docs/accessibility/README.md`. Verify: `agent-verify full`, `agent-verify e2e`; `kit-status
   title-ii-ada --check`.
-- [ ] T17: **Accessibility footer link (R35, D-6 = B). Needs the UF page URL from Trevor first.**
-  An "Accessibility" link to that URL in each app's footer, in both layouts. There is no new
+- [ ] T17: **Accessibility footer link (R35, D-6 = B).** An "Accessibility" link to
+  `https://accessibility.ufl.edu/` in each app's footer, in both layouts. There is no new
   route. Owns each app's footer component; if T3 or T13 own the same file, T17 runs after them.
   Tests: a check in each app's a11y `axe.spec.ts` that the link exists, is named "Accessibility"
   and has the agreed `href`. Verify: `npm run test:e2e`.
