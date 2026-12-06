@@ -1,0 +1,174 @@
+# Title II ADA: WCAG 2.1 AA conformance: tasks
+
+Each task is about 200 lines of change or less.
+- **Tests first:** the test-writer writes the task's tests red, then the implementer makes them
+  green.
+- **File ownership** is disjoint except where marked *sequential*. Every task touching
+  `ConstructSentence.jsx` (T5 → T6 → T7) runs in order, and none of them may "simplify" the §7
+  choices (R33).
+- **Default verify for every task:** `agent-verify fast`, plus the task's own command. Each
+  milestone-closing task (T9, T14, T16) runs `agent-verify e2e`, whose `scripts/contract.sh` step
+  is R32's check (no backend contract change, student read-only).
+- **UI tasks** also run `npm run test:e2e -- --project=<app>`, the full project, so the existing
+  smoke and cross-app tests are re-run, not only the new ones.
+
+## M1: the gate
+- [ ] T1: **e2e dev dependencies.** Add `@axe-core/playwright` and `fast-check` to `e2e/package.json`
+  with AGENTS.md's recipe: declare by hand, run `npm install --package-lock-only
+  --install-strategy=nested --no-audit --no-fund` from the root with no `-w`. Owns
+  `e2e/package.json` and `package-lock.json` (only the lines for these packages may change).
+  Verify: `ls node_modules` shows only workspace links, then `cd e2e && npx playwright test --list`.
+- [ ] T2: **A11y harness, inventory, axe specs (R2, R4).** Owns:
+  - `e2e/a11y/inventory.ts`, `pending.ts`, `axe.ts` and `fixtures/`;
+  - `e2e/tests/student/a11y/axe.spec.ts` and `e2e/tests/admin/a11y/axe.spec.ts`;
+  - AGENTS.md "Testing" (a11y paragraph: how pending works, how to run one state).
+
+  Every inventory state is listed. States that fail today go into `pending.ts` as `test.fail()`
+  with the audit row they map to, so a state that starts passing fails the run. Rule Engine routes
+  are fixture-mocked.
+  Verify: `npm run test:e2e -- -g a11y`, which passes with pending states expected-failing; then
+  `agent-verify e2e`.
+
+## M2: student app (`apps/student`)
+- [ ] T3: **Student shell (R9, R13, R15, R20, R21 infra).**
+  - Tests: `src/utils/__tests__/announcer.test.js` (clear-then-set, and polite vs assertive);
+    `e2e/tests/student/a11y/focus.spec.ts` (route focus to `<h1>`, skip link in both layouts).
+  - Owns `src/utils/announcer.js`, `components/MainContainer/`, `components/PageTemplate/`,
+    `components/Navbar/`, `pages/NotFound.jsx`, `styles/components/navbar.scss`.
+
+  Verify: `npm run test:e2e -- --project=student`.
+- [ ] T4: **Student tokens and focus ring (R14, R26, R27).**
+  - Test: `src/utils/__tests__/contrast.test.js`, a property test over the colour pair table
+    parsed from `variables.scss`.
+  - Owns `styles/abstracts/variables.scss`, `styles/base/*.scss`,
+    `styles/pages/constructSentence.scss`, `styles/components/` except `navbar.scss`.
+
+  Covers: muted text → `$black-60`, `$blue-40`, opaque 2 px rings, chip × size, badge, and
+  non-colour selected and drag-over states.
+  Verify: `npm test -w gc-student`; remove T4's states from `pending.ts`.
+- [ ] T5: **Builder: place words by keyboard (R5, R6, R29, R31). Blocked by D-2.** *sequential*
+  - Tests first: `e2e/tests/student/a11y/keyboard-builder.spec.ts`, the R5 fast-check property
+    (keyboard vs pointer, word ops), and the R31 export golden (with a student Jest test of the
+    export builder).
+  - Implementation: `placeWord(idx, word)` extracted from `handleDrop` so both paths use it, the
+    always-rendered place buttons, and the hint text.
+  - Owns `pages/Assignment/ConstructSentence.jsx` and the new test files. T5 to T7 also own
+    `styles/pages/constructSentence.scss` for their new controls, in sequence after T4.
+
+  Verify: `npm run test:e2e -- --project=student`, then re-read ARCHITECTURE.md §7 against the
+  diff.
+- [ ] T6: **Builder: clauses, chips and tokens by keyboard (R5, R7, R8, R30). Blocked by D-2.**
+  *sequential after T5*
+  - Covers: Move-clause mode and its place, move and reopen buttons; chips and tokens as buttons;
+    Escape-cancel with the `cancelled` flag; the chip edit label.
+  - Tests extend `keyboard-builder.spec.ts` with clause and chip ops.
+  - Owns `ConstructSentence.jsx`.
+
+  Verify: as T5.
+- [ ] T7: **Builder: focus, announcements, language, structure (R12, R16, R17, R20-R23, R25).**
+  *sequential after T6*
+  - Covers: the focus successor table; `announce()` calls; the `getTranslation` sequence guard;
+    pending text replaced on failure; `lang="de"`; headings for Translation and Sentence; paradigm
+    `th scope`; `aria-pressed` on the selected word; the Recycle name; Export and Copy names; the
+    spinner `role="status"`.
+  - Tests: `focus.spec.ts` (builder rows), `announce.spec.ts` (R22 property with routed,
+    reordered responses), `lang.spec.ts` (R25 property).
+  - Owns `ConstructSentence.jsx`, `actions/` (only `getTranslation`), and the spec files.
+
+  Verify: `npm run test:e2e -- --project=student`; remove the builder states from `pending.ts`.
+- [ ] T8: **Student pages (R17, R18, R28).**
+  - Covers: `SelectCourse.jsx` (`aria-disabled` Next, made inoperable when disabled);
+    `Assignments.jsx` (sort `aria-pressed`, a group that reflows at 320 px); Directions headings.
+  - Tests: `e2e/tests/student/a11y/visual.spec.ts` (320 px no horizontal scroll, text-spacing
+    overrides, 200% text).
+  - Owns `pages/SelectCourse.jsx`, `pages/Assignments.jsx`, the Directions page file and
+    `visual.spec.ts`.
+
+  Verify: as T7.
+- [ ] T9: **Student lint gate (R3) and M2 close.**
+  - Add the design.md jsx-a11y rule set as errors to `apps/student/package.json` `eslintConfig`,
+    with the §9 legacy paths under `overrides`.
+  - Clear all student entries from `pending.ts`.
+  - Update `apps/student/ARCHITECTURE.md` §7 (keyboard model) and §11.
+  - Owns those files.
+
+  Verify: `agent-verify full`, `agent-verify e2e`.
+
+## M3: admin app (`apps/admin`), blocked by D-3
+- [ ] T10: **Admin tokens and focus (R14, R26, R27).**
+  - Test: `contrast.test.js`.
+  - Owns `styles/abstracts/variables.scss`, `styles/base/button.scss`,
+    `styles/components/{radioInput,textarea,navItem}.scss`.
+
+  Covers: radio `$orange-40` with a border; `:invalid` override removed; 2 px rings; selected
+  filter border and icon.
+  Verify: `npm test -w gc-admin`.
+- [ ] T11: **DataTable (R16, R19, R25).**
+  - Covers: native table; `aria-sort`; item-specific names; unique ids; `lang` column prop.
+  - Also update `DataTable.md`. Do **not** touch `apps/admin/styleguide/`: it is a vendored path
+    (`.kit/verify.env`), and agent edits there need Trevor. Name its regeneration
+    (`npx styleguidist build`) as a step for Trevor in the hand-off.
+  - Tests: an admin a11y spec over every list page; `focus.spec.ts` for the row-delete successor.
+  - Owns `components/DataTable/`.
+
+  Verify: `npm run test:e2e -- --project=admin`.
+- [ ] T12: **SearchFilter, Search, TabList, modals, PositionCard (R10-R12, R16-R18, R21, R23).**
+  - Covers: stable keys; labeled search; `aria-expanded`; result-count and "No results"
+    announcement; roving tabs; named close and move buttons; focus follows a moved card; the
+    reorder announcement.
+  - Tests: `e2e/tests/admin/a11y/focus.spec.ts`:
+    - each modal traps Tab while open, closes on Escape and returns focus (R11);
+    - arrow keys on TabList (R10);
+    - focus after reorder and filter toggle (R12).
+  - Owns `components/{SearchFilter,AutoComplete,TabList,ModalPreview,DictionaryModal,PositionCard,MenuButton}/`
+    and `forms/assignments/Positions.jsx`.
+
+  Verify: as T11.
+- [ ] T13: **Admin shell and forms (R13, R18, R20, R21, R24, R25).**
+  - Covers:
+    - the persistent live region reading `state.alert`, in the layout;
+    - route focus to `<h1>`;
+    - focusable step headings (assignment steps; dictionary step titles become headings);
+    - `aria-invalid` and `aria-describedby`;
+    - labels in BulkAddWords and VocabList bulk add;
+    - missing `lang="de"`.
+  - The four-beat write order must not change.
+  - Tests:
+    - `announce.spec.ts`: an alert after a save-and-redirect is announced;
+    - `focus.spec.ts`: step change;
+    - `forms.spec.ts`: submitting an assignment with an empty required field gives that field
+      `aria-invalid="true"`, an `aria-describedby` pointing to visible text, and a cross-step
+      message naming the step (R24).
+  - Owns `components/{Alert,PageTemplate,Navbar,Header}/`, the layout file,
+    `forms/assignments/` except `Positions.jsx`, `forms/dictionary/`, `forms/vocabList/`,
+    `pages/dictionary/`.
+
+  Verify: as T11, plus `agent-verify e2e` (cross-app).
+- [ ] T14: **Admin lint gate (R3) and M3 close.**
+  - Covers: the jsx-a11y rule set as errors in `apps/admin/package.json`; admin
+    `e2e/tests/admin/a11y/visual.spec.ts`; all admin entries cleared from `pending.ts`;
+    `apps/admin/ARCHITECTURE.md` notes.
+  - Owns those files.
+
+  Verify: `agent-verify full`, `agent-verify e2e`.
+
+## M4: evidence
+- [ ] T15: **Manual audit (R1, R34). Blocked by D-5.**
+  - Write `docs/accessibility/manual-checklist.md`: keyboard-only walkthrough of every inventory
+    state; NVDA + Firefox, NVDA + Chrome and VoiceOver + Safari (macOS and iOS) script; 200% and
+    400% zoom; text spacing bookmarklet; Windows high contrast; voice control spot check; visual
+    design sign-off of the colour changes.
+  - The checklist is executed by a human (D-5); results are dated in
+    `docs/accessibility/manual-results-<date>.md`.
+  - Any failure becomes a new task here before T16.
+
+  Owns `docs/accessibility/manual-*`.
+- [ ] T16: **ACRs (R30, R34).** Write `docs/accessibility/acr-student.md` and `acr-admin.md`: all
+  50 WCAG 2.1 A/AA criteria with conformance level, evidence (spec, test or manual row), the 2.5.2
+  rationale and known exceptions. `pending.ts` must be empty. Owns `docs/accessibility/acr-*`,
+  `docs/accessibility/README.md`. Verify: `agent-verify full`, `agent-verify e2e`; `kit-status
+  title-ii-ada --check`.
+- [ ] T17: **Accessibility page (R35). Only if D-6 = A.** A static route in each app, linked from
+  the footer, with the conformance statement and the contact from D-6. It adds inventory states.
+  Owns the new page files, the footer components and the routes. In admin, both `routes/index.js`
+  and `homepage` stay `/admin`-prefixed. Verify: `npm run test:e2e`.
