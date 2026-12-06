@@ -23,10 +23,12 @@ Each task is about 200 lines of change or less.
   - `e2e/tests/student/a11y/axe.spec.ts` and `e2e/tests/admin/a11y/axe.spec.ts`;
   - AGENTS.md "Testing" (a11y paragraph: how pending works, how to run one state).
 
-  Every inventory state is listed. States that fail today go into `pending.ts` as `test.fail()`
-  with the audit row they map to, so a state that starts passing fails the run. Rule Engine routes
-  are fixture-mocked.
-  Verify: `npm run test:e2e -- -g a11y`, which passes with pending states expected-failing; then
+  Every inventory state is listed. For states that fail today, `pending.ts` records the exact axe
+  rule IDs they fail (the D-1 rule baseline), with a comment naming the audit row each maps to.
+  The spec asserts the failing set equals the baseline, so new failures and unrecorded fixes both
+  fail the run. Rule Engine routes are fixture-mocked. **After T2, re-check the schedule** (D-4,
+  2027-01-03) against the real baseline.
+  Verify: `npm run test:e2e -- -g a11y`, which passes against the baseline; then
   `agent-verify e2e`.
 
 ## M2: student app (`apps/student`)
@@ -153,12 +155,12 @@ Each task is about 200 lines of change or less.
   Verify: `agent-verify full`, `agent-verify e2e`.
 
 ## M4: evidence
-- [ ] T15: **Manual audit (R1, R34). Blocked by D-5.**
+- [ ] T15: **Manual audit (R1, R34). Trevor runs it (D-5 = A), before 2027-01-03.**
   - Write `docs/accessibility/manual-checklist.md`: keyboard-only walkthrough of every inventory
     state; NVDA + Firefox, NVDA + Chrome and VoiceOver + Safari (macOS and iOS) script; 200% and
     400% zoom; text spacing bookmarklet; Windows high contrast; voice control spot check; visual
     design sign-off of the colour changes.
-  - The checklist is executed by a human (D-5); results are dated in
+  - Trevor executes the checklist (D-5); results are dated in
     `docs/accessibility/manual-results-<date>.md`.
   - Any failure becomes a new task here before T16.
 
@@ -168,7 +170,8 @@ Each task is about 200 lines of change or less.
   rationale and known exceptions. `pending.ts` must be empty. Owns `docs/accessibility/acr-*`,
   `docs/accessibility/README.md`. Verify: `agent-verify full`, `agent-verify e2e`; `kit-status
   title-ii-ada --check`.
-- [ ] T17: **Accessibility page (R35). Only if D-6 = A.** A static route in each app, linked from
-  the footer, with the conformance statement and the contact from D-6. It adds inventory states.
-  Owns the new page files, the footer components and the routes. In admin, both `routes/index.js`
-  and `homepage` stay `/admin`-prefixed. Verify: `npm run test:e2e`.
+- [ ] T17: **Accessibility footer link (R35, D-6 = B). Needs the UF page URL from Trevor first.**
+  An "Accessibility" link to that URL in each app's footer, in both layouts. There is no new
+  route. Owns each app's footer component; if T3 or T13 own the same file, T17 runs after them.
+  Tests: a check in each app's a11y `axe.spec.ts` that the link exists, is named "Accessibility"
+  and has the agreed `href`. Verify: `npm run test:e2e`.

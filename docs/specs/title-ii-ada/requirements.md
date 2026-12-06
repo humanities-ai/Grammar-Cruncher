@@ -2,24 +2,21 @@
 
 Status: **draft, awaiting Trevor's approval.** Nothing is planned or built until then.
 
-## Open decisions
-The full briefs are in `docs/proposals/title-ii-ada/`; they are filed into `decisions.md` in that
-order, which assigns these ids. Answer with `/decide title-ii-ada`. Listed earliest-blocking first.
+## Decisions
+Answered by Trevor on 2026-12-06 in `/decide title-ii-ada`. The full briefs and answers are in
+`decisions.md`. None is open.
 
-- **D-1** May the a11y gate mark not-yet-fixed page states as expected failures (`test.fail()`)?
-  Blocks T2. Recommended: A (yes, the list can only shrink).
-- **D-2** What is the keyboard model for the sentence builder (placing words and clauses without
-  dragging)? Blocks T5 and T6. Recommended: A (select, then place).
-- **D-3** Does the instructor app (`apps/admin`) have to conform, or only the student app? Blocks
-  T10 to T14. Recommended: A (both, student first).
-- **D-4** Milestone dates for M1-M4. Blocks nothing technical, only forecasting. Recommended: A
-  (back-scheduled from M5, editable).
-- **D-5** Who does the manual audit that lets us claim conformance? Blocks T15 and M4.
-  Recommended: C (Trevor's pass, then UF or a third party).
-- **D-6** Add an accessibility statement and feedback link? Blocks T17 only, and can safely take
-  the default (defer).
-
-D-1, D-2 and D-3 block the earliest work. D-4 and D-6 can take their defaults without harm.
+- **D-1** Gate marking: a **rule baseline**. Each not-yet-fixed page state lists the axe rule IDs
+  it fails today, and the check asserts it fails exactly those. This replaces the brief's
+  whole-state `test.fail()` markers.
+- **D-2** Builder keyboard model: **A, select, then place**.
+- **D-3** Admin in scope: **A, both apps, student first**.
+- **D-4** Dates: **"Must be completely finished by 2027-01-03"** (Trevor's words). M4 is
+  2027-01-03; M1-M3 have no dates of their own.
+- **D-5** Manual audit: **A, Trevor runs T15's checklist**, and the ACR is self-attested. An
+  external audit wouldn't fit the date.
+- **D-6** Accessibility link: **B, a footer link to UF's existing accessibility or barrier-report
+  page** in both apps. Trevor supplies the URL before T17.
 
 ## Context
 **The rule.** The DOJ's 2024 ADA Title II rule (28 CFR 35, subpart H) requires state and local
@@ -224,8 +221,9 @@ R34. WHEN the work is done THE repo SHALL contain the following in `docs/accessi
      - the manual test checklist and its dated results (D-5);
      - the known-exceptions list.
 
-R35. (Only if D-6 = A.) Both apps SHALL link an "Accessibility" page from the footer. It states the
-     conformance target and gives a contact for reporting barriers.
+R35. (D-6 = B.) Both apps SHALL show an "Accessibility" link in the footer, on every page and in
+     both layouts. It points to UF's accessibility or barrier-report page, at the URL Trevor
+     supplies.
 
 ## What changes
 - `apps/student/src`: builder keyboard model, focus, live region, `lang`, contrast, nav, headings.
@@ -263,13 +261,19 @@ R35. (Only if D-6 = A.) Both apps SHALL link an "Accessibility" page from the fo
 - Legal review. The legal reading here (scope, dates, exceptions) is ours, not counsel's.
 
 ## Milestones
-Targets other than M5 wait on D-4. M5 is the legal compliance date under the DOJ's 2026 interim
-final rule, not a date the team chose.
+D-4: everything must be finished by 2027-01-03, so M4 carries that date. Trevor gave no dates for
+M1-M3. M5 is the legal compliance date under the DOJ's 2026 interim final rule, and it is the
+backstop, not the target.
+
+**Schedule risk.** The schedule is 4 weeks, over the winter holidays. The audit-based estimate is
+19-30 dev days of code plus 3-5 days of audit and reports (D-4's brief), and T5 to T7 must run in
+sequence. T15 needs Trevor at a Windows or Mac machine with screen readers. Re-check after M1:
+T2's axe run gives the real baseline.
 
 | id | milestone | target |
 |---|---|---|
 | M1 | A11y gate live: axe specs over the full page-state inventory run in `agent-verify e2e` (T1-T2) | none |
 | M2 | Student app passes the gate, keyboard-complete builder, a11y lint as errors (T3-T9) | none |
 | M3 | Admin app passes the gate, a11y lint as errors (T10-T14) | none |
-| M4 | Manual audit done, ACRs published, conformance claimable (T15-T17) | none |
+| M4 | Manual audit done, ACRs published, conformance claimable (T15-T17) | 2027-01-03 |
 | M5 | Title II compliance date for large public entities (legal) | 2027-04-26 |

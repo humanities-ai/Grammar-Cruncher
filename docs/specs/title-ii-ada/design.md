@@ -7,11 +7,15 @@ drifted copies of the SCSS partials, so each fix has to be made in both copies.
 
 ## Approach
 1. **Gate first (M1).** Add the axe specs, page-state inventory and lint rules before any fix, so
-   every later task has a failing check to turn green. The gate starts red on purpose: a11y specs
-   for unfinished areas are listed in `e2e/a11y/pending.ts` and marked `test.fail()`, so the
-   suite stays green while they still fail and turns red as soon as one passes unexpectedly. A task
-   removes its states from `pending.ts` as it fixes them. This is not `.skip`: a pending state that
-   starts passing fails the run, and an empty `pending.ts` is part of M4.
+   every later task has a failing check to turn green. **Rule baseline (D-1).**
+   `e2e/a11y/pending.ts` maps each not-yet-fixed state to the axe rule IDs it fails today, for
+   example `{ 'student/builder-empty': ['color-contrast', 'label'] }`. The axe spec asserts that the
+   set of rule IDs a state fails equals its baseline entry (an empty set for states not listed).
+   - A new rule failing on any state fails the run, including on a state that is still pending.
+   - A listed rule that now passes also fails the run, until the task removes it from the
+     baseline. So the baseline only shrinks, and a fix can't go unrecorded.
+   - Nothing is skipped and no rule is disabled.
+   - An empty `pending.ts` is part of M4.
 2. **Student next (M2).** It has the only blocker, and students are the public-facing users.
 3. **Admin (M3), subject to D-3.** Most of its fixes are in `src/components/`.
 4. **Manual audit and ACR (M4).**
@@ -346,9 +350,9 @@ None. Any addition needs a reason and a matching manual check in the ACR.
 - **Requirements without an automated check:** R1 (assistive-tech support across browsers), R29
   (sensory instructions) and parts of R16 (meaningful names). axe can't judge these, so they go to
   T15's manual checklist. Every other R maps to a test named in tasks.md.
-- **Contradiction resolved:** R2 says "no rule disabled", while the gate starts red. D-1 decides
-  whether expected-failure markers are acceptable; without them, tasks add states as they fix
-  them (D-1 B).
+- **Contradiction resolved:** R2 says "no rule disabled", while the gate starts red. D-1 (decided
+  2026-12-06) settles it with the rule baseline: nothing is disabled, and each pending state must
+  fail exactly its recorded rules, so R2 holds once `pending.ts` is empty (M4).
 - **Conflicts with AGENTS.md and REVIEW.md, checked:**
   - §7 builder choices: kept (R30, R33), and `handleDrop` is refactored to share, not replace,
     the index corrections.
