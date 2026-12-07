@@ -212,7 +212,8 @@ New owners for files tasks.md leaves unowned. Each is also in its task's **owns*
   requests, and the counts are assertions.
 - **Student lint is `--max-warnings 0`.** Any warning a task introduces fails `agent-verify fast`. The jsx-a11y
   rules switch on only in T9 and T14.
-- **Hawthorne overlay:** each verify line below is one command, run from the worktree root. T1 also needs
+- **Hawthorne overlay:** each task's verify is one line, ``- **verify:** (T<n>) `cmd && cmd` ``, run from the
+  worktree root; Hawthorne reads only that line and splits it at `&&`. T1 also needs
   `npm install --package-lock-only --install-strategy=nested --no-audit --no-fund`.
 - **Time costs to plan around:**
   - A fresh worktree's first `agent-verify fast` runs `npm ci` (104 s measured).
@@ -394,11 +395,12 @@ include the serial order inside two-task stages (rules above). Milestones: every
       (peer, latest; 1.65.2 that day; accepted by D-7 A);
     - changed: the `e2e` workspace entry.
   - **Any other added, removed or changed entry means stop and park.** Don't retry with other flags.
-- **verify:**
-  1. `agent-verify fast`. It runs `npm ci`, and with the lockfile changed it also lints and tests every package.
-  2. `ls node_modules` shows only the four workspace links (`gc-admin`, `gc-api`, `gc-e2e`, `gc-student`).
-  3. `git diff --stat` touches only `e2e/package.json` and `package-lock.json`.
-  4. `npm run test:e2e -- --list` lists the 13 existing tests and exits 0.
+- **verify:** (T1) `agent-verify fast && npm run test:e2e -- --list`
+- **checks:**
+  - `agent-verify fast`: It runs `npm ci`, and with the lockfile changed it also lints and tests every package
+  - `ls node_modules` shows only the four workspace links (`gc-admin`, `gc-api`, `gc-e2e`, `gc-student`).
+  - `git diff --stat` touches only `e2e/package.json` and `package-lock.json`.
+  - `npm run test:e2e -- --list`: lists the 13 existing tests and exits 0
 - **risk:** high. A lockfile change that hoists breaks the admin build (AGENTS.md "Never"; REVIEW.md #8).
   `^package-lock\.json$` is a risk path.
 
@@ -429,9 +431,7 @@ include the serial order inside two-task stages (rules above). Milestones: every
     - how to run one state: `npm run test:e2e -- --project=student -g "builder-empty@320"`;
     - where fixtures live;
     - that a new failing rule is fixed, never added.
-- **verify:**
-  1. `npm run test:e2e -- -g a11y`
-  2. `agent-verify e2e`
+- **verify:** (T2) `npm run test:e2e -- -g a11y && agent-verify e2e`
 - **report:** The a11y run must pass against the baseline. Paste the counts (states, keys in the
   pending map, total rule lines) into the journal for the S2 course check (campaign S1), and
   re-check the schedule against them (tasks.md T2).
@@ -490,10 +490,7 @@ include the serial order inside two-task stages (rules above). Milestones: every
   - `NoLayout`: give NotFound a skip link and a `main`.
   - `announcer.js` is DOM-only (no Redux, no `types.js` change): clear, then set on the next frame (design
     "Announcer").
-- **verify:**
-  1. `npm run test:ci -w gc-student`
-  2. `npm run test:e2e -- --project=student`
-  3. `agent-verify fast`
+- **verify:** (T3) `npm run test:ci -w gc-student && npm run test:e2e -- --project=student && agent-verify fast`
 - **risk:** medium. PageTemplate and MainContainer are on every route. Moving focus to the h1 changes what screen
   readers read first on every page.
 
@@ -529,10 +526,7 @@ include the serial order inside two-task stages (rules above). Milestones: every
     `.group-btn__*--selected` get a 2 px border or icon as well as colour (R27).
   - Colour changes only. Layout or brand changes are Must park.
   - Remove the `color-contrast` lines this fixes from `pending.ts`.
-- **verify:**
-  1. `npm run test:ci -w gc-student`
-  2. `npm run test:e2e -- --project=student`
-  3. `agent-verify fast`
+- **verify:** (T4) `npm run test:ci -w gc-student && npm run test:e2e -- --project=student && agent-verify fast`
 - **risk:** low to medium. Global SCSS. The visual change is signed off in T15's checklist.
 
 ### T5. Builder: place words by keyboard (R5, R6, R29, R31)
@@ -587,10 +581,7 @@ include the serial order inside two-task stages (rules above). Milestones: every
     position.
   - No announcement yet (T18). No `lang` yet (T7).
   - Review the diff against §7 in the hand-off (rules above).
-- **verify:**
-  1. `npm run test:ci -w gc-student`
-  2. `npm run test:e2e -- --project=student`
-  3. `agent-verify fast`
+- **verify:** (T5) `npm run test:ci -w gc-student && npm run test:e2e -- --project=student && agent-verify fast`
 - **risk:** high. `ConstructSentence.jsx` is a risk path and the core screen. The ECS export shape is involved
   (REVIEW.md #4, #6).
 
@@ -650,10 +641,7 @@ include the serial order inside two-task stages (rules above). Milestones: every
   - Hint text (CS:1298-1306): "press the checkmark" becomes "select Lock clause", and "Drag it into the
     sentence" names "Move" too (R29).
   - Add `builder-clause-moving` to the inventory. It must pass at zero violations.
-- **verify:**
-  1. `npm run test:ci -w gc-student`
-  2. `npm run test:e2e -- --project=student`
-  3. `agent-verify fast`
+- **verify:** (T6) `npm run test:ci -w gc-student && npm run test:e2e -- --project=student && agent-verify fast`
 - **report:** Re-read the diff against §7 in the hand-off.
 - **risk:** high. The fragile part of a fragile file (REVIEW.md #6). The §7 pins above are the guard.
 
@@ -710,11 +698,9 @@ Split from the original T7 by D-8 A (Trevor, 2026-12-07). Announcements, the seq
     - The disabled ECS Switch keeps `disabled` (exempt).
   - No `announce()` call and no change to `getActions.js`: both are T18's.
   - Remove the `pending.ts` lines this fixes (the probe's `aria-prohibited-attr` on the builder states).
-- **verify:**
-  1. `npm run test:e2e -- --project=student`
-  2. `agent-verify fast`
-
-  The hand-off reviews the diff against §7.
+- **verify:** (T7) `npm run test:e2e -- --project=student && agent-verify fast`
+- **checks:**
+  - The hand-off reviews the diff against §7.
 - **risk:** high. `ConstructSentence.jsx` is a risk path, and the focus moves sit beside the §7 handlers.
 
 ### T18. Builder: announcements, translation sequence guard, failure text (R21, R22, R23)
@@ -758,10 +744,7 @@ Split from the original T7 by D-8 A (Trevor, 2026-12-07).
     `translation.error` (or an empty `examples` with a matching `query`) arrives, and announce it assertively.
     The spinner (CS:1069) gets `role="status"` and "Loading assignment…" as hidden text.
   - Remove any builder lines still left in `pending.ts`.
-- **verify:**
-  1. `npm run test:ci -w gc-student`
-  2. `npm run test:e2e -- --project=student`
-  3. `agent-verify fast`
+- **verify:** (T18) `npm run test:ci -w gc-student && npm run test:e2e -- --project=student && agent-verify fast`
 - **risk:** high. Same file, plus `src/actions/HTTP-requests/` (a risk path). The paid-call count is asserted
   (REVIEW.md #9).
 
@@ -798,9 +781,7 @@ Split from the original T7 by D-8 A (Trevor, 2026-12-07).
     instruction text.
   - If 320 px reflow needs builder layout changes beyond a media query or two, park with a brief. A layout
     change is "Must park" beyond the colour table, and stage S7 would overrun.
-- **verify:**
-  1. `npm run test:e2e -- --project=student`
-  2. `agent-verify fast`
+- **verify:** (T8) `npm run test:e2e -- --project=student && agent-verify fast`
 - **risk:** medium. The R28 checks are new and may reveal builder reflow work the audit didn't size.
 
 ### T9. Student lint gate and M2 close (R3)
@@ -821,13 +802,11 @@ Split from the original T7 by D-8 A (Trevor, 2026-12-07).
   - Probe: only Navbar and ConstructSentence had live violations, and T3, T6, T7 and T18 fix them. Any left means a
     task missed one. Fix it only if the file is unowned by a later task; otherwise park.
   - `pending.ts` has no `student/` key.
-- **verify:**
-  1. `npm run lint -w gc-student`
-  2. `agent-verify fast`
-  3. `agent-verify e2e`, whose `scripts/contract.sh` step is R32
-
-  The lead runs `agent-verify full` on the stage branch after merging. That includes the student production
-  build, where CRA 5 under `CI=true` turns warnings into errors.
+- **verify:** (T9) `npm run lint -w gc-student && agent-verify fast && agent-verify e2e`
+- **checks:**
+  - `agent-verify e2e`: whose `scripts/contract.sh` step is R32
+  - The lead runs `agent-verify full` on the stage branch after merging. That includes the student production
+    build, where CRA 5 under `CI=true` turns warnings into errors.
 - **risk:** low. Config and docs.
 
 ### T10. Admin tokens and focus (R14, R26, R27)
@@ -851,10 +830,7 @@ Split from the original T7 by D-8 A (Trevor, 2026-12-07).
   - The courses `color-contrast` entry: if `.disabled-btn` on a link is meant to look inactive, the honest fix
     is T19's (make it inoperable and `aria-disabled`, which axe exempts). T10 fixes it only if a token change
     meets 4.5:1 without making an inoperable-looking control look active.
-- **verify:**
-  1. `npm run test:ci -w gc-admin`
-  2. `npm run test:e2e -- --project=admin`
-  3. `agent-verify fast`
+- **verify:** (T10) `npm run test:ci -w gc-admin && npm run test:e2e -- --project=admin && agent-verify fast`
 - **risk:** low. Global SCSS. `styleguide/` isn't touched (vendored).
 
 ### T11. DataTable (R16, R19, R25, R12 row delete)
@@ -885,9 +861,7 @@ Split from the original T7 by D-8 A (Trevor, 2026-12-07).
   - Update `DataTable.md` to describe the new props and the a11y contract.
   - **Don't touch `apps/admin/styleguide/`.** In the hand-off, name its rebuild
     (`cd apps/admin && npx styleguidist build`) as a step for Trevor (stage S8).
-- **verify:**
-  1. `npm run test:e2e -- --project=admin`
-  2. `agent-verify fast`
+- **verify:** (T11) `npm run test:e2e -- --project=admin && agent-verify fast`
 - **risk:** medium. A shared design-system component on every list page.
 
 ### T12. SearchFilter, Search, TabList, modals, PositionCard (R10-R12, R16-R18, R21, R23, R25)
@@ -933,10 +907,7 @@ Split from the original T7 by D-8 A (Trevor, 2026-12-07).
     position index after the move), and announce.
   - `utils/announcer.js`: a drifted copy of the student one. It creates the regions if missing; T13 moves them
     into the layout.
-- **verify:**
-  1. `npm run test:ci -w gc-admin`
-  2. `npm run test:e2e -- --project=admin`
-  3. `agent-verify fast`
+- **verify:** (T12) `npm run test:ci -w gc-admin && npm run test:e2e -- --project=admin && agent-verify fast`
 - **risk:** medium. Many shared components, and `AutoComplete/` is a drifted copy of the student's (REVIEW.md #5).
   Student AutoComplete belongs to T8; say in the hand-off whether it needs the same label fix.
 
@@ -981,11 +952,9 @@ Split from the original T13 by D-8 A (Trevor, 2026-12-07). Form fields are T19's
     `VocabList.jsx:46`, `Intermediary.jsx:7`) targets an `h2 tabIndex="-1"` whose text names the step. Change
     nothing else in those files; T19 follows.
   - NotFound (`pages/error/NotFound.jsx`, `NoLayout`): a `main` and a skip link.
-- **verify:**
-  1. `npm run test:ci -w gc-admin`
-  2. `npm run test:e2e -- --project=admin`
-  3. `agent-verify fast`
-  4. `agent-verify e2e`, the cross-app flow plus R32's contract check
+- **verify:** (T13) `npm run test:ci -w gc-admin && npm run test:e2e -- --project=admin && agent-verify fast && agent-verify e2e`
+- **checks:**
+  - `agent-verify e2e`: the cross-app flow plus R32's contract check
 - **risk:** high. Alert and PageTemplate are on every admin page, and the four-beat redirect depends on alert
   timing (REVIEW.md #10).
 
@@ -1026,10 +995,7 @@ Split from the original T13 by D-8 A (Trevor, 2026-12-07).
   - Bulk add (`pages/dictionary/BulkAddWords.jsx`): label the input (:285) and `announce()` each row result.
   - Remove the courses `color-contrast` line from `pending.ts` if T10 didn't: inoperable controls with
     `aria-disabled` are exempt.
-- **verify:**
-  1. `npm run test:ci -w gc-admin`
-  2. `npm run test:e2e -- --project=admin`
-  3. `agent-verify fast`
+- **verify:** (T19) `npm run test:ci -w gc-admin && npm run test:e2e -- --project=admin && agent-verify fast`
 - **risk:** high. `forms/` holds the payload paths (REVIEW.md #10), and the input components are on every form.
 
 ### T17. Accessibility footer link (R35, D-6 B)
@@ -1048,9 +1014,7 @@ Split from the original T13 by D-8 A (Trevor, 2026-12-07).
   `href="https://accessibility.ufl.edu/"`.
 - **implementation notes:** a plain `<a href>` with visible text "Accessibility". Student keeps its "Report Bug"
   link. If the link opens a new tab, its name says so. No new route.
-- **verify:**
-  1. `npm run test:e2e -- -g a11y`
-  2. `agent-verify fast`
+- **verify:** (T17) `npm run test:e2e -- -g a11y && agent-verify fast`
 - **risk:** low.
 
 ### T14. Admin lint gate, admin reflow, M3 close (R3, R28)
@@ -1066,12 +1030,9 @@ Split from the original T13 by D-8 A (Trevor, 2026-12-07).
   - The 14 rules as `"error"`. Admin has no legacy override.
   - `pending.ts` ends as `export const PENDING = {}` with the header comment kept.
   - If reflow needs component changes beyond SCSS, park with a brief rather than reach into T11 to T13 or T19's files.
-- **verify:**
-  1. `npm run lint -w gc-admin`
-  2. `agent-verify fast`
-  3. `agent-verify e2e`
-
-  The lead runs `agent-verify full` after merging (both production builds, sequentially).
+- **verify:** (T14) `npm run lint -w gc-admin && agent-verify fast && agent-verify e2e`
+- **checks:**
+  - The lead runs `agent-verify full` after merging (both production builds, sequentially).
 - **risk:** medium. Admin lint gates on errors, so a missed violation turns CI red. The probe's list is the
   checklist.
 
@@ -1097,8 +1058,7 @@ Split from the original T13 by D-8 A (Trevor, 2026-12-07).
     - colour sign-off for T4's and T10's changes.
   - Each row has a pass, fail or N/A column, a notes column and a "found by" date. Results go in
     `manual-results-<date>.md` in the same format.
-- **verify:**
-  1. `agent-verify fast`
+- **verify:** (T15) `agent-verify fast`
 - **report:** Review that every inventory state appears in the checklist.
 - **risk:** low.
 
@@ -1114,12 +1074,10 @@ Split from the original T13 by D-8 A (Trevor, 2026-12-07).
   - Evidence: a spec file and test name, or a checklist row and date. Cite axe only for what the four tags cover
     (Needs attention 2).
   - R30's 2.5.2 rationale (design.md "Notes"). The authored-content note (C21).
-- **verify:**
-  1. `agent-verify fast`
-  2. `agent-verify e2e`
-  3. `kit-status title-ii-ada --check`, which the lead runs
-
-  `pending.ts` is empty.
+- **verify:** (T16) `agent-verify fast && agent-verify e2e`
+- **checks:**
+  - `kit-status title-ii-ada --check`, which the lead runs
+  - `pending.ts` is empty.
 - **risk:** low technically, high in what it claims. The ACR is a self-attested legal statement (D-5).
 
 ## Requirement coverage
