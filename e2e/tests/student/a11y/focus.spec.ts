@@ -86,6 +86,27 @@ async function expectH1Focused(page: Page, after: string) {
     .toEqual({ tag: 'H1', inMain: true, hasText: true });
 }
 
+// Records the text of every h1 at the instant it receives focus (a capturing focusin listener,
+// installed before any page script runs), which is what a screen reader speaks.
+async function recordH1Focus(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __h1Focus: string[] };
+    w.__h1Focus = [];
+    document.addEventListener(
+      'focusin',
+      (e) => {
+        const t = e.target as HTMLElement | null;
+        if (t && t.tagName === 'H1') w.__h1Focus.push(t.textContent ?? '');
+      },
+      true,
+    );
+  });
+}
+
+function h1TextsAtFocus(page: Page): Promise<string[]> {
+  return page.evaluate(() => (window as unknown as { __h1Focus: string[] }).__h1Focus.slice());
+}
+
 test.describe('a11y focus (student)', () => {
   for (const width of WIDTHS) {
     for (const p of PAGES) {
@@ -170,6 +191,62 @@ test.describe('a11y focus (student)', () => {
       await page.keyboard.press('Enter');
       await expect(page, '"Previous Page" goes back to the course picker').toHaveURL(ROOT_URL);
       await state('course-picker-empty').ready(page);
+    });
+
+    // R13, review of S2: a screen reader speaks the h1 when it takes focus, so the h1 must already
+    // hold the new page's heading at the focus event, not only once the page settles.
+    test(`a11y the h1 already shows the page's heading when it takes focus: load of / and picker Next @${width}`, async ({
+      page,
+    }) => {
+      await recordH1Focus(page);
+      const picker = state('course-picker-filled');
+      // The picker's setup selects a course and section, which moves focus on; the focusin record
+      // holds the load-time focus from before that.
+      await open(page, width, picker);
+      const atLoad = await h1TextsAtFocus(page);
+      const settledAtLoad = await page.locator('h1#page-title').textContent();
+      expect(atLoad.length, 'R13: the h1 took focus on a fresh load of /').toBeGreaterThan(0);
+      expect(atLoad.every((t) => t.trim().length > 0), `R13: h1 text at each focus on load: ${JSON.stringify(atLoad)}`).toBe(true);
+      expect(atLoad, 'R13: at load, every focus lands on the settled heading').toEqual(atLoad.map(() => settledAtLoad));
+
+      await page.evaluate(() => ((window as unknown as { __h1Focus: string[] }).__h1Focus = []));
+      await page.getByRole('link', { name: 'Next' }).click();
+      await expect(page).toHaveURL(/\/assignments\?c=2&s=3$/);
+      await state('assignments-modules').ready(page);
+      await expectH1Focused(page, 'the course picker\'s Next');
+      const afterNext = await h1TextsAtFocus(page);
+      const settledAfterNext = await page.locator('h1#page-title').textContent();
+      expect(settledAfterNext, 'the assignments page has its own heading').not.toBe(settledAtLoad);
+      expect(afterNext.length, 'R13: the h1 took focus after the picker\'s Next').toBeGreaterThan(0);
+      expect(afterNext, 'R13: the h1 never takes focus while it still reads the picker\'s heading').not.toContain(
+        settledAtLoad,
+      );
+      expect(afterNext, 'R13: after Next, every focus lands on the assignments heading').toEqual(
+        afterNext.map(() => settledAfterNext),
+      );
+    });
+
+    // R13 (T3 goal "takes focus on every route"), review of S2: NotFound bypasses PageTemplate.
+    test(`a11y NotFound's h1 takes focus on load @${width}`, async ({ page }) => {
+      await open(page, width, state('not-found'));
+      await expect(
+        page.getByRole('heading', { level: 1, name: /that page doesn.t seem to exist/ }),
+        'R13: loading /does-not-exist focuses the NotFound h1',
+      ).toBeFocused();
+    });
+
+    test(`a11y NotFound's h1 takes focus when reached by Home then Back @${width}`, async ({ page }) => {
+      await open(page, width, state('not-found'));
+      await page.getByRole('main').getByRole('link', { name: 'Home' }).click();
+      await expect(page).toHaveURL(ROOT_URL);
+      await state('course-picker-empty').ready(page);
+
+      await page.goBack(); // popstate: an in-app route change back into NotFound
+      await expect(page).toHaveURL(/\/does-not-exist$/);
+      await expect(
+        page.getByRole('heading', { level: 1, name: /that page doesn.t seem to exist/ }),
+        'R13: Back into NotFound focuses its h1, not <body>',
+      ).toBeFocused();
     });
   }
 
