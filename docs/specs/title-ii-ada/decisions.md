@@ -283,3 +283,23 @@ Every question put to the user, and their answer. Managed by `kit-status decisio
   What would change it: if T7 were split so the rename landed on another night (it isn't).
   If it turns out wrong: T6's property or the builder-recycle axe state fails in the T7 verify run; revert the 2 lines.
 **Timeline impact:** none.
+
+### D-16: After deleting the last placed clause while a locked clause is staged, where does focus go?            [blocks: T7 review fix]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-07 by hawthorne · **Decided:** 2026-12-07
+**Answer (Hawthorne, review in the morning):** Option A. extends D-14's own rule (the control in the clause input's place) to the locked-staged case it left out.
+  To reverse: change the locked-staged branch of clauseInputOrButton in ConstructSentence.jsx and its locator in e2e/tests/student/a11y/focus-builder.spec.ts. (cost: about 5 lines and one e2e run.)
+**Unblocked:** T7 review fix
+**Why it matters now:** S5 review finding 2: in that state focus drops to `<body>` (SC 2.4.3). D-14 covers "a clause still staged" by `#staged-clause-input`, but a locked staged clause has no input and the Clause button is not rendered either, so D-14 names no element.
+**Context:**
+- design.md:174 "Delete clause | next clause's Move button, else previous, else the clause input".
+- D-14 A (decisions.md): unlocked staged → `#staged-clause-input`; nothing staged → `.cs__clause-source`.
+- Review notes `.agent/review-title-ii-ada-s5.md` finding 2; ConstructSentence.jsx:121-123 (`clauseInputOrButton` returns null), :809-816 (`handleRemoveClause`).
+- A locked staged tile renders a Move button (`.cs__compose .cs__clause-move`), the control in the clause input's place.
+**Options:**
+  A. Locked staged clause → that staged tile's Move button. Same reasoning as D-14: the control occupying the input's place. No behaviour change beyond focus.
+  B. Locked staged clause → the first basket word button. Valid target, but far from the deleted clause.
+  (C. defer — focus keeps dropping to body; the review finding stays open.)
+**Recommendation:** A because it extends D-14's rule to the one case it left out and keeps focus in the clause area. Confidence: high.
+  What would change it: the user preferring a single fixed target for every "clause input" fallback.
+  If it turns out wrong: one locator in focus-builder.spec.ts and one branch in `clauseInputOrButton`.
+**Timeline impact:** none.
