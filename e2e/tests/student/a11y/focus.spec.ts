@@ -226,6 +226,45 @@ test.describe('a11y focus (student)', () => {
       );
     });
 
+    // R13, delta review of S2: the h1 is one element across MainLayout routes, so after a route
+    // change has put focus on it, browser Back or Forward changes the page under a focused h1.
+    // Calling focus() on the focused element fires no focus event, and a screen reader stays silent.
+    test(`a11y Back and Forward with focus still on the h1 move focus to the new heading @${width}`, async ({
+      page,
+    }) => {
+      await recordH1Focus(page);
+      await open(page, width, state('course-picker-filled'));
+      await page.getByRole('link', { name: 'Next' }).click();
+      await expect(page).toHaveURL(/\/assignments\?c=2&s=3$/);
+      await state('assignments-modules').ready(page);
+      await expectH1Focused(page, 'the course picker\'s Next');
+      const assignmentsHeading = await page.locator('h1#page-title').textContent();
+
+      const clear = () => page.evaluate(() => ((window as unknown as { __h1Focus: string[] }).__h1Focus = []));
+      await clear();
+      await page.goBack(); // Alt+Left, with focus still on the h1
+      await expect(page).toHaveURL(ROOT_URL);
+      await state('course-picker-empty').ready(page);
+      await expect(page.locator('h1#page-title')).toHaveText('Select Course and Section');
+      await expectH1Focused(page, 'browser Back');
+      const afterBack = await h1TextsAtFocus(page);
+      expect(afterBack.length, 'R13: Back with the h1 focused fires a focus event on it').toBeGreaterThan(0);
+      expect(afterBack, 'R13: after Back, every focus lands on the picker heading').toEqual(
+        afterBack.map(() => 'Select Course and Section'),
+      );
+
+      await clear();
+      await page.goForward(); // Alt+Right, with focus still on the h1
+      await expect(page).toHaveURL(/\/assignments\?c=2&s=3$/);
+      await state('assignments-modules').ready(page);
+      await expectH1Focused(page, 'browser Forward');
+      const afterForward = await h1TextsAtFocus(page);
+      expect(afterForward.length, 'R13: Forward with the h1 focused fires a focus event on it').toBeGreaterThan(0);
+      expect(afterForward, 'R13: after Forward, every focus lands on the assignments heading').toEqual(
+        afterForward.map(() => assignmentsHeading),
+      );
+    });
+
     // R13 (T3 goal "takes focus on every route"), review of S2: NotFound bypasses PageTemplate.
     test(`a11y NotFound's h1 takes focus on load @${width}`, async ({ page }) => {
       await open(page, width, state('not-found'));

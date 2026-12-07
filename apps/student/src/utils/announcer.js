@@ -18,9 +18,7 @@ function ensureRegion(role, assertive) {
   return region;
 }
 
-export // Only elements this module created (the class marks them) count; a spinner or banner elsewhere
-// in the page that happens to carry role="status" or role="alert" is never adopted or written to.
-function ensureRegions() {
+export function ensureRegions() {
   return {
     status: ensureRegion("status", false),
     alert: ensureRegion("alert", true),

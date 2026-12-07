@@ -33,6 +33,10 @@ class MainContainer extends Component {
     const heading = document.getElementById("page-title");
     if (heading && heading.textContent.trim()) {
       this.focusPending = false;
+      // The h1 is one element across MainLayout routes. After browser Back or Forward it can
+      // still hold focus from the last route change, and focus() on the focused element fires no
+      // focus event, so nothing would be announced. Blur it first, so focus() is a real move.
+      if (document.activeElement === heading) heading.blur();
       heading.focus();
     }
   }
