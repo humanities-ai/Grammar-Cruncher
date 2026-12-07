@@ -4,90 +4,66 @@
 export const PENDING: Readonly<Record<string, readonly string[]>> = {
   'student/builder-empty@1280': [
     'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-    'color-contrast',       // T4 · 1.4.3 · constructSentence.scss: .cs__clause-source, .cs__strip-empty, .cs__log-empty
   ],
   'student/builder-empty@320': [
     'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-    'color-contrast',       // T4 · 1.4.3 · constructSentence.scss: .cs__clause-source, .cs__strip-empty, .cs__log-empty
   ],
   'student/builder-word-selected@1280': [
     'aria-prohibited-attr',        // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-    'color-contrast',              // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
     'scrollable-region-focusable', // T7 · 2.1.1 · the Word Info aside scrolls (noun table) with nothing focusable in it
   ],
   'student/builder-word-selected@320': [
     'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-    'color-contrast',       // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
   ],
   'student/builder-verb-selected@1280': [
     'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-    'color-contrast',       // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
   ],
   'student/builder-verb-selected@320': [
     'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-    'color-contrast',       // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
   ],
   'student/builder-filled@1280': [
-    'color-contrast', // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
   ],
   'student/builder-filled@320': [
-    'color-contrast', // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
   ],
   'student/builder-rule-engine-down@1280': [
-    'color-contrast', // T4 · 1.4.3 · constructSentence.scss: .cs__info-stub, .cs__clause-source, .cs__strip-empty, .cs__log-empty
   ],
   'student/builder-rule-engine-down@320': [
-    'color-contrast', // T4 · 1.4.3 · constructSentence.scss: .cs__info-stub, .cs__clause-source, .cs__strip-empty, .cs__log-empty
   ],
   'student/builder-chip-edit@1280': [
-    'color-contrast', // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
     'label',          // T6 · 4.1.2 · CS:764 .cs__chip-input has no label (T6 adds "Edit word, position {n}")
   ],
   'student/builder-chip-edit@320': [
-    'color-contrast', // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
     'label',          // T6 · 4.1.2 · CS:764 .cs__chip-input has no label (T6 adds "Edit word, position {n}")
   ],
   'student/builder-staged-clause@1280': [
-    'color-contrast', // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
   ],
   'student/builder-staged-clause@320': [
-    'color-contrast', // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
   ],
   'student/builder-locked-clause@1280': [
-    'color-contrast', // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
   ],
   'student/builder-locked-clause@320': [
-    'color-contrast', // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
   ],
   'student/builder-placed-clause@1280': [
-    'color-contrast', // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
   ],
   'student/builder-placed-clause@320': [
-    'color-contrast', // T4 · 1.4.3 · constructSentence.scss: .cs__info-translation, .cs__strip-empty, .cs__log-empty (and .cs__clause-source when shown)
   ],
   'student/builder-practice@1280': [
     'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-    'color-contrast',       // T4 · 1.4.3 · constructSentence.scss: .cs__clause-source, .cs__strip-empty, .cs__log-empty
   ],
   'student/builder-practice@320': [
     'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-    'color-contrast',       // T4 · 1.4.3 · constructSentence.scss: .cs__clause-source, .cs__strip-empty, .cs__log-empty
   ],
   'student/builder-passage@1280': [
     'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-    'color-contrast',       // T4 · 1.4.3 · constructSentence.scss: .cs__clause-source, .cs__strip-empty, .cs__log-empty
   ],
   'student/builder-passage@320': [
     'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-    'color-contrast',       // T4 · 1.4.3 · constructSentence.scss: .cs__clause-source, .cs__strip-empty, .cs__log-empty
   ],
   'student/builder-recycle@1280': [
     'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-    'color-contrast',       // T4 · 1.4.3 · constructSentence.scss: .cs__clause-source, .cs__strip-empty, .cs__log-empty, Recycle buttons
   ],
   'student/builder-recycle@320': [
     'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-    'color-contrast',       // T4 · 1.4.3 · constructSentence.scss: .cs__clause-source, .cs__strip-empty, .cs__log-empty, Recycle buttons
   ],
   'admin/dictionary-filters@1280': [
     'aria-required-attr', // T12 · 4.1.2 · SearchFilter: role="heading" filter categories miss a required ARIA attribute
