@@ -1,0 +1,46 @@
+{
+  "Professorin": {
+    "spelling": "Professorin",
+    "tokens": [
+      {
+        "text": "Professorin",
+        "lemma": "Professorin",
+        "pos": "Noun",
+        "features": { "Case": "Nominative", "Gender": "Feminine", "Number": "Singular" }
+      }
+    ]
+  },
+  "Hund": {
+    "spelling": "Hund",
+    "tokens": [
+      {
+        "text": "Hund",
+        "lemma": "Hund",
+        "pos": "Noun",
+        "features": { "Case": "Nominative", "Gender": "Masculine", "Number": "Singular" }
+      }
+    ]
+  },
+  "erklären": {
+    "spelling": "erklären",
+    "tokens": [
+      {
+        "text": "erklären",
+        "lemma": "erklären",
+        "pos": "Verb",
+        "features": { "VerbForm": "Infinitive" }
+      }
+    ]
+  },
+  "lesen": {
+    "spelling": "lesen",
+    "tokens": [
+      {
+        "text": "lesen",
+        "lemma": "lesen",
+        "pos": "Verb",
+        "features": { "VerbForm": "Infinitive" }
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "Professorin": {
+    "type": "noun",
+    "lemma": "Professorin",
+    "gender": "feminine",
+    "singular": {
+      "Nominative": "die Professorin",
+      "Accusative": "die Professorin",
+      "Dative": "der Professorin",
+      "Genitive": "der Professorin"
+    },
+    "plural": {
+      "Nominative": "die Professorinnen",
+      "Accusative": "die Professorinnen",
+      "Dative": "den Professorinnen",
+      "Genitive": "der Professorinnen"
+    }
+  },
+  "Hund": {
+    "type": "noun",
+    "lemma": "Hund",
+    "gender": "masculine",
+    "singular": {
+      "Nominative": "der Hund",
+      "Accusative": "den Hund",
+      "Dative": "dem Hund",
+      "Genitive": "des Hundes"
+    },
+    "plural": {
+      "Nominative": "die Hunde",
+      "Accusative": "die Hunde",
+      "Dative": "den Hunden",
+      "Genitive": "der Hunde"
+    }
+  }
+}

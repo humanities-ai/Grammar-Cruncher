@@ -169,6 +169,20 @@ change done**, and add or extend a spec in `e2e/tests/` for the journey you chan
   runs outside Claude Code's sandbox, so it sees only servers started outside it: the dev stack on
   3000/3001 (`scripts/dev.sh start`), not ones a sandboxed command started. Point it only at
   localhost, never at `grammarcruncher.languages.ufl.edu`.
+- **Accessibility (WCAG 2.1 AA; spec `docs/specs/title-ii-ada/`).** `e2e/tests/<app>/a11y/axe.spec.ts`
+  runs axe (tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`; no rule disabled, nothing excluded) on
+  every page state in `e2e/a11y/inventory.ts`, at 1280 and 320 px. All a11y specs put `a11y` in
+  their titles: `npm run test:e2e -- -g a11y` runs them all, and
+  `npm run test:e2e -- --project=student -g "builder-empty@320"` runs one state.
+  - `e2e/a11y/pending.ts` is the rule baseline (D-1): for each `<app>/<state>@<width>` key, the axe
+    rule IDs it still fails, one per line, with the task expected to fix it. A state must fail
+    exactly its listed rules (none if unlisted). **It only shrinks:** when a fix makes a rule pass,
+    delete its line (the run fails until you do). **A new failing rule is fixed, never added.**
+  - New inventory states must pass with no `pending.ts` entry. Each state's `ready` waits on a
+    locator that proves the state, never a timeout.
+  - The Rule Engine is never called: states run with it refused, or with `ruleEngine: 'fixtures'`
+    answered from the synthetic JSON in `e2e/a11y/fixtures/` (`routeRuleEngine`, which also returns
+    the requests for call counts). Requests to any non-local host are aborted.
 
 CI (GitHub Actions, path-filtered): `admin.yml` (lint, tests, mock tests, build), `student.yml`
 (lint, tests, build), `rules.yml` (Rule Engine unit and model suites), `contract.yml` (contract

@@ -1,0 +1,46 @@
+{
+  "erklären": {
+    "type": "verb",
+    "lemma": "erklären",
+    "present": {
+      "ich": "erkläre",
+      "du": "erklärst",
+      "er/sie/es": "erklärt",
+      "wir": "erklären",
+      "ihr": "erklärt",
+      "sie/Sie": "erklären"
+    },
+    "simple_past": {
+      "ich": "erklärte",
+      "du": "erklärtest",
+      "er/sie/es": "erklärte",
+      "wir": "erklärten",
+      "ihr": "erklärtet",
+      "sie/Sie": "erklärten"
+    },
+    "partizip_ii": "erklärt",
+    "hilfsverb": "haben"
+  },
+  "lesen": {
+    "type": "verb",
+    "lemma": "lesen",
+    "present": {
+      "ich": "lese",
+      "du": "liest",
+      "er/sie/es": "liest",
+      "wir": "lesen",
+      "ihr": "lest",
+      "sie/Sie": "lesen"
+    },
+    "simple_past": {
+      "ich": "las",
+      "du": "last",
+      "er/sie/es": "las",
+      "wir": "lasen",
+      "ihr": "last",
+      "sie/Sie": "lasen"
+    },
+    "partizip_ii": "gelesen",
+    "hilfsverb": "haben"
+  }
+}
