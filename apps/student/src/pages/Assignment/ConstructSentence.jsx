@@ -598,7 +598,7 @@ class ConstructSentence extends Component {
     this.dragKind = "place-clause";
     e.dataTransfer.effectAllowed = "move";
     try { e.dataTransfer.setData("text/plain", "clause"); } catch (_) {}
-    this.setState({ draggingClause: true });
+    this.setState({ draggingClause: true, movingClause: null });
   };
 
   handlePlacedDragStart = (clauseId, e) => {
@@ -607,7 +607,7 @@ class ConstructSentence extends Component {
     this.movingClauseId = clauseId;
     e.dataTransfer.effectAllowed = "move";
     try { e.dataTransfer.setData("text/plain", "clause"); } catch (_) {}
-    this.setState({ draggingClause: true });
+    this.setState({ draggingClause: true, movingClause: null });
   };
 
   isClauseDrag() {
@@ -984,7 +984,7 @@ class ConstructSentence extends Component {
           onMouseDown={e => e.preventDefault()}
           disabled={empty}
           title={empty ? "Add a word first" : "Lock this clause, then drag it into the sentence"}
-          aria-label="Lock this clause"
+          aria-label="Lock clause"
         >
           <FontAwesomeIcon icon="check" />
         </button>
@@ -1158,7 +1158,7 @@ class ConstructSentence extends Component {
     return (
       <PageTemplate title="Language Set">
         {/* ── Action bar ──────────────────────────────────────────────── */}
-        <div className="cs__action-bar">
+        <div className="cs__action-bar" onKeyDown={this.handleBuilderKeyDown}>
           <button
             className="disabled-btn bold--sm"
             disabled
