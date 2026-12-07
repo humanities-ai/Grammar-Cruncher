@@ -39,10 +39,15 @@ const A = ASSIGNMENT_201;
 const SEED = Number(process.env.FC_SEED ?? 20261207);
 
 let requests: RuleEngineRequest[] = [];
+// Uncaught errors thrown in the page (event handlers included). A handler that throws can leave
+// the builder unchanged too, so "nothing changed" alone can't tell a guard from a crash.
+let pageErrors: string[] = [];
 
 test.beforeEach(async ({ page }) => {
   await localOnly(page);
   requests = await routeRuleEngine(page);
+  pageErrors = [];
+  page.on('pageerror', (e) => pageErrors.push(e.message));
 });
 
 const placeName = (word: string, n: number) =>
@@ -97,17 +102,22 @@ test.describe('a11y keyboard builder', () => {
     expect(await capture(page)).toEqual(before);
     expect(requests.slice(mark).map(requestKey)).toEqual([]);
     await expect(first).toHaveAttribute('aria-disabled', 'true');
+    // Nothing changed because the handler declined, not because it threw.
+    expect(pageErrors, `uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
   });
 
-  test('2.1.1: Shift+Tab alone reaches "Place Professorin in position 1", and Enter places it', async ({ page }) => {
+  test('2.1.1: Shift+Tab alone reaches every position\'s place button, and Enter on position 1\'s places it', async ({
+    page,
+  }) => {
     await openBuilder(page, A.ids);
     const word = basketWord(page, 'Professorin');
     await word.focus();
     await page.keyboard.press('Enter');
     await expect(word).toHaveClass(/cs__word-btn--selected/);
 
-    // Positions come before the baskets in DOM order, so the way back is Shift+Tab. Keys only from
-    // here: no focus() and no click.
+    // Positions come before the baskets in DOM order, so the way back is Shift+Tab: it meets the
+    // place buttons last position first, and position 1's last. Keys only from here: no focus()
+    // and no click (focus() also reaches tabIndex=-1 elements, so it would prove nothing).
     const target = page.getByRole('button', { name: placeName('Professorin', 0), exact: true });
     const stops: string[] = [];
     let reached = false;
@@ -117,13 +127,17 @@ test.describe('a11y keyboard builder', () => {
         await page.evaluate(() => {
           const el = document.activeElement as HTMLElement | null;
           if (!el || el === document.body) return '(body)';
-          const name = (el.getAttribute('aria-label') || el.textContent || el.tagName).replace(/\s+/g, ' ').trim();
-          return name.length > 60 ? `${name.slice(0, 57)}...` : name;
+          return (el.getAttribute('aria-label') || el.textContent || el.tagName).replace(/\s+/g, ' ').trim();
         }),
       );
       reached = (await target.count()) === 1 && (await target.evaluate((el) => el === document.activeElement));
     }
-    expect(reached, `Shift+Tab stops from "Professorin": ${stops.join(' | ')}`).toBe(true);
+    const shown = stops.map((s) => (s.length > 60 ? `${s.slice(0, 57)}...` : s)).join(' | ');
+    expect(reached, `Shift+Tab stops from "Professorin": ${shown}`).toBe(true);
+    // Every place button was a Shift+Tab stop on the way, in reverse position order.
+    const placeStops = stops.filter((s) => s.startsWith('Place Professorin'));
+    const allPlaces = A.position.map((_, n) => placeName('Professorin', n)).reverse();
+    expect(placeStops, `place buttons reached by Shift+Tab: ${shown}`).toEqual(allPlaces);
     await expect(page.locator(':focus')).toHaveAccessibleName(placeName('Professorin', 0));
 
     await page.keyboard.press('Enter');
