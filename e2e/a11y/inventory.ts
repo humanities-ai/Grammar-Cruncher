@@ -282,6 +282,20 @@ const STUDENT: PageState[] = [
       await visible(page.getByText('Showing 1–4 of 8'));
     },
   },
+  {
+    // R9, R13, R15, R20 (T3). Added after S1, so it passes at zero violations: no pending.ts entry.
+    // Each test gets a fresh page, so there is no earlier entry for NotFound to go back to; it must
+    // stay on its own URL with a real "Previous Page" button.
+    app: 'student',
+    name: 'not-found',
+    url: '/does-not-exist',
+    since: 'T3',
+    ready: async (page) => {
+      await h1(page, /that page doesn.t seem to exist/);
+      await visible(page.getByRole('button', { name: 'Previous Page' }));
+      await expect(page).toHaveURL(/\/does-not-exist$/);
+    },
+  },
 ];
 
 // ── Admin ────────────────────────────────────────────────────────────────────────────────────
