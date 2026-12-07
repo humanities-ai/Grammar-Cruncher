@@ -89,6 +89,9 @@
 .cs__panel-title {
   margin: 0 0 1rem;
   font-size: 1.6rem;
+  // An h2 now (was h3): keep the colour and line height it inherited.
+  color: inherit;
+  line-height: inherit;
   padding-bottom: 0.8rem;
   border-bottom: 0.1rem solid $white-30;
 }
@@ -200,6 +203,32 @@
   tr + tr td {
     border-top: 0.1rem solid $white-50;
   }
+
+  // Row headers (the person or the case) look as the td labels did.
+  th.cs__paradigm-label {
+    font-size: 1.2rem;
+    font-weight: inherit;
+    padding: 0.3rem 1rem 0.3rem 0;
+    border-bottom: 0;
+    vertical-align: baseline;
+  }
+
+  tr + tr th.cs__paradigm-label {
+    border-top: 0.1rem solid $white-50;
+  }
+}
+
+// Text for assistive technology only (the empty corner header of a paradigm table).
+.cs__sr-only {
+  position: absolute;
+  width: 0.1rem;
+  height: 0.1rem;
+  margin: -0.1rem;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .cs__paradigm-label {
