@@ -3,7 +3,6 @@ import { NavLink } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 const NotFound = (props) => {
-  let goBack = props.history.goBack();
   document.title = "404: Page Not Found - Grammar Cruncher";
 
   return (
@@ -15,13 +14,13 @@ const NotFound = (props) => {
             Not to worry though! You can either go back to your previously
             visited page or the home page.
           </div>
-          <a
+          <button
+            type='button'
             className='secondary-btn bold--md mt-50 mr-25'
-            // href="javascript:history.back()"
-            href={goBack}>
+            onClick={() => props.history.goBack()}>
             <FontAwesomeIcon className='mr-15' icon='arrow-left' />
             Previous Page
-          </a>
+          </button>
           <NavLink className='primary-btn bold--md' exact to='/'>
             <FontAwesomeIcon className='mr-15' icon='home' />
             Home

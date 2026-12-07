@@ -23,6 +23,23 @@
     }
   }
 
+  &__back-btn {
+    align-items: center;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    display: flex;
+    font: inherit;
+    justify-content: space-between;
+    padding: 0;
+  }
+
+  &__back-label {
+    color: black;
+    font-size: 1.2em;
+    padding-left: 5px;
+  }
+
   &__logo {
     display: block;
     height: 5rem;
