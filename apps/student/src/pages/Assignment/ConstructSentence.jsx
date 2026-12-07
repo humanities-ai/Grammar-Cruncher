@@ -36,6 +36,10 @@ class ConstructSentence extends Component {
       draggingClause: false,  // widens the sentence insertion points
       draggingWord: false,    // widens the staged clause's slots
       editTargetOver: false,  // a locked clause is hovering the Edit Clause button
+      // Keyboard alternative to dragging a clause: { id, placed } while a locked
+      // clause is waiting for a "Place clause here". Never changes sentence or
+      // clauses itself, and at most one of this and selectedWord is set.
+      movingClause: null,
 
       // Recycle Vocab: the page each basket shows. Keyed by assignment, and read
       // as all zeros when the id isn't the current one, so a new assignment
@@ -45,6 +49,7 @@ class ConstructSentence extends Component {
     this.draggedWord = null;
     this.dragKind = null;      // "word" | "place-clause" | "move-clause"
     this.movingClauseId = null;
+    this.chipInputRef = React.createRef();
     this.seq = 0;
     // Recycle Vocab: each basket's order, { assignmentId, wer, was, grabBag }.
     // An instance field, not state, so componentDidUpdate never sees it, and
@@ -63,6 +68,15 @@ class ConstructSentence extends Component {
       const text = this.buildSentenceText();
       this.props.getTranslation(text);
       this.props.getExamples(text);
+    }
+
+    // The chip input takes focus when it opens (it replaces autoFocus). Moves
+    // focus only; never sets state.
+    const chip = this.state.editingChip;
+    const prevChip = prevState.editingChip;
+    if (chip && (!prevChip || prevChip.posIdx !== chip.posIdx || prevChip.wordIdx !== chip.wordIdx)) {
+      const el = this.chipInputRef.current;
+      if (el) el.focus();
     }
   }
 
@@ -180,7 +194,7 @@ class ConstructSentence extends Component {
   // ── Handlers ───────────────────────────────────────────────────────────────
 
   selectWord = (word) => {
-    this.setState({ selectedWord: word, wordInfoLoading: true, wordTranslation: null });
+    this.setState({ selectedWord: word, wordInfoLoading: true, wordTranslation: null, movingClause: null });
     this.props.getWordInfo(word.spelling).then(() =>
       this.setState({ wordInfoLoading: false })
     );
@@ -282,6 +296,7 @@ class ConstructSentence extends Component {
       wordTranslation: null,
       clauses: [],
       staged: null,
+      movingClause: null,
     });
   };
 
@@ -583,7 +598,7 @@ class ConstructSentence extends Component {
     this.dragKind = "place-clause";
     e.dataTransfer.effectAllowed = "move";
     try { e.dataTransfer.setData("text/plain", "clause"); } catch (_) {}
-    this.setState({ draggingClause: true });
+    this.setState({ draggingClause: true, movingClause: null });
   };
 
   handlePlacedDragStart = (clauseId, e) => {
@@ -592,7 +607,7 @@ class ConstructSentence extends Component {
     this.movingClauseId = clauseId;
     e.dataTransfer.effectAllowed = "move";
     try { e.dataTransfer.setData("text/plain", "clause"); } catch (_) {}
-    this.setState({ draggingClause: true });
+    this.setState({ draggingClause: true, movingClause: null });
   };
 
   isClauseDrag() {
@@ -615,32 +630,60 @@ class ConstructSentence extends Component {
   handleZoneDrop = (anchor, e) => {
     if (!this.isClauseDrag()) return;
     e.preventDefault();
-    const kind = this.dragKind;
-    const movingId = this.movingClauseId;
+    this.placeClause(this.dragKind, this.movingClauseId, anchor);
+    this.movingClauseId = null;
+    this.dragKind = null;
+  };
 
+  // Shared by a drop on an insertion point and by "Place clause here".
+  // kind "place-clause" locks the staged clause into the sentence; "move-clause"
+  // moves the placed clause `id` to the anchor.
+  placeClause = (kind, id, anchor) => {
     this.setState(prev => {
       const next = {
         clauseDropAnchor: null,
         draggingClause: false,
         editTargetOver: false,
+        movingClause: null,
       };
       if (kind === "place-clause") {
         if (!prev.staged) return next;
-        const { id, tokens } = prev.staged;
-        next.clauses = [...prev.clauses, { id, after: anchor, tokens }];
+        const { id: stagedId, tokens } = prev.staged;
+        next.clauses = [...prev.clauses, { id: stagedId, after: anchor, tokens }];
         next.staged = null;
       } else {
-        const clause = prev.clauses.find(c => c.id === movingId);
+        const clause = prev.clauses.find(c => c.id === id);
         if (!clause) return next;
         // Re-appending puts it last within its new anchor group.
-        const rest = prev.clauses.filter(c => c.id !== movingId);
+        const rest = prev.clauses.filter(c => c.id !== id);
         next.clauses = [...rest, { ...clause, after: anchor }];
       }
       return next;
     });
+  };
 
-    this.movingClauseId = null;
-    this.dragKind = null;
+  // ── Moving a clause by keyboard ────────────────────────────────────────────
+
+  handleMoveClause = (id, placed) => {
+    this.setState({ movingClause: { id, placed }, selectedWord: null, wordTranslation: null });
+  };
+
+  handlePlaceClauseClick = (anchor) => {
+    const { movingClause } = this.state;
+    if (!movingClause) return;
+    this.placeClause(movingClause.placed ? "move-clause" : "place-clause", movingClause.id, anchor);
+  };
+
+  handleEditThisClause = () => {
+    const { movingClause, staged } = this.state;
+    if (!movingClause || !movingClause.placed || staged) return;
+    this.reopenClause(movingClause.id);
+  };
+
+  handleBuilderKeyDown = (e) => {
+    if (e.key === "Escape" && this.state.movingClause) {
+      this.setState({ movingClause: null });
+    }
   };
 
   // ── Back to edit ───────────────────────────────────────────────────────────
@@ -661,12 +704,19 @@ class ConstructSentence extends Component {
   handleEditTargetDrop = (e) => {
     if (this.dragKind !== "move-clause" || this.state.staged) return;
     e.preventDefault();
-    const movingId = this.movingClauseId;
+    this.reopenClause(this.movingClauseId);
+    this.movingClauseId = null;
+    this.dragKind = null;
+  };
+
+  // Shared by a drop on Edit Clause and by "Edit this clause": a placed clause
+  // goes back to the staging row, unlocked, with its text intact.
+  reopenClause = (id) => {
     this.setState(prev => {
-      const clause = prev.clauses.find(c => c.id === movingId);
-      if (!clause) return { editTargetOver: false, draggingClause: false };
+      const clause = prev.clauses.find(c => c.id === id);
+      if (!clause) return { editTargetOver: false, draggingClause: false, movingClause: null };
       return {
-        clauses: prev.clauses.filter(c => c.id !== movingId),
+        clauses: prev.clauses.filter(c => c.id !== id),
         staged: {
           id: clause.id,
           tokens: clause.tokens,
@@ -677,25 +727,27 @@ class ConstructSentence extends Component {
         },
         editTargetOver: false,
         draggingClause: false,
+        movingClause: null,
       };
     }, () => {
       const el = document.getElementById("staged-clause-input");
       if (el) el.focus();
     });
-    this.movingClauseId = null;
-    this.dragKind = null;
   };
 
   // ── Deleting ───────────────────────────────────────────────────────────────
 
   handleDiscardStaged = (e) => {
     if (e) e.stopPropagation();
-    this.setState({ staged: null });
+    this.setState({ staged: null, movingClause: null });
   };
 
   handleRemoveClause = (clauseId, e) => {
     if (e) e.stopPropagation();
-    this.setState(prev => ({ clauses: prev.clauses.filter(c => c.id !== clauseId) }));
+    this.setState(prev => ({
+      clauses: prev.clauses.filter(c => c.id !== clauseId),
+      movingClause: prev.movingClause && prev.movingClause.id === clauseId ? null : prev.movingClause,
+    }));
   };
 
   // ── Chip handlers ──────────────────────────────────────────────────────────
@@ -745,8 +797,9 @@ class ConstructSentence extends Component {
           <input
             key={wIdx}
             className="cs__chip-input"
+            ref={this.chipInputRef}
             value={editingChip.value}
-            autoFocus
+            aria-label={`Edit word, position ${posIdx + 1}`}
             onChange={e => this.handleChipChange(e.target.value)}
             onBlur={this.handleChipCommit}
             onKeyDown={e => {
@@ -758,13 +811,14 @@ class ConstructSentence extends Component {
       }
       return (
         <span key={wIdx} className="cs__chip">
-          <span
+          <button
+            type="button"
             className="cs__chip-text"
             onClick={e => { e.stopPropagation(); this.handleChipClick(posIdx, wIdx); }}
             title="Click to edit"
           >
             {word}
-          </span>
+          </button>
           <button
             className="cs__chip-remove"
             onClick={e => this.handleRemoveChip(posIdx, wIdx, e)}
@@ -897,13 +951,17 @@ class ConstructSentence extends Component {
         } else {
           parts.push(
             <span key={tok.id} className={`cs__clause-token cs__clause-token--${tok.kind}`}>
-              <span
+              {/* mousedown keeps the §7 path; Enter or Space arrives as a click with
+                  no pointer (detail 0), so a mouse click never edits twice. */}
+              <button
+                type="button"
                 className="cs__clause-token-text"
                 onMouseDown={e => this.handleTokenEdit(n, e)}
+                onClick={e => { if (e.detail === 0) this.handleTokenEdit(n); }}
                 title="Click to edit — e.g. lesen → liest"
               >
                 {tok.value}
-              </span>
+              </button>
               <button
                 className="cs__clause-token-remove"
                 onClick={() => this.removeStagedTokenAt(n)}
@@ -926,7 +984,7 @@ class ConstructSentence extends Component {
           onMouseDown={e => e.preventDefault()}
           disabled={empty}
           title={empty ? "Add a word first" : "Lock this clause, then drag it into the sentence"}
-          aria-label="Lock this clause"
+          aria-label="Lock clause"
         >
           <FontAwesomeIcon icon="check" />
         </button>
@@ -957,10 +1015,14 @@ class ConstructSentence extends Component {
       ? this.state.draggingClause && this.movingClauseId === clause.id
       : this.state.draggingClause && this.dragKind === "place-clause";
 
+    const { movingClause } = this.state;
+    const picked = !!movingClause && movingClause.id === clause.id;
+    const text = clause.tokens.map(t => t.value).join(" ");
+
     return (
       <span
         key={clause.id}
-        className={`cs__clause cs__clause--locked${moving ? " cs__clause--moving" : ""}`}
+        className={`cs__clause cs__clause--locked${moving ? " cs__clause--moving" : ""}${picked ? " cs__clause--picked" : ""}`}
         draggable
         onDragStart={
           placed
@@ -974,8 +1036,16 @@ class ConstructSentence extends Component {
           <FontAwesomeIcon icon="grip-vertical" />
         </span>
         <span className="cs__clause-text">
-          {clause.tokens.map(t => t.value).join(" ")}
+          {text}
         </span>
+        <button
+          type="button"
+          className="cs__clause-move"
+          aria-label={`Move ${text}`}
+          onClick={() => this.handleMoveClause(clause.id, placed)}
+        >
+          Move
+        </button>
         <button
           className="cs__clause-remove"
           onClick={e =>
@@ -988,6 +1058,22 @@ class ConstructSentence extends Component {
           <FontAwesomeIcon icon="times" />
         </button>
       </span>
+    );
+  }
+
+  // Keyboard alternative to dropping a clause on the zone beside it. The zone
+  // stays aria-hidden; the visible text is short and the name carries the rest.
+  renderPlaceClauseButton(anchor) {
+    return (
+      <button
+        key={`place-clause-${anchor}`}
+        type="button"
+        className="cs__place-clause-btn"
+        aria-label={anchor < 0 ? "Place clause here, before position 1" : `Place clause here, after position ${anchor + 1}`}
+        onClick={() => this.handlePlaceClauseClick(anchor)}
+      >
+        Place
+      </button>
     );
   }
 
@@ -1014,10 +1100,12 @@ class ConstructSentence extends Component {
   // with clause tiles and their drop zones interleaved at position boundaries.
   renderField() {
     const { sentence } = this.props;
+    const { movingClause } = this.state;
     const nodes = [];
 
     this.clausesAt(-1).forEach(c => nodes.push(this.renderClauseTile(c, { placed: true })));
     nodes.push(this.renderDropZone(-1));
+    if (movingClause) nodes.push(this.renderPlaceClauseButton(-1));
 
     this.getPositionList().forEach((pos, idx) => {
       if (this.posHasWords(idx)) {
@@ -1030,6 +1118,7 @@ class ConstructSentence extends Component {
       }
       this.clausesAt(idx).forEach(c => nodes.push(this.renderClauseTile(c, { placed: true })));
       nodes.push(this.renderDropZone(idx));
+      if (movingClause) nodes.push(this.renderPlaceClauseButton(idx));
     });
 
     return nodes;
@@ -1041,7 +1130,7 @@ class ConstructSentence extends Component {
     const { assignment, sentence, wordInfo, paradigm, translation, sentenceExamples } = this.props;
     const {
       selectedWord, wordInfoLoading, wordTranslation, dragOverPosition,
-      sentenceLog, copyBTNClicked, clauses, staged, draggingClause, editTargetOver,
+      sentenceLog, copyBTNClicked, clauses, staged, draggingClause, editTargetOver, movingClause,
     } = this.state;
     // The button turns into the "edit again" drop target only while a clause
     // that is already placed is being dragged and the staging row is free.
@@ -1069,7 +1158,7 @@ class ConstructSentence extends Component {
     return (
       <PageTemplate title="Language Set">
         {/* ── Action bar ──────────────────────────────────────────────── */}
-        <div className="cs__action-bar">
+        <div className="cs__action-bar" onKeyDown={this.handleBuilderKeyDown}>
           <button
             className="disabled-btn bold--sm"
             disabled
@@ -1117,7 +1206,7 @@ class ConstructSentence extends Component {
         </div>
 
         {/* ── Three-column layout ──────────────────────────────────────── */}
-        <div className="cs__layout">
+        <div className="cs__layout" onKeyDown={this.handleBuilderKeyDown}>
           {/* Left: Word Info Panel */}
           <aside className="cs__panel">
             <h3 className="cs__panel-title">Word Info</h3>
@@ -1250,6 +1339,16 @@ class ConstructSentence extends Component {
                     clause, which is why it relabels while one is in hand. */}
                 {staged ? (
                   this.renderStagedClause()
+                ) : movingClause && movingClause.placed ? (
+                  <button
+                    type="button"
+                    className="cs__clause-source cs__clause-source--target"
+                    onClick={this.handleEditThisClause}
+                    title="Edit this clause again"
+                  >
+                    <FontAwesomeIcon icon="pencil-alt" className="mr-10" />
+                    Edit this clause
+                  </button>
                 ) : (
                   <button
                     className={
@@ -1282,9 +1381,9 @@ class ConstructSentence extends Component {
 
               <p className="cs__strip-empty">
                 {staged && !staged.locked
-                  ? "Type or drag words into the clause, then press the checkmark to lock it."
+                  ? "Type or drag words into the clause, then select Lock clause to lock it."
                   : staged
-                  ? "Locked. Drag it into the sentence wherever it belongs."
+                  ? "Locked. Drag it into the sentence wherever it belongs, or select Move and then Place clause here."
                   : sentenceText.trim() || clauses.length > 0
                   ? "Positions build the sentence. Add a clause to drop one in between."
                   : "Fill the positions below to build your sentence, then add a clause."}
