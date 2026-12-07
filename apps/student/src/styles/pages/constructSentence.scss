@@ -39,7 +39,8 @@
 
   &:focus {
     box-shadow: 0 0 0 0.1rem $blue-50;
-    outline: none;
+    outline: 2px solid $blue-40;
+    outline-offset: 2px;
   }
 
   &--active {
@@ -113,21 +114,21 @@
 
 .cs__info-translation {
   font-size: 1.4rem;
-  color: $black-80;
+  color: $black-60;
   font-style: italic;
   margin: 0 0 1.4rem;
 }
 
 .cs__info-stub {
   font-size: 1.3rem;
-  color: $black-80;
+  color: $black-60;
   font-style: italic;
   margin: 0;
 }
 
 .cs__info-loading {
   font-size: 1.3rem;
-  color: $black-80;
+  color: $black-60;
   font-style: italic;
   margin: 0.4rem 0 0;
 }
@@ -236,7 +237,7 @@
   font-weight: 400;
   font-size: 1.2rem;
   font-style: italic;
-  color: $black-80;
+  color: $black-60;
 }
 
 .cs__example {
@@ -285,7 +286,7 @@
 
 .cs__log-empty {
   font-size: 1.3rem;
-  color: $black-80;
+  color: $black-60;
   font-style: italic;
   margin: 0;
 }
@@ -296,7 +297,7 @@
 
 .cs__log-time {
   font-size: 1.1rem;
-  color: $black-80;
+  color: $black-60;
   display: block;
   margin-bottom: 0.2rem;
 }
@@ -341,7 +342,7 @@
 
 .cs__strip-empty {
   font-size: 1.3rem;
-  color: $black-80;
+  color: $black-60;
   font-style: italic;
   margin: 0;
 }
@@ -419,9 +420,9 @@
   font-weight: 700;
   padding: 0.4rem 1.1rem;
   cursor: pointer;
-  color: $blue-50;
+  color: $blue-40;
   background: $white-70;
-  border: 0.15rem dashed $blue-50;
+  border: 0.15rem dashed $blue-40;
   border-radius: 1.2rem;
   transition:
     background-color 60ms ease-in-out,
@@ -432,7 +433,8 @@
   }
 
   &:focus {
-    outline: none;
+    outline: 2px solid $blue-40;
+    outline-offset: 2px;
     box-shadow: 0 0 0 0.2rem rgba($blue-50, 0.35);
   }
 
@@ -449,7 +451,7 @@
   }
 
   &--over {
-    background: $blue-50;
+    background: $blue-40;
     color: $white-70;
     transform: scale(1.04);
   }
@@ -491,14 +493,15 @@
   }
 
   &:focus {
-    outline: none;
+    outline: 2px solid $blue-40;
+    outline-offset: 2px;
     box-shadow: 0 0 0 0.2rem rgba($green-50, 0.4);
   }
 
   &:disabled {
     background: $white-50;
     border-color: $white-30;
-    color: $black-80;
+    color: $black-60;
     cursor: not-allowed;
   }
 }
@@ -553,7 +556,7 @@
 .cs__clause-grip {
   display: flex;
   align-items: center;
-  color: $blue-50;
+  color: $blue-40;
   font-size: 1.1rem;
   padding: 0 0.3rem 0 0.1rem;
   opacity: 0.65;
@@ -640,9 +643,13 @@
   border-radius: 0.4rem;
   padding: 0.1rem 0.4rem;
   margin: 0 0.1rem;
-  outline: none;
   min-width: 4rem;
   font-family: inherit;
+
+  &:focus {
+    outline: 2px solid $blue-40;
+    outline-offset: 2px;
+  }
 }
 
 .cs__clause-token-remove {
@@ -667,7 +674,6 @@
   color: $black-40;
   background: transparent;
   border: none;
-  outline: none;
   padding: 0.1rem 0.3rem;
   min-width: 6rem;
   flex: 0 1 6rem;
@@ -675,6 +681,11 @@
   border-bottom: 0.1rem solid rgba($blue-50, 0.5);
   border-radius: 0;
   transition: flex-basis 100ms ease-in-out;
+
+  &:focus {
+    outline: 2px solid $blue-40;
+    outline-offset: 2px;
+  }
 
   // On open the placeholder is the only thing in the tile, so give it room to
   // be read; it narrows again as soon as there is a token to show.
@@ -694,7 +705,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: $blue-50;
+  color: $blue-40;
   font-size: 1.1rem;
   padding: 0.2rem 0.4rem;
   line-height: 1;
@@ -707,7 +718,8 @@
   }
 
   &:focus {
-    outline: none;
+    outline: 2px solid $blue-40;
+    outline-offset: 2px;
     color: $red-50;
   }
 }
@@ -755,7 +767,7 @@
 }
 
 .cs__basket-empty {
-  color: $black-80;
+  color: $black-60;
   font-size: 1.3rem;
   align-self: center;
 }
@@ -784,9 +796,9 @@
   font-size: 1.2rem;
   padding: 0.3rem 1rem;
   cursor: pointer;
-  color: $blue-50;
+  color: $blue-40;
   background: $white-70;
-  border: 0.15rem solid $blue-50;
+  border: 0.15rem solid $blue-40;
   border-radius: 1.2rem;
   transition: background-color 60ms ease-in-out;
 
@@ -795,7 +807,8 @@
   }
 
   &:focus {
-    outline: none;
+    outline: 2px solid $blue-40;
+    outline-offset: 2px;
     box-shadow: 0 0 0 0.2rem rgba($blue-50, 0.35);
   }
 }
@@ -808,7 +821,18 @@
   &--selected {
     background-color: $orange-80;
     border-color: $black-60;
+    box-shadow: inset 0 0 0 0.2rem $black-60;
     transform: scale(1.05);
+
+    // .draggable-btn:hover / :focus replace box-shadow; keep the inset cue (and the focus ring on
+    // focus) so selection never depends on colour alone.
+    &:hover {
+      box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.2), inset 0 0 0 0.2rem $black-60;
+    }
+
+    &:focus {
+      box-shadow: 0 0 0 0.1rem $blue-50, inset 0 0 0 0.2rem $black-60;
+    }
   }
 }
 
@@ -894,7 +918,7 @@ $position-bevel: 1.1rem;
   &--dragover {
     border-color: $orange-70;
     background: $white-70;
-    box-shadow: 0 0 0 0.1rem $orange-70;
+    box-shadow: 0 0 0 0.1rem $orange-70, inset 0 0 0 0.2rem $orange-30;
   }
 
   &--filled {
@@ -922,7 +946,7 @@ $position-bevel: 1.1rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: $orange-40;
+  color: $orange-30;
   background: rgba($orange-80, 0.18);
   border: 0.1rem solid rgba($orange-80, 0.4);
   border-radius: 0.4rem;
@@ -975,12 +999,15 @@ $position-bevel: 1.1rem;
   background: none;
   border: none;
   cursor: pointer;
-  color: $black-80;
+  color: $black-60;
   font-size: 0.9rem;
+  min-width: 2.4rem;
+  min-height: 2.4rem;
   padding: 0.1rem 0.2rem;
   line-height: 1;
   display: flex;
   align-items: center;
+  justify-content: center;
 
   &:hover {
     color: $red-50;
@@ -995,12 +1022,13 @@ $position-bevel: 1.1rem;
   border-radius: 0.4rem;
   background: $white-60;
   padding: 0.2rem 0.6rem;
-  outline: none;
   min-width: 6rem;
   width: auto;
 
   &:focus {
     border-color: $black-60;
+    outline: 2px solid $blue-40;
+    outline-offset: 2px;
   }
 }
 
@@ -1016,7 +1044,7 @@ $position-bevel: 1.1rem;
   background: none;
   border: none;
   cursor: pointer;
-  color: $black-80;
+  color: $black-60;
   font-size: 1.1rem;
   padding: 0.2rem;
   line-height: 1;

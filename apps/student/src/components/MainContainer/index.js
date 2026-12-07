@@ -3,14 +3,41 @@ import { connect } from "react-redux";
 import Tray from "../Tray";
 import PhraseBuilder from "../PhraseBuilder";
 import PropTypes from "prop-types";
+import { ensureRegions } from "../../utils/announcer";
 
 class MainContainer extends Component {
+  // Set when a new page title arrives; cleared once the h1 has taken focus. The h1 is focused only
+  // after it renders the new heading, so a screen reader speaks the page it is on.
+  focusPending = false;
+
   componentDidMount() {
     window.scrollTo(0, 0);
+    if (this.props.pageTitle) this.focusPending = true;
+    this.focusHeading();
+    ensureRegions();
     if (process.env.NODE_ENV !== "development") {
       document.addEventListener("contextmenu", (e) => {
         e.preventDefault();
       });
+    }
+  }
+
+  componentDidUpdate(prevProps) {
+    const { pageTitle } = this.props;
+    if (pageTitle && pageTitle !== prevProps.pageTitle) this.focusPending = true;
+    this.focusHeading();
+  }
+
+  focusHeading() {
+    if (!this.focusPending) return;
+    const heading = document.getElementById("page-title");
+    if (heading && heading.textContent.trim()) {
+      this.focusPending = false;
+      // The h1 is one element across MainLayout routes. After browser Back or Forward it can
+      // still hold focus from the last route change, and focus() on the focused element fires no
+      // focus event, so nothing would be announced. Blur it first, so focus() is a real move.
+      if (document.activeElement === heading) heading.blur();
+      heading.focus();
     }
   }
 
@@ -37,9 +64,18 @@ class MainContainer extends Component {
       default:
     }
 
+    // Always a non-empty h1: Assignments deep links leave the course blank, and other pages have
+    // no case above.
+    const headingText = Array.isArray(pageHeading)
+      ? pageHeading.join("")
+      : pageHeading;
+    if (!headingText || !String(headingText).trim()) {
+      pageHeading = this.props.pageTitle;
+    }
+
     return (
       <>
-        <main id="main-container" className="main">
+        <main id="main" tabIndex="-1" className="main">
           {typeof this.props.combinedWords == "object" &&
             Object.keys(this.props.combinedWords).length !== 0 && (
               <PhraseBuilder
@@ -50,7 +86,11 @@ class MainContainer extends Component {
 
           <div className="main__test">
             <div className="main__container">
-              <h1 className="main__header main__container__title">
+              <h1
+                id="page-title"
+                tabIndex="-1"
+                className="main__header main__container__title"
+              >
                 {pageHeading}
               </h1>
               <div className="main__container--body">

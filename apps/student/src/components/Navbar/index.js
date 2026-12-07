@@ -45,6 +45,15 @@ class Navbar extends Component {
     }
   };
 
+  // Hash navigation under react-router doesn't move focus, so do it here.
+  skipToMain = (e) => {
+    const main = document.getElementById("main");
+    if (main) {
+      e.preventDefault();
+      main.focus();
+    }
+  };
+
   goBack = () => {
     window.history.back();
   };
@@ -65,12 +74,20 @@ class Navbar extends Component {
       default:
     }
 
+    const skipLink = (
+      <a
+        className="nav__skip-link"
+        href="#main"
+        onClick={this.skipToMain}
+      >
+        Skip to main content
+      </a>
+    );
+
     const Desktop = (
       <nav className="navigation nav--desktop">
         <div className="logo">
-          <a className="nav__skip-link" href="#gc-header">
-            Skip to main content
-          </a>
+          {skipLink}
           <div className="nav__logo-container">
             <NavLink to="/">
               <img
@@ -112,6 +129,7 @@ class Navbar extends Component {
         }
       `}
       >
+        {skipLink}
         <div
           style={{
             display: "flex",
@@ -121,61 +139,41 @@ class Navbar extends Component {
         >
           <>
             {this.props.pageTitle === "Language Set" && (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                }}
+              <button
+                type="button"
+                className="nav__back-btn"
                 onClick={() => {
                   this.props.updateBackButton();
                 }}
               >
-                <div>
-                  <FontAwesomeIcon icon={faAngleLeft} size="3x" color="black" />
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    fontSize: "1.2em",
-                    paddingLeft: "5px",
-                    color: "black",
-                  }}
-                >
-                  Directions
-                </div>
-              </div>
+                <FontAwesomeIcon
+                  icon={faAngleLeft}
+                  size="3x"
+                  color="black"
+                  aria-hidden="true"
+                />
+                <span className="nav__back-label">Directions</span>
+              </button>
             )}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-              }}
-              onClick={this.goBack}
-            >
-              <div>
-                {backTitle ? (
-                  <FontAwesomeIcon icon={faAngleLeft} size="3x" color="black" />
-                ) : (
-                  ""
-                )}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  fontSize: "1.2em",
-                  paddingLeft: "5px",
-                  color: "black",
-                }}
+            {backTitle ? (
+              <button
+                type="button"
+                className="nav__back-btn"
+                onClick={this.goBack}
               >
-                {backTitle}
-              </div>
-            </div>
+                <FontAwesomeIcon
+                  icon={faAngleLeft}
+                  size="3x"
+                  color="black"
+                  aria-hidden="true"
+                />
+                <span className="nav__back-label">{backTitle}</span>
+              </button>
+            ) : (
+              <div />
+            )}
           </>
-          <h1
+          <div
             style={{
               color: "black",
               fontSize: "24px",
@@ -186,7 +184,7 @@ class Navbar extends Component {
                 ? ""
                 : "Grammar Cruncher"
               : null}
-          </h1>
+          </div>
           <img
             className="nav__logo--mobile"
             src={logo}

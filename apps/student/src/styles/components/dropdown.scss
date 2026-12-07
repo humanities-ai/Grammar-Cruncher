@@ -13,7 +13,8 @@ select {
 
 select:focus {
   box-shadow: 0 0 0 0.1rem $blue-50;
-  outline: none;
+  outline: 2px solid $blue-40;
+  outline-offset: 2px;
 }
 
 /* Media query for tablet devices */
