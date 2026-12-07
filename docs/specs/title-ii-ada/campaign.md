@@ -99,7 +99,7 @@ No USD cap, a night or in total (Trevor, 2026-12-06). The USD lines are left out
 - Covers: title-ii-ada: T7
 - Depends on: S4
 - Exit criteria:
-  - The builder rows of `focus.spec.ts` and `lang.spec.ts` (R25 property) pass.
+  - The builder rows of `focus-builder.spec.ts` (including the D-13 Escape row) and `lang.spec.ts` (R25 property) pass.
   - `npm run test:e2e -- --project=student` and `agent-verify fast` pass.
 
 ### S6: Builder announcements

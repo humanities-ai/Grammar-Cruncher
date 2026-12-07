@@ -173,6 +173,7 @@ it is transient, as `selectedWord` and `dragOverPosition` already are.
 | Discard staged clause | the clause input |
 | Delete clause | next clause's Move button, else previous, else the clause input |
 | Place or move clause | the placed clause's Move button |
+| Cancel clause move (Escape) | that clause's Move button, staged or placed (cancelling never changes `sentence`, so it is still there; D-13) |
 | Reopen clause ("Edit clause") | the clause input |
 | Route change (both apps) | the page `<h1>` (`tabIndex="-1"`) |
 | Admin form step change | the step heading (`<h2 tabIndex="-1">`) |

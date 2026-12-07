@@ -224,3 +224,23 @@ Every question put to the user, and their answer. Managed by `kit-status decisio
   What would change it: if you can't review or merge S2 today, then choose B.
   If it turns out wrong: S2's PR is still open at prep time, and prep refuses. Fall back to B then.
 **Timeline impact:** A: none. B: none, plus possible rebase work. C: one night, with the forecast moving from 2026-12-19 to 2026-12-20.
+
+### D-13: Should T7 (S5) add a focus successor for cancelling a clause move with Escape?            [blocks: T7, (S5 tonight)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-07 by moab-checkin · **Decided:** 2026-12-07
+**Answer (user):** A: add a focus-table row (Cancel clause move (Escape) -> that clause's Move button; a staged clause: the clause input), a matching T7 test in focus-builder.spec.ts, and fix S5's file name in campaign.md. (Trevor, 2026-12-07 check-in)
+**Unblocked:** T7, (S5 tonight)
+**Why it matters now:** S4 left focus dropping to `<body>` when Escape cancels moving mode (the Place buttons unmount), and its journal hands that to T7. But R12 only binds the operations in design.md's focus table, which has no Escape row, so T7 as planned can ship without fixing it and its tests would still pass.
+**Context:**
+- Journal, S4 quirk (2026-12-07T21:14): "Escape from moving mode drops focus to body because the Place buttons unmount, left for T7 focus work."
+- requirements.md:124-126 (R12): successor only for operations in the table.
+- design.md:164-176: 12 builder rows; none for "cancel clause move".
+- plan.md T7 "tests first": one `focus-builder.spec.ts` test per table row.
+- campaign.md S5 exit criterion names `focus.spec.ts`; plan.md names `focus-builder.spec.ts` (same mismatch S4 had).
+**Options:**
+  A. Add a design.md row "Cancel clause move (Escape) | that clause's Move button (a staged clause: the clause input)", a matching test in T7's list, and fix S5's file name in campaign.md. Small edit (~5 lines), about one more e2e test tonight.
+  B. Leave the spec as is. T7 may fix it as a side effect, but nothing checks it. It surfaces later at T15's manual audit (SC 2.4.3).
+  C. Defer: same as B.
+**Recommendation:** A, because it's a known 2.4.3 failure, cheap to pin now, and T7 is already editing this exact code. Confidence: high.
+  What would change it: if the Move button is gone after Escape in some state (it isn't: cancelling never changes `sentence`, design.md:159).
+  If it turns out wrong: the test fails tonight and T7 parks; undo is deleting a table row.
+**Timeline impact:** none for A or B (S5 is L-sized and S4 used 2.2h of 8h).

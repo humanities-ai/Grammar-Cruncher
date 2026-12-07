@@ -658,7 +658,8 @@ Split from the original T7 by D-8 A (Trevor, 2026-12-07). Announcements, the seq
 - **tests first:**
   - `focus-builder.spec.ts` (R12). One test per row of design.md's "Focus successor table" for the builder:
     place, remove chip, clear position, Clear All, chip commit, chip cancel, chip emptied, lock, discard, delete
-    clause, place or move clause, reopen.
+    clause, place or move clause, reopen, and cancel clause move with Escape (D-13: S4 left focus dropping to
+    `body` there, because the Place buttons unmount; test Escape from a Place button and from the action bar).
     - Each starts from a random reachable state: fast-check over T5's and T6's ops, `numRuns: 5`.
     - Each asserts `document.activeElement` matches the successor's locator and is never `body`.
   - `lang.spec.ts` (R25). After fast-check op sequences, `numRuns: 10`, every element matching the German
