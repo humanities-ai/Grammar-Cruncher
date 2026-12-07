@@ -9,7 +9,7 @@ export const ROOT = join(__dirname, '..');
 export const PORTS = { admin: 3100, student: 3101, mock: 3102 };
 // Nothing listens here: the apps take their documented "Rule Engine down" path even when a dev
 // Rule Engine is up on :8000 (whose CORS allow-list would reject these origins anyway).
-export const NO_RULE_ENGINE ='http://localhost:3103';
+export const NO_RULE_ENGINE = 'http://localhost:3103';
 
 export const URLS = {
   admin: `http://localhost:${PORTS.admin}`,
