@@ -429,10 +429,12 @@ include the serial order inside two-task stages (rules above). Milestones: every
     - how to run one state: `npm run test:e2e -- --project=student -g "builder-empty@320"`;
     - where fixtures live;
     - that a new failing rule is fixed, never added.
-- **verify:** run `npm run test:e2e -- -g a11y` (it passes against the baseline), then `agent-verify e2e`.
-  - Paste the counts: states, keys in `PENDING`, total rule lines. The journal needs them for the S2 course
-    check (campaign S1).
-  - Re-check the schedule against them (tasks.md T2).
+- **verify:**
+  1. `npm run test:e2e -- -g a11y`
+  2. `agent-verify e2e`
+- **report:** The a11y run must pass against the baseline. Paste the counts (states, keys in the
+  pending map, total rule lines) into the journal for the S2 course check (campaign S1), and
+  re-check the schedule against them (tasks.md T2).
 - **risk:** medium. A baseline taken from a flaky state (one not `ready`) would pin noise. Every `ready` waits on
   a locator, and a whole a11y run happens twice before handing off; both runs must agree.
 
@@ -648,7 +650,11 @@ include the serial order inside two-task stages (rules above). Milestones: every
   - Hint text (CS:1298-1306): "press the checkmark" becomes "select Lock clause", and "Drag it into the
     sentence" names "Move" too (R29).
   - Add `builder-clause-moving` to the inventory. It must pass at zero violations.
-- **verify:** as T5, plus re-read the diff against §7 in the hand-off.
+- **verify:**
+  1. `npm run test:ci -w gc-student`
+  2. `npm run test:e2e -- --project=student`
+  3. `agent-verify fast`
+- **report:** Re-read the diff against §7 in the hand-off.
 - **risk:** high. The fragile part of a fragile file (REVIEW.md #6). The §7 pins above are the guard.
 
 ### T7. Builder: focus, structure, language, names (R12, R16, R17, R20, R25)
@@ -1091,7 +1097,9 @@ Split from the original T13 by D-8 A (Trevor, 2026-12-07).
     - colour sign-off for T4's and T10's changes.
   - Each row has a pass, fail or N/A column, a notes column and a "found by" date. Results go in
     `manual-results-<date>.md` in the same format.
-- **verify:** `agent-verify fast`, plus a review that every inventory state appears.
+- **verify:**
+  1. `agent-verify fast`
+- **report:** Review that every inventory state appears in the checklist.
 - **risk:** low.
 
 ### T16. ACRs (R30, R34)
