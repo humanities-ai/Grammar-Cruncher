@@ -311,7 +311,7 @@ const STUDENT: PageState[] = [
     url: '/assignment?c=1&s=1&a=105&bypass=true',
     ready: async (page) => {
       await h1(page, 'Mein Alltag (Recycle)');
-      await visible(page.getByRole('button', { name: 'Recycle Wer? words' }));
+      await visible(page.getByRole('button', { name: 'Recycle Vocab, Wer?', exact: true }));
       await visible(page.getByText('Showing 1–4 of 8'));
     },
   },
