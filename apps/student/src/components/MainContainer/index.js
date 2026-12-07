@@ -3,10 +3,12 @@ import { connect } from "react-redux";
 import Tray from "../Tray";
 import PhraseBuilder from "../PhraseBuilder";
 import PropTypes from "prop-types";
+import { ensureRegions } from "../../utils/announcer";
 
 class MainContainer extends Component {
   componentDidMount() {
     window.scrollTo(0, 0);
+    ensureRegions();
     if (process.env.NODE_ENV !== "development") {
       document.addEventListener("contextmenu", (e) => {
         e.preventDefault();
@@ -37,9 +39,18 @@ class MainContainer extends Component {
       default:
     }
 
+    // Always a non-empty h1: Assignments deep links leave the course blank, and other pages have
+    // no case above.
+    const headingText = Array.isArray(pageHeading)
+      ? pageHeading.join("")
+      : pageHeading;
+    if (!headingText || !String(headingText).trim()) {
+      pageHeading = this.props.pageTitle;
+    }
+
     return (
       <>
-        <main id="main-container" className="main">
+        <main id="main" tabIndex="-1" className="main">
           {typeof this.props.combinedWords == "object" &&
             Object.keys(this.props.combinedWords).length !== 0 && (
               <PhraseBuilder
@@ -50,7 +61,11 @@ class MainContainer extends Component {
 
           <div className="main__test">
             <div className="main__container">
-              <h1 className="main__header main__container__title">
+              <h1
+                id="page-title"
+                tabIndex="-1"
+                className="main__header main__container__title"
+              >
                 {pageHeading}
               </h1>
               <div className="main__container--body">
