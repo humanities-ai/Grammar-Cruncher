@@ -93,6 +93,14 @@ async function lockClause(page: Page) {
   await visible(page.locator('.cs__compose .cs__clause--locked'));
 }
 
+// The locked "weil" dragged to the first insertion point (before position 1).
+async function placeClause(page: Page) {
+  await lockClause(page);
+  await page.locator('.cs__compose .cs__clause--locked').dragTo(page.locator('.cs__zone').first());
+}
+
+const placedClause = (page: Page) => page.locator('.cs__field .cs__clause--locked');
+
 const STUDENT: PageState[] = [
   {
     app: 'student',
@@ -243,13 +251,38 @@ const STUDENT: PageState[] = [
     name: 'builder-placed-clause',
     url: BUILDER_201,
     ruleEngine: 'fixtures',
-    setup: async (page) => {
-      await lockClause(page);
-      await page.locator('.cs__compose .cs__clause--locked').dragTo(page.locator('.cs__zone').first());
-    },
+    setup: placeClause,
     ready: async (page) => {
       await expect(page.locator('.cs__field .cs__clause--locked .cs__clause-text')).toHaveText('weil');
       await visible(page.locator('.cs__clause-source'));
+      await expect(currentSentence(page)).toHaveText(/weil/);
+      await sentenceSettled(page);
+    },
+  },
+  {
+    // R7, D-2 (T6): the placed "weil" in moving mode, entered by keyboard (Enter on its "Move"
+    // button). Every insertion point shows "Place clause here" (five on assignment 201: before
+    // position 1 and after each of the four), and "Edit this clause" stands in for the Clause
+    // button. Added after S1, so it passes at zero violations: no pending.ts entry.
+    app: 'student',
+    name: 'builder-clause-moving',
+    url: BUILDER_201,
+    ruleEngine: 'fixtures',
+    since: 'T6',
+    setup: async (page) => {
+      await placeClause(page);
+      await expect(currentSentence(page)).toHaveText(/weil/);
+      await sentenceSettled(page);
+      const move = placedClause(page).getByRole('button', { name: /^Move\b/ });
+      await expect(move, 'the placed clause has one "Move" button').toHaveCount(1);
+      await move.focus();
+      await page.keyboard.press('Enter');
+    },
+    ready: async (page) => {
+      await expect(page.locator('.cs__field .cs__clause--locked .cs__clause-text')).toHaveText('weil');
+      await expect(page.getByRole('button', { name: /Place clause here/ })).toHaveCount(5);
+      await visible(page.getByRole('button', { name: /Place clause here/ }).first());
+      await visible(page.getByRole('button', { name: /Edit this clause/ }));
       await expect(currentSentence(page)).toHaveText(/weil/);
       await sentenceSettled(page);
     },
