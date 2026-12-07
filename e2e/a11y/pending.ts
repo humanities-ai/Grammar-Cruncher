@@ -29,12 +29,6 @@ export const PENDING: Readonly<Record<string, readonly string[]>> = {
   ],
   'student/builder-rule-engine-down@320': [
   ],
-  'student/builder-chip-edit@1280': [
-    'label',          // T6 · 4.1.2 · CS:764 .cs__chip-input has no label (T6 adds "Edit word, position {n}")
-  ],
-  'student/builder-chip-edit@320': [
-    'label',          // T6 · 4.1.2 · CS:764 .cs__chip-input has no label (T6 adds "Edit word, position {n}")
-  ],
   'student/builder-staged-clause@1280': [
   ],
   'student/builder-staged-clause@320': [
