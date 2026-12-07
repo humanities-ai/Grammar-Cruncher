@@ -4,7 +4,7 @@ Each task is about 200 lines of change or less.
 - **Tests first:** the test-writer writes the task's tests red, then the implementer makes them
   green.
 - **File ownership** is disjoint except where marked *sequential*. Every task touching
-  `ConstructSentence.jsx` (T5 → T6 → T7) runs in order, and none of them may "simplify" the §7
+  `ConstructSentence.jsx` (T5 → T6 → T7 → T18) runs in order, and none of them may "simplify" the §7
   choices (R33).
 - **Default verify for every task:** `agent-verify fast`, plus the task's own command. Each
   milestone-closing task (T9, T14, T16) runs `agent-verify e2e`, whose `scripts/contract.sh` step
@@ -67,17 +67,36 @@ Each task is about 200 lines of change or less.
   - Owns `ConstructSentence.jsx`.
 
   Verify: as T5.
-- [ ] T7: **Builder: focus, announcements, language, structure (R12, R16, R17, R20-R23, R25).**
-  *sequential after T6*
-  - Covers: the focus successor table; `announce()` calls; the `getTranslation` sequence guard;
-    pending text replaced on failure; `lang="de"`; headings for Translation and Sentence; paradigm
-    `th scope`; `aria-pressed` on the selected word; the Recycle name; Export and Copy names; the
-    spinner `role="status"`.
-  - Tests: `focus.spec.ts` (builder rows), `announce.spec.ts` (R22 property with routed,
-    reordered responses), `lang.spec.ts` (R25 property).
-  - Owns `ConstructSentence.jsx`, `actions/` (only `getTranslation`), and the spec files.
+- [ ] T7: **Builder: focus, structure, language, names (R12, R16, R17, R20, R25).**
+  *sequential after T6* (split from the original T7 by D-8 = A, Trevor 2026-12-07)
+  - Covers: the focus successor table; one `main` (the builder's `<main className="cs__center">`
+    becomes a `div`); headings for Translation and Sentence and re-levelled panel and basket
+    titles; paradigm `th scope` and named empty header cells; `lang="de"` on German text (and
+    `en` on the English glosses); `aria-pressed` on the selected word; the Recycle name; Export
+    and Copy names; the `.cs__field` label fixed (the probe's `aria-prohibited-attr`).
+  - Tests: `e2e/tests/student/a11y/focus-builder.spec.ts` (builder rows of the focus table),
+    `lang.spec.ts` (R25 property), `structure.spec.ts` (one `h1`, one `main`, heading order, the
+    named best-practice axe rules, over every student state).
+  - Owns `ConstructSentence.jsx`, `styles/pages/constructSentence.scss`, those spec files, and
+    removals from `pending.ts`.
 
-  Verify: `npm run test:e2e -- --project=student`; remove the builder states from `pending.ts`.
+  Verify: `npm run test:e2e -- --project=student`; remove the builder lines T7 fixes from
+  `pending.ts`.
+- [ ] T18: **Builder: announcements, translation sequence guard, failure text (R21-R23).**
+  *sequential after T7* (split from the original T7 by D-8 = A, Trevor 2026-12-07)
+  - Covers: `announce()` calls for placement, copy, export, word info, translation and examples;
+    the `getTranslation` sequence guard (like `getExamples`'), with no added Rule Engine call;
+    "Translating…", "Looking for examples…" and the spinner replaced by a visible, announced
+    message on failure; the loading spinner as `role="status"`.
+  - Tests: `src/actions/HTTP-requests/getActions.test.js` (every response order for 2-5 calls,
+    exhaustive, no fast-check in student Jest); `e2e/tests/student/a11y/announce.spec.ts` (R21
+    messages, R22 property with routed, reordered responses and a request count, R23 with the
+    Rule Engine down).
+  - Owns `ConstructSentence.jsx`, `actions/HTTP-requests/getActions.js` (only `getTranslation`),
+    those test files, and removals from `pending.ts`.
+
+  Verify: `npm run test:ci -w gc-student`, `npm run test:e2e -- --project=student`; remove any
+  remaining builder lines from `pending.ts`.
 - [ ] T8: **Student pages (R17, R18, R28).**
   - Covers: `SelectCourse.jsx` (`aria-disabled` Next, made inoperable when disabled);
     `Assignments.jsx` (sort `aria-pressed`, a group that reflows at 320 px); Directions headings.
@@ -86,7 +105,7 @@ Each task is about 200 lines of change or less.
   - Owns `pages/SelectCourse.jsx`, `pages/Assignments.jsx`, the Directions page file and
     `visual.spec.ts`.
 
-  Verify: as T7.
+  Verify: as T18.
 - [ ] T9: **Student lint gate (R3) and M2 close.**
   - Add the design.md jsx-a11y rule set as errors to `apps/student/package.json` `eslintConfig`,
     with the §9 legacy paths under `overrides`.
@@ -126,26 +145,45 @@ Each task is about 200 lines of change or less.
     and `forms/assignments/Positions.jsx`.
 
   Verify: as T11.
-- [ ] T13: **Admin shell and forms (R13, R18, R20, R21, R24, R25).**
+- [ ] T13: **Admin shell: live region, route and step focus, structure (R13, R15, R20, R21).**
+  (split from the original T13 by D-8 = A, Trevor 2026-12-07)
   - Covers:
-    - the persistent live region reading `state.alert`, in the layout;
-    - route focus to `<h1>`;
+    - the persistent live region in the layout, reading `state.alert` and receiving T12's
+      announcer messages; Alert keeps its banner but stops moving focus;
+    - route focus to the `<h1>`; the skip link targets a focusable `#main`;
     - focusable step headings (assignment steps; dictionary step titles become headings);
-    - `aria-invalid` and `aria-describedby`;
-    - labels in BulkAddWords and VocabList bulk add;
-    - missing `lang="de"`.
+    - NotFound with a `main` and a skip link.
   - The four-beat write order must not change.
   - Tests:
-    - `announce.spec.ts`: an alert after a save-and-redirect is announced;
-    - `focus.spec.ts`: step change;
-    - `forms.spec.ts`: submitting an assignment with an empty required field gives that field
-      `aria-invalid="true"`, an `aria-describedby` pointing to visible text, and a cross-step
-      message naming the step (R24).
-  - Owns `components/{Alert,PageTemplate,Navbar,Header}/`, the layout file,
-    `forms/assignments/` except `Positions.jsx`, `forms/dictionary/`, `forms/vocabList/`,
-    `pages/dictionary/`.
+    - `announce.spec.ts`: an alert after a save-and-redirect is announced, and focus is on the
+      `h1`;
+    - `focus-steps.spec.ts`: route change and step change;
+    - `structure.spec.ts`: one `h1`, one `main`, heading order, skip link, over every admin state.
+  - Owns `components/{Alert,PageTemplate,Navbar,Header,MainContainer,NavItem}/`, `layout/`,
+    `utils/announcer.js` (after T12), `pages/error/`, and the step-heading focus calls in
+    `forms/**` except `Positions.jsx` (*sequential* with T19 on `forms/**`).
 
   Verify: as T11, plus `agent-verify e2e` (cross-app).
+- [ ] T19: **Admin form fields: labels, errors in code, language (R17, R18, R24, R25).**
+  *sequential after T13* (split from the original T13 by D-8 = A, Trevor 2026-12-07)
+  - Covers:
+    - labels on every input (the input components, BulkAddWords, VocabList bulk add, the
+      dictionary POS forms, `Publish.jsx`);
+    - `aria-invalid` and `aria-describedby` on invalid fields, and a cross-step message naming the
+      step and the field;
+    - missing `lang="de"` (ViewWord, PartOfSpeech, dictionary forms; the DataTable `lang` prop on
+      spelling columns);
+    - disabled-looking Edit and Delete controls on courses, modules and sections made inoperable
+      and `aria-disabled`.
+  - No reducer, payload builder or `xOptions`/`xSelection` change.
+  - Tests: `forms.spec.ts`: submitting an assignment with an empty required field gives that field
+    `aria-invalid="true"`, an `aria-describedby` pointing to visible text, and a cross-step message
+    naming the step (R24); every visible field on the form states has a label (R18); the
+    disabled-looking controls do nothing (R17).
+  - Owns `components/{CheckboxInput,RadioInput,SingleInput,Textarea,DatePicker,Dropdown,FormContainer,DataList,PartOfSpeech}/`,
+    `forms/**` except `Positions.jsx` (after T13), and `pages/**` except `pages/error/`.
+
+  Verify: as T11.
 - [ ] T14: **Admin lint gate (R3) and M3 close.**
   - Covers: the jsx-a11y rule set as errors in `apps/admin/package.json`; admin
     `e2e/tests/admin/a11y/visual.spec.ts`; all admin entries cleared from `pending.ts`;

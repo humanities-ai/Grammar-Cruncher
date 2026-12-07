@@ -267,14 +267,14 @@ M1-M3. M5 is the legal compliance date under the DOJ's 2026 interim final rule, 
 backstop, not the target.
 
 **Schedule risk.** The schedule is 4 weeks, over the winter holidays. The audit-based estimate is
-19-30 dev days of code plus 3-5 days of audit and reports (D-4's brief), and T5 to T7 must run in
+19-30 dev days of code plus 3-5 days of audit and reports (D-4's brief), and T5, T6, T7 and T18 must run in
 sequence. T15 needs Trevor at a Windows or Mac machine with screen readers. Re-check after M1:
 T2's axe run gives the real baseline.
 
 | id | milestone | target |
 |---|---|---|
 | M1 | A11y gate live: axe specs over the full page-state inventory run in `agent-verify e2e` (T1-T2) | none |
-| M2 | Student app passes the gate, keyboard-complete builder, a11y lint as errors (T3-T9) | none |
-| M3 | Admin app passes the gate, a11y lint as errors (T10-T14) | none |
+| M2 | Student app passes the gate, keyboard-complete builder, a11y lint as errors (T3-T9, T18) | none |
+| M3 | Admin app passes the gate, a11y lint as errors (T10-T14, T19) | none |
 | M4 | Manual audit done, ACRs published, conformance claimable (T15-T17) | 2027-01-03 |
 | M5 | Title II compliance date for large public entities (legal) | 2027-04-26 |
