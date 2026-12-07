@@ -195,3 +195,32 @@ Every question put to the user, and their answer. Managed by `kit-status decisio
 **Recommendation:** A, because it saves a night and a round-trip, and T2 needs nothing unattended. Confidence: high.
   What would change it: T2 not fitting in a session. If it turns out wrong: no harness by evening, then B.
 **Timeline impact:** A: none. B: one night. C: depends on daytime hours.
+
+### D-11: How should S2's one open review finding (R13, Back/Forward with focus on the h1) be handled before S2's PR?            [blocks: S2 PR, S3 (depends on S2)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-07 by moab-checkin · **Decided:** 2026-12-07
+**Answer (user):** A: fix now on the S2 branch (focusHeading blur-before-focus, Back/Forward focusin test, the two nits), re-run student e2e and a delta review, refresh evidence, then Trevor opens the PR. (Trevor, 2026-12-07 check-in)
+**Unblocked:** S2 PR
+**Why it matters now:** S2's review verdict is still `fix-needed`, so no gate says READY and the evidence file opens with NOT READY. S3 starts tonight from S2's merge or stacks on it.
+**Context:** The 08:19 delta re-review (`.agent/review-title-ii-ada-s2.md`) resolved all five first-review findings. It found one new low finding: in `apps/student/src/components/MainContainer/index.js:31-38` `focusHeading`, browser Back or Forward while `h1#page-title` has focus calls `focus()` on the already-focused element, so no focus event fires and a screen reader hears nothing (repro `.agent/review/ship-title-ii-ada-s2/zz-review-delta.spec.ts`). The fix is a few lines plus a focus.spec.ts case. Student MainContainer belongs to T3 only (plan.md:447). No later task owns it, because T13's MainContainer is the admin one. The evidence file (08:10) predates the re-review.
+**Options:**
+  A. Fix it now on the S2 branch this morning (blur before focus, the Back/Forward focusin test, the two nits), re-run the student e2e and a delta review, refresh the evidence, then you open the PR. About 1h of agent time.
+  B. Open the PR as it is and file the finding. That needs a re-plan to add it to a later task (T7 or T8), plus re-approval.
+  C. defer: open the PR as it is and leave the finding until T15's manual audit. This is the default if nobody decides, but R13 stays failing until then.
+**Recommendation:** A, because it is S2's own file, it is small, and it keeps every stage closing clean. Confidence: high.
+  What would change it: if S2 must be merged within the hour. If it turns out wrong: the fix breaks a route-focus spec, which the e2e run catches before the PR.
+**Timeline impact:** A: none, if the PR merges today. B: S5 or S7 grows by about 0.5h. C: none now, but the fix moves to M4.
+
+### D-12: Should tonight's S3 start from a merged S2, or stack on the unmerged S2 branch?            [blocks: S3 (tonight's prep)]  [reversible: costly]
+**Status:** decided · **Raised:** 2026-12-07 by moab-checkin · **Decided:** 2026-12-07
+**Answer (user):** A: merge S2 today after D-11's fix, then prep S3 from the base. Fall back to --stack if S2 isn't merged by prep time. (Trevor, 2026-12-07 check-in)
+**Unblocked:** S3 (tonight's prep)
+**Why it matters now:** `moab prep` for S3 refuses until S2 is merged, unless it is given `--stack`. Tonight's overlay can't be prepared without this answer.
+**Context:** S3 (T5, keyboard word placement) depends on S2 (campaign.md:83-89). S2 is 12 commits ahead of `feature-gc-2.0-ui` and 0 behind. It is not pushed and has no PR yet. The repo has a remote (humanities-ai/Grammar-Cruncher), and GitHub Actions CI runs on pull requests. Moab's defaults: a stage starts from the base after the merge, and stacking is the user's choice.
+**Options:**
+  A. Merge S2 today (after D-11), then prep S3 from the base this afternoon. Each PR stays one stage, and nothing needs rebasing.
+  B. Stack S3 on the S2 branch tonight (`moab prep --stack`). No merge is needed today. But S3's branch carries S2's commits until S2 merges, and any change made to S2 in review must be rebased into S3.
+  C. defer: skip tonight. This is the default if nobody decides, and the campaign loses a night (about 0.1 of the slack to M4).
+**Recommendation:** A, because it is cheap if the PR can merge today, and it keeps reviews to one stage each. Confidence: medium.
+  What would change it: if you can't review or merge S2 today, then choose B.
+  If it turns out wrong: S2's PR is still open at prep time, and prep refuses. Fall back to B then.
+**Timeline impact:** A: none. B: none, plus possible rebase work. C: one night, with the forecast moving from 2026-12-19 to 2026-12-20.
