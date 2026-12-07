@@ -23,6 +23,7 @@ import {
   composeRow,
   copyButton,
   describeOps,
+  describeStops,
   discardButton,
   editThisClauseButton,
   exportButton,
@@ -35,6 +36,7 @@ import {
   position,
   runKeyboard,
   stagedTile,
+  tabWalk,
   zones,
   type ActivateKey,
   type BuilderOp,
@@ -59,8 +61,12 @@ import {
 // - "the clause input": `#staged-clause-input` while a clause is staged and unlocked. When the
 //   operation leaves nothing staged (Discard staged clause; Delete clause with nothing staged),
 //   there is no clause input, and its stand-in is the "Clause" button (`.cs__clause-source`) that
-//   opens it (docs/proposals/T7-tests.md).
+//   opens it (docs/proposals/T7-tests.md, D-14). When a LOCKED clause is staged there is no clause
+//   input and no Clause button; the stand-in is that staged tile's Move button (D-16).
 // - A clause's "Move" button: `.cs__clause-move`, named "Move {clause text}".
+// - R14 (review fix, S5 finding 1): T7 made both side panels (`aside.cs__panel`) focusable, so each
+//   one, reached by real Tab presses, shows a focus indicator: an outline at least 2 px wide (or a
+//   box-shadow), and the focused panel's edge looks different from the blurred one. At 1280 and 320.
 // The Rule Engine is answered from e2e/a11y/fixtures; nothing but the local stack is reachable.
 // Seed facts: apps/admin/mock-backend/seed.js. Synthetic data only.
 
@@ -453,7 +459,10 @@ test.describe('a11y focus successors (builder)', () => {
         fc.record({ i: anyIndex, key: keyArb, anchors: fc.array(fc.integer({ min: -1, max: 5 }), { minLength: 3, maxLength: 3 }) }),
       ),
       async (ops, { i, key, anchors }) => {
-        const withDraft = run++ % 2 === 1; // alternate runs end with an unlocked staged clause
+        // The last delete runs with nothing staged, an unlocked clause staged, or a locked clause
+        // staged (D-16), in turn: runs 0..4 take branches 0, 1, 2, 0, 1.
+        const staged = (['nothing', 'draft', 'locked'] as const)[run++ % 3];
+        const withDraft = staged === 'draft';
         await fromRandomState(page, ops, cov);
         await freeStaging(page);
         for (let j = 0; (await placedTiles(page).count()) < 3; j++) {
@@ -475,18 +484,32 @@ test.describe('a11y focus successors (builder)', () => {
 
         while ((await placedTiles(page).count()) > 1) await tileRemove(placedTiles(page).first()).click();
         if (withDraft) await runKeyboard(page, [{ kind: 'compose', text: 'dass', key }]);
+        if (staged === 'locked') {
+          await lockedStaged(page, [OWN_STAGED], key);
+          await expect(clauseInput(page), 'a locked staged clause has no clause input').toHaveCount(0, PRESENT);
+          await expect(clauseSource(page), 'nor a Clause button').toHaveCount(0, PRESENT);
+        }
         await press(page, tileRemove(placedTiles(page).first()), key, '"Delete this clause" on the only placed clause');
         await expect(placedTiles(page)).toHaveCount(0, PRESENT);
         if (withDraft) {
           await expectFocus(page, clauseInput(page), 'Delete the only clause, a clause staged', 'the clause input');
           hit(cov, 'clauseInput');
+        } else if (staged === 'locked') {
+          await expect(stagedTile(page), 'the locked clause is still staged').toHaveCount(1, PRESENT);
+          await expectFocus(
+            page,
+            moveButton(stagedTile(page)),
+            'Delete the only clause, a locked clause staged (D-16)',
+            `the staged clause's Move button ("Move ${OWN_STAGED}")`,
+          );
+          hit(cov, 'stagedMove');
         } else {
           await expectFocus(page, clauseSource(page), 'Delete the only clause, nothing staged', 'the Clause button');
           hit(cov, 'clauseButton');
         }
       },
     );
-    expectCovered(cov, ['next', 'previous', 'clauseInput', 'clauseButton']);
+    expectCovered(cov, ['next', 'previous', 'clauseInput', 'clauseButton', 'stagedMove']);
     noPageErrors();
   });
 
@@ -617,6 +640,81 @@ test.describe('a11y focus successors (builder)', () => {
     noPageErrors();
   });
 });
+
+// ── R14: the focusable side panels show a focus indicator ──────────────────────────────────────
+
+interface Ring {
+  focusVisible: boolean;
+  outlineStyle: string;
+  outlineWidth: string;
+  boxShadow: string;
+}
+
+const readRing = (aside: Locator): Promise<Ring> =>
+  aside.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return {
+      focusVisible: el.matches(':focus-visible'),
+      outlineStyle: cs.outlineStyle,
+      outlineWidth: cs.outlineWidth,
+      boxShadow: cs.boxShadow,
+    };
+  });
+
+// A screenshot of the band around the panel's top edge (outside and inside it), so an outline
+// drawn outside the border box (outline-offset) is in the picture. The edge is scrolled into view
+// first; scrolling doesn't move focus.
+async function topEdge(page: Page, aside: Locator): Promise<Buffer> {
+  const clip = await aside.evaluate((el) => {
+    const r0 = el.getBoundingClientRect();
+    window.scrollBy(0, r0.top - 40);
+    const r = el.getBoundingClientRect();
+    const x = Math.max(0, r.left - 8);
+    const y = Math.max(0, r.top - 8);
+    const width = Math.min(document.documentElement.clientWidth, r.right + 8) - x;
+    return { x, y, width, height: 24 };
+  });
+  return page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
+}
+
+for (const width of [1280, 320]) {
+  test.describe(`a11y focus indicator (builder) @${width}`, () => {
+    test.use({ viewport: { width, height: 1000 } });
+
+    test(`R14: each side panel (aside.cs__panel), reached by Tab, shows a focus indicator @${width}`, async ({ page }) => {
+      await openBuilder(page, A.ids);
+      const asides = page.locator('aside.cs__panel');
+      await expect(asides, 'two side panels: Word Info and Sentence Log').toHaveCount(2);
+      const names = ['Word Info', 'Sentence Log'];
+
+      // The starting point only (not under test): Copy, the last action-bar control before the layout.
+      await copyButton(page).focus();
+      for (const [i, name] of names.entries()) {
+        const aside = asides.nth(i);
+        if (i > 0) await asides.nth(i - 1).focus();
+        const walk = await tabWalk(page, [aside], { max: 150 });
+        expect(walk.reached, `${name}: the panel is reached by Tab (stops: ${describeStops(walk)})`).toEqual([0]);
+        await expect(aside, `${name}: the panel has focus`).toBeFocused();
+
+        const ring = await readRing(aside);
+        const detail = `${name} @${width}: ${JSON.stringify(ring)}`;
+        expect(ring.focusVisible, `${detail}: keyboard focus on the panel matches :focus-visible`).toBe(true);
+        const outlined = ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) >= 2;
+        const shadowed = ring.boxShadow !== 'none';
+        expect(outlined || shadowed, `R14: ${detail}: an outline at least 2px wide, or a box-shadow`).toBe(true);
+
+        const focused = await topEdge(page, aside);
+        await aside.evaluate((el) => (el as HTMLElement).blur());
+        await expect(aside, `${name}: blurred`).not.toBeFocused();
+        const blurred = await topEdge(page, aside);
+        expect(focused.equals(blurred), `R14: ${name} @${width}: the focused panel's edge looks different from the blurred one`).toBe(
+          false,
+        );
+      }
+      noPageErrors();
+    });
+  });
+}
 
 // ── R16, R17: names and states ─────────────────────────────────────────────────────────────────
 

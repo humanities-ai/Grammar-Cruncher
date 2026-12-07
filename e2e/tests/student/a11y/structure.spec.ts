@@ -120,4 +120,59 @@ test.describe('a11y structure (student)', () => {
       ).toEqual([]);
     });
   }
+
+  // Visual pin (S5 review finding 3). T7 turned each paradigm row label from a `td` into a
+  // `th scope="row"` for R20 only; the look is not part of the change. On base the label took its
+  // colour from `.cs__paradigm-table td` (rgb(50, 53, 56) on the reviewer's run). Measured two
+  // ways, neither a literal colour, so a later colour-token change (T4's pair table) moves the
+  // label and the cells together instead of breaking this pin:
+  // - in place: swap each row label for a `td` with the same classes and text (the base markup),
+  //   read its computed style, swap back; the th must compute the same typography and colour
+  //   (the reviewer's probe also showed padding-right 10px against the td's 6px);
+  // - against the row's body cells: the label's text colour is theirs, as it was on base.
+  const PROPS = [
+    'color', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing',
+    'text-transform', 'text-align', 'vertical-align', 'white-space', 'background-color',
+    'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+  ];
+  for (const name of ['builder-word-selected', 'builder-verb-selected']) {
+    const state = STUDENT.find((s) => s.name === name);
+    for (const width of WIDTHS) {
+      test(`a11y structure: paradigm row labels look as the td labels did: ${name}@${width}`, async ({ page }) => {
+        expect(state, `inventory.ts has the student state "${name}"`).toBeTruthy();
+        await open(page, state!, width);
+        const labels = page.locator('.cs__paradigm-table tbody th.cs__paradigm-label');
+        await expect(labels.first(), 'the paradigm table has row labels').toBeVisible();
+        const diffs = await page.evaluate((props) => {
+          const out: string[] = [];
+          for (const th of Array.from(document.querySelectorAll('.cs__paradigm-table tbody th.cs__paradigm-label'))) {
+            const label = (th.textContent ?? '').trim();
+            const now = getComputedStyle(th);
+            const nowValues = props.map((p) => now.getPropertyValue(p));
+            const td = document.createElement('td');
+            td.className = th.className;
+            td.textContent = th.textContent;
+            for (const a of Array.from(th.attributes)) if (a.name !== 'scope') td.setAttribute(a.name, a.value);
+            th.parentNode!.replaceChild(td, th);
+            const was = getComputedStyle(td);
+            const wasValues = props.map((p) => was.getPropertyValue(p));
+            td.parentNode!.replaceChild(th, td);
+            // In left-to-right text, `left` and `start` draw the same.
+            const same = (p: string, a: string, b: string) =>
+              a === b || (p === 'text-align' && [a, b].every((v) => v === 'left' || v === 'start'));
+            props.forEach((p, i) => {
+              if (!same(p, nowValues[i], wasValues[i])) out.push(`"${label}": ${p} is ${nowValues[i]}, the td label was ${wasValues[i]}`);
+            });
+            const cell = th.parentElement!.querySelector('td');
+            const cellColor = cell ? getComputedStyle(cell).color : null;
+            if (cellColor !== null && cellColor !== getComputedStyle(th).color) {
+              out.push(`"${label}": color is ${getComputedStyle(th).color}, the row's body cells are ${cellColor}`);
+            }
+          }
+          return out;
+        }, PROPS);
+        expect(diffs, `${name}@${width}: the row labels compute as the base td labels did`).toEqual([]);
+      });
+    }
+  }
 });
