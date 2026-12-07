@@ -9,6 +9,7 @@ import PageTemplate from "../../components/PageTemplate";
 import { updateSentence } from "../../actions/pages/assignmentActions";
 import { getWordInfo, getParadigm, getTranslation, getExamples } from "../../actions/HTTP-requests/getActions";
 import axios from "axios";
+import { buildExportPayload } from "../../utils/exportUtils";
 import { readRecycle, basketOrder, basketView, nextPage } from "../../utils/recycleUtils";
 
 const RULE_ENGINE_URL = process.env.REACT_APP_RULE_ENGINE_URL || "http://localhost:8000";
@@ -245,13 +246,24 @@ class ConstructSentence extends Component {
     e.preventDefault();
     this.setState({ dragOverPosition: null });
     if (!this.draggedWord) return;
+    this.placeWord(idx, this.draggedWord);
+    this.draggedWord = null;
+  };
+
+  // Shared by a drop and by the position's place button.
+  placeWord = (idx, word) => {
     const { updateSentence, sentence } = this.props;
     const existing = sentence[idx];
     const newText = this.posHasWords(idx)
-      ? [...existing.text, this.draggedWord.spelling]
-      : [this.draggedWord.spelling];
+      ? [...existing.text, word.spelling]
+      : [word.spelling];
     updateSentence(idx, newText, idx);
-    this.draggedWord = null;
+  };
+
+  handlePlaceClick = (idx) => {
+    const { selectedWord } = this.state;
+    if (!selectedWord) return;
+    this.placeWord(idx, selectedWord);
   };
 
   handleClearPosition = (idx, e) => {
@@ -277,34 +289,7 @@ class ConstructSentence extends Component {
     const { assignment, sentence } = this.props;
     const positionList = this.getPositionList();
 
-    const faces = { WHO: [], WHAT: [], WHERE: [], WHEN: [], HOW: [], WHY: [] };
-    positionList.forEach((pos, idx) => {
-      if (this.posHasWords(idx) && pos.mapping && Object.prototype.hasOwnProperty.call(faces, pos.mapping)) {
-        faces[pos.mapping].push(sentence[idx].text.join(" "));
-      }
-    });
-
-    const entry = {};
-    Object.entries(faces).forEach(([face, parts]) => {
-      entry[face] = parts.join(" ");
-    });
-
-    // Clauses have no 5W1H mapping, so they travel alongside `entry` rather
-    // than inside it — a reader that does not know about them can ignore the
-    // key, and no face is polluted with text that does not belong to it.
-    const clauses = [];
-    this.eachSentencePart((text, clause) => {
-      if (clause && text) clauses.push({ after: clause.after, text });
-    });
-
-    const payload = {
-      source: "grammar_cruncher",
-      assignment_id: assignment.id,
-      assignment_name: assignment.name,
-      position_schema: positionList.map(p => ({ description: p.description, mapping: p.mapping || null })),
-      entry,
-      clauses,
-    };
+    const payload = buildExportPayload({ assignment, sentence, positionList, clauses: this.state.clauses });
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -1309,7 +1294,7 @@ class ConstructSentence extends Component {
             {/* Positions */}
             <section className="cs__builder">
               <p className="cs__builder-hint">
-                Drag a word from a basket below into a position.
+                Select a word from a basket below, then choose a position&apos;s Place button, or drag the word onto a position.
               </p>
               <div className="cs__positions">
                 {positionList.map((pos, idx) => {
@@ -1346,6 +1331,17 @@ class ConstructSentence extends Component {
                           </button>
                         )}
                       </div>
+                      <button
+                        type="button"
+                        className="cs__place-btn"
+                        aria-label={selectedWord
+                          ? `Place ${selectedWord.spelling} in position ${idx + 1}, ${pos.description}`
+                          : `Position ${idx + 1}, ${pos.description}: select a word first`}
+                        aria-disabled={selectedWord ? undefined : "true"}
+                        onClick={() => this.handlePlaceClick(idx)}
+                      >
+                        {selectedWord ? "Place" : "Select a word first"}
+                      </button>
                       <span className="cs__position-num">Position {idx + 1}</span>
                     </div>
                   );
