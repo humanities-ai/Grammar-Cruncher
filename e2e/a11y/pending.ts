@@ -2,63 +2,6 @@
 // the task expected to remove it and the audit row. Lines are only ever removed; must be empty at M4.
 // Taken by T2 (2026-12-07) from two full runs of `npm run test:e2e -- -g a11y` that agreed.
 export const PENDING: Readonly<Record<string, readonly string[]>> = {
-  'student/builder-empty@1280': [
-    'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-  ],
-  'student/builder-empty@320': [
-    'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-  ],
-  'student/builder-word-selected@1280': [
-    'aria-prohibited-attr',        // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-    'scrollable-region-focusable', // T7 · 2.1.1 · the Word Info aside scrolls (noun table) with nothing focusable in it
-  ],
-  'student/builder-word-selected@320': [
-    'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-  ],
-  'student/builder-verb-selected@1280': [
-    'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-  ],
-  'student/builder-verb-selected@320': [
-    'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-  ],
-  'student/builder-filled@1280': [
-  ],
-  'student/builder-filled@320': [
-  ],
-  'student/builder-rule-engine-down@1280': [
-  ],
-  'student/builder-rule-engine-down@320': [
-  ],
-  'student/builder-staged-clause@1280': [
-  ],
-  'student/builder-staged-clause@320': [
-  ],
-  'student/builder-locked-clause@1280': [
-  ],
-  'student/builder-locked-clause@320': [
-  ],
-  'student/builder-placed-clause@1280': [
-  ],
-  'student/builder-placed-clause@320': [
-  ],
-  'student/builder-practice@1280': [
-    'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-  ],
-  'student/builder-practice@320': [
-    'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-  ],
-  'student/builder-passage@1280': [
-    'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-  ],
-  'student/builder-passage@320': [
-    'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-  ],
-  'student/builder-recycle@1280': [
-    'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-  ],
-  'student/builder-recycle@320': [
-    'aria-prohibited-attr', // T7 · 4.1.2 · CS:1291 aria-label on the .cs__field div (flagged while the field is empty)
-  ],
   'admin/dictionary-filters@1280': [
     'aria-required-attr', // T12 · 4.1.2 · SearchFilter: role="heading" filter categories miss a required ARIA attribute
   ],

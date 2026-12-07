@@ -51,6 +51,9 @@ class ConstructSentence extends Component {
     this.movingClauseId = null;
     this.chipInputRef = React.createRef();
     this.seq = 0;
+    // R12: where focus goes once the update an operation started has rendered.
+    // An instance field, never state, so it can't reach componentDidUpdate's inputs.
+    this.focusQueue = null;
     // Recycle Vocab: each basket's order, { assignmentId, wer, was, grabBag }.
     // An instance field, not state, so componentDidUpdate never sees it, and
     // built once per assignment so a shuffle is never redrawn by a re-render.
@@ -78,6 +81,52 @@ class ConstructSentence extends Component {
       const el = this.chipInputRef.current;
       if (el) el.focus();
     }
+
+    this.runQueuedFocus();
+  }
+
+  // ── Focus successors (R12) ─────────────────────────────────────────────────
+  // An operation that removes the control holding focus names its successor
+  // here, a function that finds the element once the update has rendered. It
+  // runs from componentDidUpdate and moves focus only; it never sets state. A
+  // queue nothing consumed is dropped when the current event finishes, and the
+  // first request in an event wins.
+
+  queueFocus = (resolve) => {
+    if (this.focusQueue) return;
+    const queued = { resolve };
+    this.focusQueue = queued;
+    setTimeout(() => { if (this.focusQueue === queued) this.focusQueue = null; }, 0);
+  };
+
+  runQueuedFocus() {
+    const queued = this.focusQueue;
+    if (!queued) return;
+    this.focusQueue = null;
+    const el = queued.resolve();
+    if (el) el.focus();
+  }
+
+  // The chip a position shows at `wordIdx`, or the last one if that is past the
+  // end, or the position's place button when it has none: the successor of a
+  // removed chip (next, else previous, else the place button).
+  chipOrPlaceButton(posIdx, wordIdx) {
+    const words = this.posHasWords(posIdx) ? this.props.sentence[posIdx].text : [];
+    if (!words.length) return document.getElementById(`cs-place-${posIdx}`);
+    return document.getElementById(`cs-chip-${posIdx}-${Math.min(wordIdx, words.length - 1)}`);
+  }
+
+  // The staged clause's input, or, with nothing staged, the Clause button that
+  // renders in its place (D-14).
+  clauseInputOrButton() {
+    return document.getElementById("staged-clause-input") || document.querySelector(".cs__clause-source");
+  }
+
+  // Placed clause ids in the order the field shows them.
+  placedClauseIds() {
+    const ids = this.clausesAt(-1).map(c => c.id);
+    this.getPositionList().forEach((_, idx) => this.clausesAt(idx).forEach(c => ids.push(c.id)));
+    return ids;
   }
 
   nextId = (prefix) => `${prefix}-${++this.seq}`;
@@ -277,15 +326,24 @@ class ConstructSentence extends Component {
   handlePlaceClick = (idx) => {
     const { selectedWord } = this.state;
     if (!selectedWord) return;
+    this.queueFocus(() => {
+      const { sentence } = this.props;
+      const n = this.posHasWords(idx) ? sentence[idx].text.length : 0;
+      return document.getElementById(`cs-chip-${idx}-${n - 1}`);
+    });
     this.placeWord(idx, selectedWord);
   };
 
   handleClearPosition = (idx, e) => {
     e.stopPropagation();
+    this.queueFocus(() => document.getElementById(`cs-place-${idx}`));
     this.props.updateSentence(idx, [""], idx);
   };
 
   handleClearAll = () => {
+    this.queueFocus(() =>
+      document.querySelector(".cs__baskets .cs__word-btn") || document.getElementById("cs-clear-all")
+    );
     this.getPositionList().forEach((_, idx) =>
       this.props.updateSentence(idx, [""], idx)
     );
@@ -557,6 +615,7 @@ class ConstructSentence extends Component {
   // a single update — the lock button suppresses blur, so neither would have
   // committed on its own.
   handleLockClause = () => {
+    this.queueFocus(() => document.querySelector(".cs__compose .cs__clause--locked .cs__clause-move"));
     this.setState(prev => {
       if (!prev.staged || prev.staged.locked) return null;
       const tokens = [...prev.staged.tokens];
@@ -671,6 +730,7 @@ class ConstructSentence extends Component {
   handlePlaceClauseClick = (anchor) => {
     const { movingClause } = this.state;
     if (!movingClause) return;
+    this.queueFocus(() => document.getElementById(`cs-move-${movingClause.id}`));
     this.placeClause(movingClause.placed ? "move-clause" : "place-clause", movingClause.id, anchor);
   };
 
@@ -681,7 +741,10 @@ class ConstructSentence extends Component {
   };
 
   handleBuilderKeyDown = (e) => {
-    if (e.key === "Escape" && this.state.movingClause) {
+    const { movingClause } = this.state;
+    if (e.key === "Escape" && movingClause) {
+      // Cancelling changes neither sentence nor clauses, so the clause is still there.
+      this.queueFocus(() => document.getElementById(`cs-move-${movingClause.id}`));
       this.setState({ movingClause: null });
     }
   };
@@ -739,11 +802,18 @@ class ConstructSentence extends Component {
 
   handleDiscardStaged = (e) => {
     if (e) e.stopPropagation();
+    this.queueFocus(() => this.clauseInputOrButton());
     this.setState({ staged: null, movingClause: null });
   };
 
   handleRemoveClause = (clauseId, e) => {
     if (e) e.stopPropagation();
+    const order = this.placedClauseIds();
+    const at = order.indexOf(clauseId);
+    const successor = order[at + 1] || order[at - 1]; // next clause, else previous
+    this.queueFocus(() =>
+      (successor && document.getElementById(`cs-move-${successor}`)) || this.clauseInputOrButton()
+    );
     this.setState(prev => ({
       clauses: prev.clauses.filter(c => c.id !== clauseId),
       movingClause: prev.movingClause && prev.movingClause.id === clauseId ? null : prev.movingClause,
@@ -761,12 +831,22 @@ class ConstructSentence extends Component {
     this.setState(prev => ({ editingChip: { ...prev.editingChip, value } }));
   };
 
-  handleChipCommit = () => {
+  // `refocus` is true for Enter and Tab, which commit from the keyboard and
+  // leave focus on the input that is about to unmount. A blur commit leaves
+  // focus where the user sent it.
+  handleChipCommit = (refocus) => {
     const { editingChip } = this.state;
     if (!editingChip) return;
     const { posIdx, wordIdx, value } = editingChip;
     const currentText = this.props.sentence[posIdx].text;
     const trimmed = value.trim();
+    if (refocus === true) {
+      this.queueFocus(() =>
+        trimmed
+          ? document.getElementById(`cs-chip-${posIdx}-${wordIdx}`)
+          : this.chipOrPlaceButton(posIdx, wordIdx)
+      );
+    }
     const newText = trimmed
       ? currentText.map((w, i) => i === wordIdx ? trimmed : w)
       : currentText.filter((_, i) => i !== wordIdx);
@@ -775,11 +855,17 @@ class ConstructSentence extends Component {
   };
 
   handleChipCancel = () => {
+    const { editingChip } = this.state;
+    if (editingChip) {
+      const { posIdx, wordIdx } = editingChip;
+      this.queueFocus(() => document.getElementById(`cs-chip-${posIdx}-${wordIdx}`));
+    }
     this.setState({ editingChip: null });
   };
 
   handleRemoveChip = (posIdx, wordIdx, e) => {
     e.stopPropagation();
+    this.queueFocus(() => this.chipOrPlaceButton(posIdx, wordIdx));
     const currentText = this.props.sentence[posIdx].text;
     const newText = currentText.filter((_, i) => i !== wordIdx);
     this.props.updateSentence(posIdx, newText.length ? newText : [""], posIdx);
@@ -801,9 +887,10 @@ class ConstructSentence extends Component {
             value={editingChip.value}
             aria-label={`Edit word, position ${posIdx + 1}`}
             onChange={e => this.handleChipChange(e.target.value)}
-            onBlur={this.handleChipCommit}
+            lang="de"
+            onBlur={() => this.handleChipCommit()}
             onKeyDown={e => {
-              if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); this.handleChipCommit(); }
+              if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); this.handleChipCommit(true); }
               if (e.key === "Escape") this.handleChipCancel();
             }}
           />
@@ -814,6 +901,8 @@ class ConstructSentence extends Component {
           <button
             type="button"
             className="cs__chip-text"
+            id={`cs-chip-${posIdx}-${wIdx}`}
+            lang="de"
             onClick={e => { e.stopPropagation(); this.handleChipClick(posIdx, wIdx); }}
             title="Click to edit"
           >
@@ -840,6 +929,8 @@ class ConstructSentence extends Component {
       <button
         key={word.id}
         className={`draggable-btn bold--sm cs__word-btn${isSelected ? " cs__word-btn--selected" : ""}`}
+        lang="de"
+        aria-pressed={isSelected ? "true" : "false"}
         draggable
         onDragStart={(e) => this.handleDragStart(word, e)}
         onDragEnd={this.handleDragEnd}
@@ -863,7 +954,7 @@ class ConstructSentence extends Component {
         <button
           type="button"
           className="bold--sm cs__recycle-btn"
-          aria-label={`Recycle ${label} words`}
+          aria-label={`Recycle Vocab, ${label}`}
           onMouseDown={e => e.preventDefault()}
           onClick={() => this.handleRecycle(key, footer.pages)}
         >
@@ -918,6 +1009,7 @@ class ConstructSentence extends Component {
       <input
         key="input"
         id="staged-clause-input"
+        lang="de"
         className={`cs__clause-input${empty ? " cs__clause-input--initial" : ""}`}
         value={draft}
         placeholder={empty ? "type or drag words in\u2026" : ""}
@@ -939,6 +1031,7 @@ class ConstructSentence extends Component {
             <input
               key={tok.id}
               id="staged-token-input"
+              lang="de"
               className="cs__clause-token-input"
               value={editing.value}
               size={Math.max(editing.value.length + 1, 4)}
@@ -956,6 +1049,7 @@ class ConstructSentence extends Component {
               <button
                 type="button"
                 className="cs__clause-token-text"
+                lang="de"
                 onMouseDown={e => this.handleTokenEdit(n, e)}
                 onClick={e => { if (e.detail === 0) this.handleTokenEdit(n); }}
                 title="Click to edit — e.g. lesen → liest"
@@ -1035,12 +1129,13 @@ class ConstructSentence extends Component {
         <span className="cs__clause-grip" aria-hidden="true">
           <FontAwesomeIcon icon="grip-vertical" />
         </span>
-        <span className="cs__clause-text">
+        <span className="cs__clause-text" lang="de">
           {text}
         </span>
         <button
           type="button"
           className="cs__clause-move"
+          id={`cs-move-${clause.id}`}
           aria-label={`Move ${text}`}
           onClick={() => this.handleMoveClause(clause.id, placed)}
         >
@@ -1111,7 +1206,7 @@ class ConstructSentence extends Component {
       if (this.posHasWords(idx)) {
         const punc = pos.punctuation === "period" ? "." : pos.punctuation === "comma" ? "," : "";
         nodes.push(
-          <span key={`seg-${idx}`} className="cs__seg" title={pos.description}>
+          <span key={`seg-${idx}`} className="cs__seg" lang="de" title={pos.description}>
             {sentence[idx].text.join(" ") + punc}
           </span>
         );
@@ -1170,6 +1265,7 @@ class ConstructSentence extends Component {
           <div className="cs__action-right">
             <button
               className="filter-btn--applied-clear-all bold--sm"
+              id="cs-clear-all"
               onClick={this.handleClearAll}
             >
               <FontAwesomeIcon icon="times-circle" className="mr-10" />
@@ -1181,6 +1277,7 @@ class ConstructSentence extends Component {
                 onClick={this.handleExport}
                 disabled={!sentenceText.trim()}
                 title="Export your work"
+                aria-label="Export your work"
               >
                 <FontAwesomeIcon icon="file-export" className="mr-10" />
                 Export
@@ -1191,6 +1288,7 @@ class ConstructSentence extends Component {
                 onClick={this.handleExport}
                 disabled={!sentenceText.trim()}
                 title="Export as ECS entry JSON"
+                aria-label="Export as ECS entry JSON"
               >
                 <FontAwesomeIcon icon="file-export" />
               </button>
@@ -1199,6 +1297,7 @@ class ConstructSentence extends Component {
               className={`cs__copy-btn${copyBTNClicked ? " cs__copy-btn--active" : ""}`}
               onClick={this.handleCopy}
               title="Copy sentence to clipboard"
+              aria-label="Copy sentence to clipboard"
             >
               <FontAwesomeIcon icon={copyBTNClicked ? "check" : "clipboard"} />
             </button>
@@ -1208,8 +1307,8 @@ class ConstructSentence extends Component {
         {/* ── Three-column layout ──────────────────────────────────────── */}
         <div className="cs__layout" onKeyDown={this.handleBuilderKeyDown}>
           {/* Left: Word Info Panel */}
-          <aside className="cs__panel">
-            <h3 className="cs__panel-title">Word Info</h3>
+          <aside className="cs__panel" tabIndex="0" aria-labelledby="cs-info-title">
+            <h2 className="cs__panel-title" id="cs-info-title">Word Info</h2>
             {!selectedWord && (
               <p className="cs__info-empty">
                 Click or drag any word to view its grammatical forms.
@@ -1217,7 +1316,7 @@ class ConstructSentence extends Component {
             )}
             {selectedWord && wordInfoLoading && (
               <React.Fragment>
-                <p className="cs__info-word bold--lg">{selectedWord.spelling}</p>
+                <p className="cs__info-word bold--lg" lang="de">{selectedWord.spelling}</p>
                 <p className="cs__info-loading">Loading…</p>
               </React.Fragment>
             )}
@@ -1225,9 +1324,9 @@ class ConstructSentence extends Component {
               <React.Fragment>
                 {wordInfo.tokens.map((tok, i) => (
                   <div key={i} className="cs__info-token">
-                    <p className="cs__info-word bold--lg">{tok.text}</p>
+                    <p className="cs__info-word bold--lg" lang="de">{tok.text}</p>
                     {wordTranslation && i === 0 && (
-                      <p className="cs__info-translation">{wordTranslation}</p>
+                      <p className="cs__info-translation" lang="en">{wordTranslation}</p>
                     )}
                     <p className="cs__info-type bold--sm">{tok.pos}</p>
                     {tok.lemma && tok.lemma !== tok.text && (
@@ -1252,17 +1351,17 @@ class ConstructSentence extends Component {
                     <table className="cs__paradigm-table">
                       <thead>
                         <tr>
-                          <th></th>
-                          <th>Present</th>
-                          <th>Simple Past</th>
+                          <th scope="col"><span className="cs__sr-only">Person</span></th>
+                          <th scope="col">Present</th>
+                          <th scope="col">Simple Past</th>
                         </tr>
                       </thead>
                       <tbody>
                         {["ich","du","er/sie/es","wir","ihr","sie/Sie"].map(pronoun => (
                           <tr key={pronoun}>
-                            <td className="cs__paradigm-label">{pronoun}</td>
-                            <td>{paradigm.present && paradigm.present[pronoun]}</td>
-                            <td>{paradigm.simple_past && paradigm.simple_past[pronoun]}</td>
+                            <th scope="row" className="cs__paradigm-label" lang="de">{pronoun}</th>
+                            <td lang="de">{paradigm.present && paradigm.present[pronoun]}</td>
+                            <td lang="de">{paradigm.simple_past && paradigm.simple_past[pronoun]}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1281,17 +1380,17 @@ class ConstructSentence extends Component {
                     <table className="cs__paradigm-table">
                       <thead>
                         <tr>
-                          <th></th>
-                          <th>Singular</th>
-                          <th>Plural</th>
+                          <th scope="col"><span className="cs__sr-only">Case</span></th>
+                          <th scope="col">Singular</th>
+                          <th scope="col">Plural</th>
                         </tr>
                       </thead>
                       <tbody>
                         {["Nominative","Accusative","Dative","Genitive"].map(c => (
                           <tr key={c}>
-                            <td className="cs__paradigm-label">{c}</td>
-                            <td>{paradigm.singular && paradigm.singular[c]}</td>
-                            <td>{paradigm.plural && paradigm.plural[c]}</td>
+                            <th scope="row" className="cs__paradigm-label">{c}</th>
+                            <td lang="de">{paradigm.singular && paradigm.singular[c]}</td>
+                            <td lang="de">{paradigm.plural && paradigm.plural[c]}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1305,7 +1404,7 @@ class ConstructSentence extends Component {
             )}
             {selectedWord && !wordInfoLoading && wordInfo && wordInfo.error && (
               <React.Fragment>
-                <p className="cs__info-word bold--lg">{selectedWord.spelling}</p>
+                <p className="cs__info-word bold--lg" lang="de">{selectedWord.spelling}</p>
                 <p className="cs__info-stub">
                   Word info unavailable — make sure the Rule Engine is running.
                 </p>
@@ -1314,11 +1413,11 @@ class ConstructSentence extends Component {
           </aside>
 
           {/* Center: Translation -> Examples -> Sentence field -> Positions -> Baskets */}
-          <main className="cs__center">
+          <div className="cs__center">
             {/* Translation */}
             <section className="cs__strip cs__translation">
-              <p className="cs__strip-title bold--sm">Translation</p>
-              <p className="cs__translation-value">
+              <h2 className="cs__strip-title bold--sm">Translation</h2>
+              <p className="cs__translation-value" lang="en">
                 {translation && translation.translation
                   ? translation.translation
                   : translation && translation.error === "no_key"
@@ -1333,7 +1432,7 @@ class ConstructSentence extends Component {
                 insertion are not wired up yet. */}
             <section className="cs__strip cs__sentence-field">
               <div className="cs__strip-head">
-                <p className="cs__strip-title bold--sm">Sentence</p>
+                <h2 className="cs__strip-title bold--sm">Sentence</h2>
                 {/* The button becomes the clause being composed, in place. When
                     idle it doubles as the drop target that reopens a placed
                     clause, which is why it relabels while one is in hand. */}
@@ -1374,6 +1473,7 @@ class ConstructSentence extends Component {
 
               <div
                 className={`cs__field${draggingClause ? " cs__field--arming" : ""}`}
+                role="group"
                 aria-label="Sentence"
               >
                 {this.renderField()}
@@ -1433,6 +1533,7 @@ class ConstructSentence extends Component {
                       <button
                         type="button"
                         className="cs__place-btn"
+                        id={`cs-place-${idx}`}
                         aria-label={selectedWord
                           ? `Place ${selectedWord.spelling} in position ${idx + 1}, ${pos.description}`
                           : `Position ${idx + 1}, ${pos.description}: select a word first`}
@@ -1453,10 +1554,10 @@ class ConstructSentence extends Component {
               {isVocab && (
                 <React.Fragment>
                   <div className="cs__basket">
-                    <h4 className="cs__basket-title">
-                      Wer?{" "}
-                      <span className="cs__basket-subtitle">(Actors)</span>
-                    </h4>
+                    <h3 className="cs__basket-title">
+                      <span lang="de">Wer?</span>{" "}
+                      <span className="cs__basket-subtitle" lang="en">(Actors)</span>
+                    </h3>
                     <div className="cs__basket-words">
                       {baskets.wer.length === 0 && (
                         <span className="cs__basket-empty">&mdash;</span>
@@ -1467,10 +1568,10 @@ class ConstructSentence extends Component {
                   </div>
 
                   <div className="cs__basket">
-                    <h4 className="cs__basket-title">
-                      Was?{" "}
-                      <span className="cs__basket-subtitle">(Actions)</span>
-                    </h4>
+                    <h3 className="cs__basket-title">
+                      <span lang="de">Was?</span>{" "}
+                      <span className="cs__basket-subtitle" lang="en">(Actions)</span>
+                    </h3>
                     <div className="cs__basket-words">
                       {baskets.was.length === 0 && (
                         <span className="cs__basket-empty">&mdash;</span>
@@ -1483,9 +1584,9 @@ class ConstructSentence extends Component {
               )}
 
               <div className={`cs__basket${isVocab ? " cs__basket--wide" : " cs__basket--full"}`}>
-                <h4 className="cs__basket-title">
+                <h3 className="cs__basket-title">
                   {isVocab ? "Modifiers" : "Words"}
-                </h4>
+                </h3>
                 <div className="cs__basket-words">
                   {baskets.grabBag.length === 0 && (
                     <span className="cs__basket-empty">&mdash;</span>
@@ -1499,14 +1600,14 @@ class ConstructSentence extends Component {
                 )}
               </div>
             </div>
-          </main>
+          </div>
 
           {/* Right: Sentence Log */}
-          <aside className="cs__panel">
-            <h3 className="cs__panel-title">Sentence Log</h3>
+          <aside className="cs__panel" tabIndex="0" aria-labelledby="cs-log-title">
+            <h2 className="cs__panel-title" id="cs-log-title">Sentence Log</h2>
             <div className="cs__log-current">
               <p className="bold--sm cs__log-label">Current:</p>
-              <p className="cs__log-sentence">{sentenceText || "—"}</p>
+              <p className="cs__log-sentence" lang="de">{sentenceText || "—"}</p>
             </div>
             <div className="cs__log-history">
               <p className="bold--sm cs__log-label">Copied:</p>
@@ -1516,7 +1617,7 @@ class ConstructSentence extends Component {
                 sentenceLog.map((entry, i) => (
                   <div key={i} className="cs__log-entry">
                     <span className="cs__log-time">{entry.time}</span>
-                    <p className="cs__log-sentence">{entry.text}</p>
+                    <p className="cs__log-sentence" lang="de">{entry.text}</p>
                   </div>
                 ))
               )}
@@ -1525,7 +1626,7 @@ class ConstructSentence extends Component {
             {/* Example sentences — moved out of the centre column to give the
                 builder more height. */}
             <div className="cs__examples">
-              <h3 className="cs__panel-title cs__examples-title">
+              <h2 className="cs__panel-title cs__examples-title">
                 Example Sentences
                 {sentenceExamples &&
                   sentenceExamples.query &&
@@ -1535,12 +1636,12 @@ class ConstructSentence extends Component {
                       &mdash; for "{sentenceExamples.query}"
                     </span>
                   )}
-              </h3>
+              </h2>
               {sentenceExamples && sentenceExamples.examples && sentenceExamples.examples.length > 0 ? (
                 sentenceExamples.examples.map((ex, i) => (
                   <div key={i} className="cs__example">
-                    <p className="cs__example-de">{ex.de}</p>
-                    {ex.en && <p className="cs__example-en">{ex.en}</p>}
+                    <p className="cs__example-de" lang="de">{ex.de}</p>
+                    {ex.en && <p className="cs__example-en" lang="en">{ex.en}</p>}
                   </div>
                 ))
               ) : (
