@@ -8,6 +8,8 @@
     "report": "playwright show-report"
   },
   "devDependencies": {
-    "@playwright/test": "1.64.1"
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.64.1",
+    "fast-check": "4.10.2"
   }
 }
