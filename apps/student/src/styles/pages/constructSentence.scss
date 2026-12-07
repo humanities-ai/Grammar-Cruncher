@@ -1063,3 +1063,38 @@ $position-bevel: 1.1rem;
   line-height: 1.5;
   word-break: break-word;
 }
+
+// Keyboard alternative to dropping a word: always rendered, outside the drop slot.
+.cs__place-btn {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  text-align: center;
+  color: $black-60;
+  background: $white-70;
+  border: 0.1rem solid $black-60;
+  border-radius: 0.6rem;
+  cursor: pointer;
+
+  &:hover {
+    background: $white-50;
+  }
+
+  &:focus {
+    outline: 2px solid $blue-40;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 0.2rem rgba($blue-50, 0.35);
+  }
+
+  &[aria-disabled="true"] {
+    cursor: default;
+    border-style: dashed;
+
+    &:hover {
+      background: $white-70;
+    }
+  }
+}
