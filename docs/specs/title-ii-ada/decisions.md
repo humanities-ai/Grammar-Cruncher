@@ -122,3 +122,42 @@ Every question put to the user, and their answer. Managed by `kit-status decisio
 **Recommendation:** B if UF has a central barrier-reporting page, else A. Confidence: low.
   What would change it: UF requiring an app-specific statement (then A). If it turns out wrong: swapping between A and B is a link change.
 **Timeline impact:** none for any option.
+
+### D-7: May T1's lockfile carry the `playwright-core` peer that `@axe-core/playwright` pulls in?            [blocks: T1 (S1)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-07 by planner · **Decided:** 2026-12-07
+**Answer (user):** A: accept the playwright-core 1.65.2 peer entry that @axe-core/playwright 4.13.0 brings into the lockfile under e2e/. It is never loaded. T1 proceeds with @axe-core/playwright 4.13.0 and fast-check 4.10.2 only declared.
+**Unblocked:** T1 (S1)
+**Why it matters now:** S1 runs unattended, and the campaign parks "any new dependency beyond S1's two". Without an answer T1 parks, and M1 slips a night.
+**Context:**
+- Tried on a scratch copy (npm 10.8.2, 2026-12-07): `@axe-core/playwright` 4.13.0 and `fast-check` 4.10.2 add 5 lockfile entries, all under `e2e/`. Nothing is hoisted, removed or changed.
+- One of them is `e2e/node_modules/playwright-core` 1.65.2, a `peer`. `@playwright/test` keeps its nested 1.64.1.
+- The peer is type-only. `dist/index.js` requires just `assert` and `axe-core`.
+- 4.14.x needs Node 22.12 or later, and the repo pins 20.20.2, hence 4.13.0.
+
+**Options:**
+  A. Accept the peer entry as part of `@axe-core/playwright`. Nothing loads it.
+  B. Also declare `playwright-core: "1.64.1"` in `e2e/package.json`, so one version is locked. That's a third declared dependency.
+  (C. defer: T1 parks.)
+
+**Recommendation:** A, because the copy is never loaded. Confidence: medium.
+  What would change it: wanting a single Playwright version in the lockfile (then B). If it turns out wrong: B is a one-line follow-up.
+**Timeline impact:** A, B: none. C: M1 moves a night.
+
+### D-8: Should S5 (T7) and S9 (T13) each become two nights?            [blocks: S5, S9 (campaign re-plan)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-07 by planner · **Decided:** 2026-12-07
+**Answer (user):** A: split now. T7 keeps focus, structure, lang and names; new T18 takes announcements, the getTranslation sequence guard and failure text. T13 keeps the shell, live region and focus; new T19 takes form fields, labels, aria-invalid and lang. The campaign becomes 14 stages (campaign.md re-approved).
+**Unblocked:** S5, S9 (campaign re-plan)
+**Why it matters now:** A stage that runs out of time parks half-done in fragile code. Re-cutting is a re-plan you approve, and that's cheapest before S1.
+**Context:**
+- T7 has about 250 product lines and 4 new specs in `ConstructSentence.jsx`. T13 touches about 60 admin files (plan.md "Size check").
+- Measured 2026-12-07: about 1 minute for the e2e stack to start, 104 s of `npm ci` per new worktree.
+- campaign.md "Risks": rerun a stage that doesn't finish. There are about 14 nights of slack.
+
+**Options:**
+  A. Split now. T7 keeps focus, structure, `lang` and names, and a new T18 takes announcements, the sequence guard and failure text. T13 keeps the shell, live region and focus, and a new T19 takes form fields, labels, `aria-invalid` and `lang`. Two more nights.
+  B. Keep 12 stages, and rerun a stage that overruns.
+  (C. defer: B, then reconsider after S1.)
+
+**Recommendation:** A, because each half fits a night with time for review. Confidence: medium.
+  What would change it: S3 and S4 finishing well under 8 hours. If it turns out wrong: a spare night.
+**Timeline impact:** A: M2 and M3 each move about a night, and M4 keeps about 12 nights of slack. B: each rerun costs a night.
