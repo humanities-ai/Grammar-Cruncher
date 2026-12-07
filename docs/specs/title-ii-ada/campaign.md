@@ -61,9 +61,20 @@ No USD cap, a night or in total (Trevor, 2026-12-06). The USD lines are left out
   - `agent-verify e2e` passes.
   - The journal records the baseline size (states and rule IDs pending) for the S2 course check.
 
+### S1R: The gate, again (S1 parked on the test guard)
+<!-- S1 ran on 2026-12-07 and parked: the kit's test guard locked e2e/package.json (D-9). Moab keeps a stage that
+     ran, so this one redoes T1 and T2 after D-9 A narrowed the guard; S2 and S8 build on it instead of S1. -->
+- Covers: title-ii-ada: T1 T2
+- Depends on: none
+- Exit criteria:
+  - `ls node_modules` at the repo root lists only workspace links, and `e2e/package.json` declares `@axe-core/playwright` 4.13.0 and `fast-check` 4.10.2.
+  - Every a11y spec title contains "a11y", and `npm run test:e2e -- -g a11y` passes: each inventory state fails exactly the rule IDs recorded for it in `e2e/a11y/pending.ts` (D-1), and unlisted states have zero violations.
+  - `agent-verify e2e` passes.
+  - The journal records the baseline size (states and rule IDs pending) for the S2 course check.
+
 ### S2: Student shell and colours
 - Covers: title-ii-ada: T3 T4
-- Depends on: S1
+- Depends on: S1R
 - Exit criteria:
   - `npm run test:ci -w gc-student` passes, including `announcer.test.js` and `contrast.test.js`.
   - `npm run test:e2e -- --project=student` passes, including the skip link, route-focus and NotFound specs.
@@ -108,7 +119,7 @@ No USD cap, a night or in total (Trevor, 2026-12-06). The USD lines are left out
 
 ### S8: Admin colours and data table
 - Covers: title-ii-ada: T10 T11
-- Depends on: S1
+- Depends on: S1R
 - Exit criteria:
   - `npm run test:ci -w gc-admin` passes, including `contrast.test.js`.
   - `datatable.spec.ts` (native table, `aria-sort`, item-specific names, unique ids at 1280 and 320 px) and `npm run test:e2e -- --project=admin` pass.
@@ -164,9 +175,9 @@ No USD cap, a night or in total (Trevor, 2026-12-06). The USD lines are left out
 |---|---|---|---|
 | axe's WCAG-tagged rules catch little (the planner's probe over 40 states found 2 failing rules), so a green gate overstates conformance | high | high | `structure.spec.ts` per app for the best-practice rules (plan.md C11), per-requirement specs (focus, keyboard, lang, announce, forms), and Trevor's manual audit (S13) carry the evidence. The ACR cites them, not axe alone. |
 | The builder refactor (S3-S6) breaks the §7 index corrections in `handleSlotActivate` and `handleTokenEdit` | medium | high | Those two paths stay untouched (plan.md C1); the R5 property test compares keyboard and pointer; existing tests stay unchanged; one builder task a night. |
-| A stage doesn't finish in 8h (CRA compiles, about 104 s of `npm ci` per worktree, serial e2e on fixed ports) | medium | medium | Re-run it the next night. 14 stages in 28 days leaves about 12 nights of slack. |
-| Holiday mornings without a check-in stall the chain (UNATTENDED_NIGHTS 1) | high | medium | Slack covers about a week of missed mornings. S8 depends only on S1, so admin work can run if a student stage is held up. |
-| Trevor's manual audit (between S13 and S14) slips past Jan 3 | medium | high | S13 ends about Dec 20 if no night is lost, or Dec 30 with a week lost. Book the screen-reader time now. |
+| A stage doesn't finish in 8h (CRA compiles, about 104 s of `npm ci` per worktree, serial e2e on fixed ports) | medium | medium | Re-run it the next night, as a new stage if it already ran (Moab keeps a stage that ran; S1R redoes S1). 15 stages in 28 days leaves about 11 nights of slack. |
+| Holiday mornings without a check-in stall the chain (UNATTENDED_NIGHTS 1) | high | medium | Slack covers about a week of missed mornings. S8 depends only on S1R, so admin work can run if a student stage is held up. |
+| Trevor's manual audit (between S13 and S14) slips past Jan 3 | medium | high | S13 ends about Dec 21 if no more nights are lost, or Dec 31 with a week lost. Book the screen-reader time now. |
 | A new jsx-a11y rule turns student lint or CI red | low | medium | Rules switch on only in T9 and T14, after their violations are fixed (22 student, 18 admin today). |
 | Lockfile change hoists packages and breaks the admin build (S1) | low | high | AGENTS.md recipe, tried on a scratch copy by the planner (5 entries, all under `e2e/`); S1's exit criterion checks `ls node_modules`. |
 
@@ -205,3 +216,5 @@ None open.
   `https://accessibility.ufl.edu/`, chosen by Trevor on 2026-12-06.
 - D-7 (accept the `playwright-core` peer entry) and D-8 (split into 14 stages) were decided by
   Trevor on 2026-12-07 at the planner's questions.
+- D-9 (narrow the test guard so the e2e harness stays editable) was decided by Trevor on 2026-12-08,
+  after S1 parked on it; S1R redoes S1.
