@@ -179,3 +179,19 @@ Every question put to the user, and their answer. Managed by `kit-status decisio
 **Recommendation:** A, because it unlocks only the harness's data and config, and keeps every test locked. Confidence: high.
   What would change it: wanting `pending.ts` itself locked. Then that file's edits need Trevor each morning. If it turns out wrong: a review shows a `pending.ts` addition, and reverting the line in `.kit/verify.env` restores the old lock.
 **Timeline impact:** A: S1 reruns tonight, one night lost of about 12 spare. B: same, with less protection. C: a night lost for each day it waits.
+
+### D-10: How does T2 (the a11y harness) get done after S1 and S1R both parked?            [blocks: every task after T2]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-07 by lead · **Decided:** 2026-12-07
+**Answer (user):** A: you do T2 now. (Trevor, 2026-12-08, "this is getting out of hand".) Done the same day: T2 at b59f3ed + 28a6980, a11y 139 passed twice, VERIFY e2e PASS.
+**Unblocked:** every task after T2
+**Why it matters now:** two nights ($3.12) produced only T1, and each Moab rerun costs a re-plan, approval, prep and push. The causes were kit friction (D-9's guard; the env fallback misreading `KEY = value`), not the work.
+**Context:**
+- T1 verified on 5182832: VERIFY fast PASS, admin 218/218, student 113/113, after the env-template fix.
+- Moab won't rerun a finished stage, so a night for T2 needs a third re-plan (core/lib/moab/stage.sh:122).
+**Options:**
+  A. The lead does T2 in the daytime session with a test-writer agent; tonight S2 runs as planned.
+  B. Re-plan again with a T2-only stage tonight; S2 moves a night.
+  (C. defer: drop Moab and finish in daytime sessions.)
+**Recommendation:** A, because it saves a night and a round-trip, and T2 needs nothing unattended. Confidence: high.
+  What would change it: T2 not fitting in a session. If it turns out wrong: no harness by evening, then B.
+**Timeline impact:** A: none. B: one night. C: depends on daytime hours.
