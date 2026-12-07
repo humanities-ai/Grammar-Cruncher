@@ -117,3 +117,129 @@ describe("announcer (R21)", () => {
     onlyRegions();
   });
 });
+
+// Review of S2 (R21): the announcer must own its regions. An unrelated element that happens to carry
+// role="status" or role="alert" (plan.md T18 gives the builder spinner role="status"; React renders
+// its children) is never adopted as a region and never written to. These tests identify the
+// announcer's regions by what ensureRegions() returns, so they fix no id or class. Each one loads a
+// fresh copy of the module and removes everything it added, so the tests above are unaffected.
+describe("announcer leaves unrelated status and alert elements alone (R21)", () => {
+  const added = [];
+
+  function freshAnnouncer() {
+    let fresh;
+    jest.isolateModules(() => {
+      fresh = require("./announcer");
+    });
+    return fresh;
+  }
+
+  // Synthetic stand-ins for React-rendered elements: a loading spinner and an error banner, placed
+  // first in the body so they precede any announcer region in document order.
+  function foreignElements() {
+    const root = document.createElement("div");
+    root.id = "foreign-root";
+    root.innerHTML =
+      '<div class="loader" role="status"><span class="loader__label">Loading assignment…</span></div>' +
+      '<div class="banner" role="alert"><p class="banner__text">Could not load the course list.</p></div>';
+    document.body.insertBefore(root, document.body.firstChild);
+    added.push(root);
+    const spinner = root.querySelector(".loader");
+    const banner = root.querySelector(".banner");
+    return {
+      spinner,
+      spinnerChild: spinner.firstChild,
+      spinnerHTML: spinner.innerHTML,
+      banner,
+      bannerChild: banner.firstChild,
+      bannerHTML: banner.innerHTML,
+    };
+  }
+
+  function expectUntouched(f) {
+    expect(f.spinner.innerHTML).toBe(f.spinnerHTML);
+    expect(f.spinner.firstChild).toBe(f.spinnerChild);
+    expect(f.banner.innerHTML).toBe(f.bannerHTML);
+    expect(f.banner.firstChild).toBe(f.bannerChild);
+  }
+
+  // Every element with the role except the foreign ones: the announcer's own regions.
+  const ownOfRole = (role, f) =>
+    Array.from(document.querySelectorAll(`[role="${role}"]`)).filter(
+      (el) => el !== f.spinner && el !== f.banner
+    );
+
+  beforeEach(() => {
+    // Start with no announcer regions in the page (the tests above leave theirs in the body).
+    if (typeof announcer.ensureRegions === "function") {
+      const { status, alert } = announcer.ensureRegions();
+      added.push(status, alert);
+    }
+    added.splice(0).forEach((el) => el && el.remove());
+  });
+
+  afterEach(() => {
+    added.splice(0).forEach((el) => el && el.remove());
+  });
+
+  test("with a foreign role=status spinner and role=alert banner already in the page, ensureRegions() creates its own region of each kind", async () => {
+    const f = foreignElements();
+    const { ensureRegions, announce } = freshAnnouncer();
+
+    const regions = ensureRegions();
+    added.push(regions.status, regions.alert);
+    expect(regions.status).not.toBe(f.spinner);
+    expect(regions.alert).not.toBe(f.banner);
+    expect(regions.status.getAttribute("role")).toBe("status");
+    expect(regions.alert.getAttribute("role")).toBe("alert");
+    expect(f.spinner.contains(regions.status)).toBe(false);
+    expect(f.banner.contains(regions.alert)).toBe(false);
+
+    announce("Word info for Hund");
+    announce("Translation unavailable", { assertive: true });
+    await settle();
+
+    expect(text(regions.status)).toBe("Word info for Hund");
+    expect(text(regions.alert)).toBe("Translation unavailable");
+    expectUntouched(f);
+  });
+
+  test("a foreign role=status or role=alert element added after the regions exist is not adopted or overwritten", async () => {
+    const { ensureRegions, announce } = freshAnnouncer();
+    const first = ensureRegions();
+    added.push(first.status, first.alert);
+
+    const f = foreignElements();
+    const again = ensureRegions();
+    expect(again.status).toBe(first.status);
+    expect(again.alert).toBe(first.alert);
+
+    announce("Copied to clipboard");
+    announce("Copy failed", { assertive: true });
+    await settle();
+
+    expect(text(first.status)).toBe("Copied to clipboard");
+    expect(text(first.alert)).toBe("Copy failed");
+    expectUntouched(f);
+  });
+
+  test("ensureRegions() twice beside foreign elements still leaves exactly one announcer region of each kind", async () => {
+    const f = foreignElements();
+    const { ensureRegions, announce } = freshAnnouncer();
+
+    const a = ensureRegions();
+    const b = ensureRegions();
+    added.push(a.status, a.alert, b.status, b.alert);
+    expect(b.status).toBe(a.status);
+    expect(b.alert).toBe(a.alert);
+    expect(ownOfRole("status", f)).toEqual([a.status]);
+    expect(ownOfRole("alert", f)).toEqual([a.alert]);
+
+    announce("3 example sentences ready");
+    announce("Example sentences unavailable", { assertive: true });
+    await settle();
+    expect(ownOfRole("status", f)).toEqual([a.status]);
+    expect(ownOfRole("alert", f)).toEqual([a.alert]);
+    expectUntouched(f);
+  });
+});

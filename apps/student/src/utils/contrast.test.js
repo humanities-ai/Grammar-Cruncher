@@ -120,3 +120,63 @@ describe("student colour pair table (R26)", () => {
     expect({ use, fg, bg, ratio, meetsMin: raw >= min }).toEqual({ use, fg, bg, ratio, meetsMin: true });
   });
 });
+
+// Review of S2 (R26): the badge rows above assert the token the fix is meant to use, but nothing
+// tied them to the rule that paints the badge, so they passed while `.cs__position-mapping` still
+// used another token. This reads the badge's real `color` and translucent `background: rgba(...)`
+// from styles/pages/constructSentence.scss, composites the tint over each `.cs__position-slot`
+// background it sits on (the slot, `&--filled` and `&--dragover`), and checks the text against that.
+// Still a pure token computation: every colour comes from variables.scss.
+const CONSTRUCT_SENTENCE = path.join(__dirname, "..", "styles", "pages", "constructSentence.scss");
+
+describe("5W1H badge as styled in constructSentence.scss (R26)", () => {
+  const scss = fs.readFileSync(CONSTRUCT_SENTENCE, "utf8");
+  const badgeRule = (scss.match(/^\.cs__position-mapping\s*\{([^}]*)\}/m) || [])[1] || "";
+  const slotStart = scss.search(/^\.cs__position-slot\s*\{/m);
+  const slotRule = slotStart < 0 ? "" : scss.slice(slotStart);
+
+  // `background: rgba($token, a)` or a plain `background: $token` (alpha 1).
+  function badgeTint() {
+    const m = badgeRule.match(/^\s*background(?:-color)?\s*:\s*rgba\(\s*(\$[a-z0-9-]+)\s*,\s*([\d.]+)\s*\)\s*;/im);
+    if (m) return { token: m[1], alpha: Number(m[2]) };
+    const plain = badgeRule.match(/^\s*background(?:-color)?\s*:\s*(\$[a-z0-9-]+)\s*;/im);
+    return plain ? { token: plain[1], alpha: 1 } : null;
+  }
+
+  // The slot's own background (its first top-level declaration, two-space indent) and its modifiers'.
+  const SLOT_BACKGROUNDS = [
+    ["empty position slot (.cs__position-slot)", (slotRule.match(/^ {2}background(?:-color)?\s*:\s*(\$[a-z0-9-]+)\s*;/m) || [])[1]],
+    ["filled position slot (&--filled)", (slotRule.match(/&--filled\s*\{[^}]*?background(?:-color)?\s*:\s*(\$[a-z0-9-]+)\s*;/) || [])[1]],
+    ["drag-over position slot (&--dragover)", (slotRule.match(/&--dragover\s*\{[^}]*?background(?:-color)?\s*:\s*(\$[a-z0-9-]+)\s*;/) || [])[1]],
+  ];
+
+  it("finds the badge rule, its colour token, its tint and the slot backgrounds", () => {
+    expect(badgeRule).not.toBe("");
+    expect(badgeRule).toMatch(/^\s*color\s*:\s*\$[a-z0-9-]+\s*;/m);
+    expect(badgeTint()).not.toBeNull();
+    SLOT_BACKGROUNDS.forEach(([use, token]) => expect({ use, token: token || null }).toEqual({ use, token: expect.stringMatching(/^\$/) }));
+  });
+
+  it.each(SLOT_BACKGROUNDS)("badge text on its tint over the %s (%s) >= 4.5:1", (use, slotToken) => {
+    const fgToken = (badgeRule.match(/^\s*color\s*:\s*(\$[a-z0-9-]+)\s*;/m) || [])[1];
+    const tint = badgeTint();
+    const fg = resolve(fgToken);
+    const slot = resolve(slotToken);
+    const tintRgb = tint && resolve(tint.token);
+    expect({ fgToken, defined: fg !== null }).toEqual({ fgToken, defined: true });
+    expect({ slotToken, defined: slot !== null }).toEqual({ slotToken, defined: true });
+    expect({ tint, defined: tintRgb !== null && tintRgb !== undefined }).toEqual({ tint, defined: true });
+
+    const behind = [0, 1, 2].map((i) => tint.alpha * tintRgb[i] + (1 - tint.alpha) * slot[i]);
+    const raw = contrast(fg, behind);
+    const ratio = Math.round(raw * 1000) / 1000;
+    expect({ use, fgToken, tint, slotToken, ratio, meets: raw >= 4.5 }).toEqual({
+      use,
+      fgToken,
+      tint,
+      slotToken,
+      ratio,
+      meets: true,
+    });
+  });
+});
