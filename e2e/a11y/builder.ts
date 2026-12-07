@@ -96,6 +96,14 @@ export const WORDS_105_FIRST_PAGE = ['Studentin', 'Freund', 'fahren', 'arbeiten'
 export const RECYCLE_BASKETS = ['Wer?', 'Was?', 'Modifiers'] as const;
 export type RecycleBasket = (typeof RECYCLE_BASKETS)[number];
 
+// The WORDS_105 on page 2 of each basket (vl3 in list order, paged 4 / 4 / 6): one Recycle press
+// of that basket, from page 1, brings them on screen.
+export const WORDS_105_PAGE_2: Record<RecycleBasket, readonly string[]> = {
+  'Wer?': ['Oma', 'Lehrer'],
+  'Was?': ['kochen', 'gehen'],
+  Modifiers: ['wegen des Regens', 'zu Fuß'],
+};
+
 // Clause texts: conjunctions and short phrases, synthetic.
 export const CLAUSE_TEXTS = ['weil', 'dass', 'die Grammatik', 'schwer ist'] as const;
 // Chip edits: inflected forms and articles, and '' (an emptied chip is removed).
@@ -267,16 +275,22 @@ export function builderOpArb({
 // Op sequences for the extended property. Single ops alone almost never chain compose, lock and
 // placeLocked in order, or edit a chip that exists, in 15 runs; so a sequence is 1-5 chunks, each
 // either a single op or a short scenario: compose (one or two tokens), lock and place a clause,
-// then perhaps move or reopen one; or place a word and edit a chip. Shrinking still works chunk by
-// chunk.
+// then perhaps move or reopen one; or place a word and edit a chip; or, given `recyclePages`
+// (assignment 105), Recycle a basket and place a word only its next page shows. Shrinking still
+// works chunk by chunk.
 export function builderOpsArb({
   words = WORDS_201 as readonly string[],
   positions = 4,
   maxChunks = 5,
   chipWords = words,
-}: { words?: readonly string[]; positions?: number; maxChunks?: number; chipWords?: readonly string[] } = {}): fc.Arbitrary<
-  BuilderOp[]
-> {
+  recyclePages,
+}: {
+  words?: readonly string[];
+  positions?: number;
+  maxChunks?: number;
+  chipWords?: readonly string[];
+  recyclePages?: Record<RecycleBasket, readonly string[]>;
+} = {}): fc.Arbitrary<BuilderOp[]> {
   const single = builderOpArb({ words, positions }).map((op): BuilderOp[] => [op]);
   const text = fc.constantFrom(...CLAUSE_TEXTS);
   const clauseScenario = fc
@@ -284,11 +298,23 @@ export function builderOpsArb({
       texts: fc.array(text, { minLength: 1, maxLength: 2 }),
       anchor: fc.integer({ min: -1, max: positions - 1 }),
       key: activateKey,
-      // Then, half the time, move a placed clause or reopen one.
+      // Then, most of the time, move a placed clause (half; a move to where it already is changes
+      // nothing, so it gets the larger share) or reopen one (a quarter).
       then: fc.oneof(
-        fc.constant(null),
-        fc.record({ kind: fc.constant('moveClause' as const), i: fc.integer({ min: 0, max: 3 }), anchor: fc.integer({ min: -1, max: positions - 1 }), key: activateKey }),
-        fc.record({ kind: fc.constant('reopen' as const), i: fc.integer({ min: 0, max: 3 }), key: activateKey }),
+        { arbitrary: fc.constant(null), weight: 1 },
+        {
+          arbitrary: fc.record({
+            kind: fc.constant('moveClause' as const),
+            i: fc.integer({ min: 0, max: 3 }),
+            anchor: fc.integer({ min: -1, max: positions - 1 }),
+            key: activateKey,
+          }),
+          weight: 2,
+        },
+        {
+          arbitrary: fc.record({ kind: fc.constant('reopen' as const), i: fc.integer({ min: 0, max: 3 }), key: activateKey }),
+          weight: 1,
+        },
       ),
     })
     .map(({ texts, anchor, key, then }): BuilderOp[] => [
@@ -310,10 +336,29 @@ export function builderOpsArb({
       { kind: 'editChip', pos: 0, i, text, key: place.key },
       ...(copy ? [{ kind: 'copy', key: place.key } as BuilderOp] : []),
     ]);
+  // Recycle, then place a word from that basket's next page (from page 1; an earlier press of the
+  // same basket can page past it, and the place op is then skipped on both paths alike).
+  const recycleScenario = recyclePages
+    ? fc
+        .record({
+          basket: fc.constantFrom(...RECYCLE_BASKETS),
+          w: fc.integer({ min: 0, max: 1 }),
+          pos: fc.integer({ min: 0, max: positions - 1 }),
+          key: activateKey,
+        })
+        .map(({ basket, w, pos, key }): BuilderOp[] => {
+          const next = recyclePages[basket];
+          return [
+            { kind: 'recycle', basket, key },
+            { kind: 'place', word: next[w % next.length], pos, key },
+          ];
+        })
+    : null;
   const chunk = fc.oneof(
     { arbitrary: single, weight: 3 },
     { arbitrary: clauseScenario, weight: 2 },
     { arbitrary: chipScenario, weight: 2 },
+    ...(recycleScenario ? [{ arbitrary: recycleScenario, weight: 2 }] : []),
   );
   return fc.array(chunk, { minLength: 1, maxLength: maxChunks }).map((chunks) => chunks.flat());
 }
@@ -323,6 +368,7 @@ export const builderOps105 = builderOpsArb({
   words: WORDS_105,
   chipWords: WORDS_105_FIRST_PAGE,
   positions: ASSIGNMENT_105.position.length,
+  recyclePages: WORDS_105_PAGE_2,
 });
 
 export const describeOps = (ops: readonly BuilderOp[]) => JSON.stringify(ops);
@@ -369,98 +415,133 @@ async function placeClauseByKeyboard(page: Page, anchor: number, key: ActivateKe
   await expect(buttons, 'placing the clause ends moving mode').toHaveCount(0, PRESENT);
 }
 
-export async function runKeyboard(page: Page, ops: readonly BuilderOp[]): Promise<void> {
+// What an op can change that the student sees: chips, the field, the staging row, the basket
+// words on screen and the Copied log. Cheap (one evaluate, no export download), for counting which
+// ops took effect. The field keeps its always-rendered insertion zones (as "|"), so a clause moved
+// to another anchor counts even when no word sits between the two (it changes the export).
+export async function builderSnapshot(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const squash = (e: Element) => (e.textContent ?? '').replace(/\s+/g, ' ').trim();
+    const t = (sel: string) => Array.from(document.querySelectorAll(sel)).map(squash);
+    const row = document.querySelector<HTMLElement>('.cs__compose');
+    const input = document.querySelector<HTMLInputElement>('.cs__compose .cs__clause-input');
+    return JSON.stringify([
+      Array.from(document.querySelectorAll('.cs__positions .cs__position')).map((p) =>
+        Array.from(p.querySelectorAll('.cs__chip-text')).map((c) => (c.textContent ?? '').trim()),
+      ),
+      Array.from(document.querySelectorAll('.cs__field .cs__zone, .cs__field .cs__seg, .cs__field .cs__clause-text')).map(
+        (e) => (e.classList.contains('cs__zone') ? '|' : squash(e)),
+      ),
+      row ? [row.innerText, input ? input.value : null, !!row.querySelector('.cs__clause--locked')] : null,
+      t('.cs__baskets .cs__word-btn'),
+      t('.cs__log-history .cs__log-entry .cs__log-sentence'),
+    ]);
+  });
+}
+
+export interface RunOptions {
+  // Called after each op with whether it changed `builderSnapshot` (false for a skipped op).
+  onOp?: (op: BuilderOp, changed: boolean) => void;
+}
+
+export async function runKeyboard(page: Page, ops: readonly BuilderOp[], { onOp }: RunOptions = {}): Promise<void> {
   for (const op of ops) {
-    switch (op.kind) {
-      case 'place':
-        if (!(await wordShown(page, op.word))) break;
-        await focusAndPress(page, basketWord(page, op.word), op.key, `select "${op.word}"`);
-        await focusAndPress(page, placeButton(page, op.pos), op.key, `place button, position ${op.pos + 1}`);
-        break;
-      case 'removeChip': {
-        const i = await chipIndex(page, op.pos, op.i);
-        if (i === null) break;
-        await focusAndPress(page, chipRemove(page, op.pos).nth(i), op.key, `remove chip ${i}, position ${op.pos + 1}`);
-        break;
-      }
-      case 'clearPosition':
-        if ((await clearPositionButton(page, op.pos).count()) === 0) break;
-        await focusAndPress(page, clearPositionButton(page, op.pos), op.key, `clear position ${op.pos + 1}`);
-        break;
-      case 'clearAll':
-        await focusAndPress(page, clearAllButton(page), op.key, 'Clear All');
-        break;
-      case 'editChip': {
-        const pos = await filledPosition(page, op.pos);
-        if (pos === null) break;
-        const i = (await chipIndex(page, pos, op.i)) as number;
-        await focusAndPress(page, chipTexts(page, pos).nth(i), op.key, `chip ${i} (a button), position ${pos + 1}`);
-        const input = chipEditInput(page, pos);
-        await expect(input, `"Edit word, position ${pos + 1}" is open and focused`).toBeFocused(PRESENT);
-        await retype(page, op.text);
-        await page.keyboard.press('Enter');
-        await expect(input, 'Enter commits the chip edit').toHaveCount(0, PRESENT);
-        break;
-      }
-      case 'compose': {
-        if ((await stagedTile(page).count()) > 0) break;
-        if ((await composeRow(page).count()) === 0) {
-          await focusAndPress(page, clauseSource(page), op.key, 'the Clause button');
-        }
-        const input = clauseInput(page);
-        await expect(input, 'the clause input').toHaveCount(1, PRESENT);
-        await input.focus();
-        await expect(input, 'the clause input: focused').toBeFocused(PRESENT);
-        await page.keyboard.type(op.text);
-        await page.keyboard.press('Enter');
-        await expect(input, 'Enter commits the draft as a token').toHaveValue('', PRESENT);
-        break;
-      }
-      case 'lock': {
-        const lock = lockButton(page);
-        if ((await lock.count()) === 0 || (await lock.isDisabled())) break;
-        await focusAndPress(page, lock, op.key, 'the lock button');
-        await expect(stagedTile(page), 'the staged clause is locked').toHaveCount(1, PRESENT);
-        break;
-      }
-      case 'discard':
-        if ((await discardButton(page).count()) === 0) break;
-        await focusAndPress(page, discardButton(page), op.key, "the staged clause's X");
-        await expect(composeRow(page), 'the staged clause is gone').toHaveCount(0, PRESENT);
-        break;
-      case 'placeLocked': {
-        const tile = stagedTile(page);
-        if ((await tile.count()) === 0) break;
-        await focusAndPress(page, moveButton(tile), op.key, '"Move" on the locked staged clause');
-        await placeClauseByKeyboard(page, op.anchor, op.key);
-        await expect(stagedTile(page), 'the locked clause left the staging row').toHaveCount(0, PRESENT);
-        break;
-      }
-      case 'moveClause': {
-        const tiles = placedTiles(page);
-        const n = await tiles.count();
-        if (n === 0) break;
-        await focusAndPress(page, moveButton(tiles.nth(op.i % n)), op.key, `"Move" on placed clause ${op.i % n}`);
-        await placeClauseByKeyboard(page, op.anchor, op.key);
-        break;
-      }
-      case 'reopen': {
-        const tiles = placedTiles(page);
-        const n = await tiles.count();
-        if (n === 0 || (await composeRow(page).count()) > 0) break;
-        await focusAndPress(page, moveButton(tiles.nth(op.i % n)), op.key, `"Move" on placed clause ${op.i % n}`);
-        await focusAndPress(page, editThisClauseButton(page), op.key, '"Edit this clause"');
-        await expect(clauseInput(page), 'the clause is back in the clause input').toHaveCount(1, PRESENT);
-        break;
-      }
-      case 'recycle':
-        if ((await recycleButton(page, op.basket).count()) === 0) break;
-        await focusAndPress(page, recycleButton(page, op.basket), op.key, `Recycle ${op.basket}`);
-        break;
-      case 'copy':
-        await focusAndPress(page, copyButton(page), op.key, 'Copy');
-        break;
+    const before = onOp ? await builderSnapshot(page) : '';
+    await runKeyboardOp(page, op);
+    if (onOp) onOp(op, (await builderSnapshot(page)) !== before);
+  }
+}
+
+async function runKeyboardOp(page: Page, op: BuilderOp): Promise<void> {
+  switch (op.kind) {
+    case 'place':
+      if (!(await wordShown(page, op.word))) break;
+      await focusAndPress(page, basketWord(page, op.word), op.key, `select "${op.word}"`);
+      await focusAndPress(page, placeButton(page, op.pos), op.key, `place button, position ${op.pos + 1}`);
+      break;
+    case 'removeChip': {
+      const i = await chipIndex(page, op.pos, op.i);
+      if (i === null) break;
+      await focusAndPress(page, chipRemove(page, op.pos).nth(i), op.key, `remove chip ${i}, position ${op.pos + 1}`);
+      break;
     }
+    case 'clearPosition':
+      if ((await clearPositionButton(page, op.pos).count()) === 0) break;
+      await focusAndPress(page, clearPositionButton(page, op.pos), op.key, `clear position ${op.pos + 1}`);
+      break;
+    case 'clearAll':
+      await focusAndPress(page, clearAllButton(page), op.key, 'Clear All');
+      break;
+    case 'editChip': {
+      const pos = await filledPosition(page, op.pos);
+      if (pos === null) break;
+      const i = (await chipIndex(page, pos, op.i)) as number;
+      await focusAndPress(page, chipTexts(page, pos).nth(i), op.key, `chip ${i} (a button), position ${pos + 1}`);
+      const input = chipEditInput(page, pos);
+      await expect(input, `"Edit word, position ${pos + 1}" is open and focused`).toBeFocused(PRESENT);
+      await retype(page, op.text);
+      await page.keyboard.press('Enter');
+      await expect(input, 'Enter commits the chip edit').toHaveCount(0, PRESENT);
+      break;
+    }
+    case 'compose': {
+      if ((await stagedTile(page).count()) > 0) break;
+      if ((await composeRow(page).count()) === 0) {
+        await focusAndPress(page, clauseSource(page), op.key, 'the Clause button');
+      }
+      const input = clauseInput(page);
+      await expect(input, 'the clause input').toHaveCount(1, PRESENT);
+      await input.focus();
+      await expect(input, 'the clause input: focused').toBeFocused(PRESENT);
+      await page.keyboard.type(op.text);
+      await page.keyboard.press('Enter');
+      await expect(input, 'Enter commits the draft as a token').toHaveValue('', PRESENT);
+      break;
+    }
+    case 'lock': {
+      const lock = lockButton(page);
+      if ((await lock.count()) === 0 || (await lock.isDisabled())) break;
+      await focusAndPress(page, lock, op.key, 'the lock button');
+      await expect(stagedTile(page), 'the staged clause is locked').toHaveCount(1, PRESENT);
+      break;
+    }
+    case 'discard':
+      if ((await discardButton(page).count()) === 0) break;
+      await focusAndPress(page, discardButton(page), op.key, "the staged clause's X");
+      await expect(composeRow(page), 'the staged clause is gone').toHaveCount(0, PRESENT);
+      break;
+    case 'placeLocked': {
+      const tile = stagedTile(page);
+      if ((await tile.count()) === 0) break;
+      await focusAndPress(page, moveButton(tile), op.key, '"Move" on the locked staged clause');
+      await placeClauseByKeyboard(page, op.anchor, op.key);
+      await expect(stagedTile(page), 'the locked clause left the staging row').toHaveCount(0, PRESENT);
+      break;
+    }
+    case 'moveClause': {
+      const tiles = placedTiles(page);
+      const n = await tiles.count();
+      if (n === 0) break;
+      await focusAndPress(page, moveButton(tiles.nth(op.i % n)), op.key, `"Move" on placed clause ${op.i % n}`);
+      await placeClauseByKeyboard(page, op.anchor, op.key);
+      break;
+    }
+    case 'reopen': {
+      const tiles = placedTiles(page);
+      const n = await tiles.count();
+      if (n === 0 || (await composeRow(page).count()) > 0) break;
+      await focusAndPress(page, moveButton(tiles.nth(op.i % n)), op.key, `"Move" on placed clause ${op.i % n}`);
+      await focusAndPress(page, editThisClauseButton(page), op.key, '"Edit this clause"');
+      await expect(clauseInput(page), 'the clause is back in the clause input').toHaveCount(1, PRESENT);
+      break;
+    }
+    case 'recycle':
+      if ((await recycleButton(page, op.basket).count()) === 0) break;
+      await focusAndPress(page, recycleButton(page, op.basket), op.key, `Recycle ${op.basket}`);
+      break;
+    case 'copy':
+      await focusAndPress(page, copyButton(page), op.key, 'Copy');
+      break;
   }
 }
 

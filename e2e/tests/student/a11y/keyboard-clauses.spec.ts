@@ -1,10 +1,11 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import * as fc from 'fast-check';
 import { URLS } from '../../../stack';
 import { localOnly, routeRuleEngine, type RuleEngineRequest } from '../../../a11y/fixtures/rule-engine';
 import {
   ASSIGNMENT_105,
   ASSIGNMENT_201,
+  basketWord,
   builderOps105,
   CHIP_TEXTS,
   capture,
@@ -14,17 +15,25 @@ import {
   chipInput,
   chipTexts,
   clauseInput,
+  clauseSource,
   clearAllButton,
+  composeRow,
+  copyButton,
   currentSentence,
   describeOps,
   describeStops,
+  discardButton,
   editThisClauseButton,
+  exportButton,
+  liveDrag,
   lockButton,
   moveButton,
   openBuilder,
   oracleExport,
+  placeButton,
   placeClauseButtons,
   placedTiles,
+  positionSlot,
   requestKey,
   resetClipboard,
   runKeyboard,
@@ -37,6 +46,7 @@ import {
   tokenTexts,
   type BuilderOp,
   type Capture,
+  type FullCapture,
   type OracleClause,
 } from '../../../a11y/builder';
 
@@ -53,7 +63,11 @@ import {
 //   /translate (C2).
 // - §7 pins (R30, R33), each by pointer and by keyboard: a slot mousedown with a draft pending, a
 //   token mousedown with a draft pending, and the lock button folding a draft and a token edit.
-// - R29 (T6's part): the clause hints name "Lock clause" and "Move", not only the checkmark or a drag.
+// - R29 (T6's part): the clause hints name "Lock clause" and "Move", not only the checkmark or a drag,
+//   and "Lock clause" is the lock button's accessible name.
+// - Moving mode (design "State machine"; review of S4, findings A-D): a pointer drop on Edit Clause
+//   after "Move" still reopens; Escape from the action bar ends moving mode; at most one of a
+//   selected word and a moving clause; deleting, discarding or clearing the moving clause ends it.
 // Tab order is proven with real Tab presses (tabWalk); `focus()` is used only to start a walk or to
 // run an op whose tab order another test proves. Rule Engine answered from e2e/a11y/fixtures and
 // counted; nothing but the local stack is reachable. Seed facts: apps/admin/mock-backend/seed.js.
@@ -116,6 +130,20 @@ test.describe('a11y keyboard clauses', () => {
     await runPointer(page, [{ kind: 'lock', key: 'Enter' }]);
     await expect(hint).toContainText('Move');
     await expect(hint).toContainText(/drag/i);
+  });
+
+  // R29: "names the button by its label". A screen-reader user looks the button up by the name the
+  // hint gives, so the name the hint gives must be the button's accessible name.
+  test('R29: the hint\'s "Lock clause" is the lock button\'s accessible name', async ({ page }) => {
+    await openBuilder(page, A.ids);
+    await runPointer(page, [{ kind: 'compose', text: 'weil', key: 'Enter' }]);
+    await expect(page.locator('.cs__sentence-field .cs__strip-empty')).toContainText('Lock clause');
+    await expect(lockButton(page), 'the lock button is named as the hint names it').toHaveAccessibleName(/Lock clause/);
+    await expect(
+      page.getByRole('button', { name: 'Lock clause' }),
+      'looking the button up by the hint\'s words finds exactly one',
+    ).toHaveCount(1);
+    noPageErrors();
   });
 
   // ── R7 ──────────────────────────────────────────────────────────────────────────────────────
@@ -343,6 +371,191 @@ test.describe('a11y keyboard clauses', () => {
     await page.keyboard.press('Enter');
     await expect(placeClauseButtons(page)).toHaveCount(0);
     expect((await capture(page)).field).toEqual(['Professorin', 'erklären', '[weil]']);
+    noPageErrors();
+  });
+
+  // ── Moving mode (design "State machine") ─────────────────────────────────────────────────────
+
+  // Setup, by pointer (not under test): Professorin | erklären, "weil" placed after position 1.
+  async function weilPlaced(page: Page) {
+    await openBuilder(page, A.ids);
+    await fillTwo(page);
+    await runPointer(page, [
+      { kind: 'compose', text: 'weil', key: 'Enter' },
+      { kind: 'lock', key: 'Enter' },
+      { kind: 'placeLocked', anchor: 0, key: 'Enter' },
+    ]);
+    await sentenceSettled(page);
+    await expect(placedTiles(page)).toHaveCount(1);
+  }
+
+  // Focus a control and press a key on it. The tab order of every control this is used on is
+  // proven by the tests above or by T5's.
+  async function press(page: Page, target: Locator, key = 'Enter') {
+    await expect(target).toHaveCount(1);
+    await target.focus();
+    await expect(target).toBeFocused();
+    await page.keyboard.press(key);
+  }
+
+  // "Move" on a placed clause's tile (the first by default) by keyboard: moving mode, one "Place
+  // clause here" per insertion point (assignment 201: five).
+  async function startMoving(page: Page, tile = placedTiles(page).first()) {
+    await press(page, moveButton(tile));
+    await expect(placeClauseButtons(page), 'moving mode: one "Place clause here" per insertion point').toHaveCount(5);
+  }
+
+  async function expectNotMoving(page: Page, why: string) {
+    await expect(placeClauseButtons(page), `${why}: no "Place clause here" remains`).toHaveCount(0);
+    await expect(editThisClauseButton(page), `${why}: no "Edit this clause" remains`).toHaveCount(0);
+  }
+
+  const fieldOf = async (page: Page) => (await capture(page)).field;
+
+  // A new clause, locked, then moved and placed by keyboard: works after any cancel, so no stale
+  // moving id is left behind.
+  async function placeFreshClause(page: Page, text: string, anchor: number) {
+    await runPointer(page, [
+      { kind: 'compose', text, key: 'Enter' },
+      { kind: 'lock', key: 'Enter' },
+    ]);
+    await runKeyboard(page, [{ kind: 'placeLocked', anchor, key: 'Enter' }]);
+  }
+
+  // Finding A. A pointer user who clicked the visible "Move" and then drags the clause back onto
+  // Edit Clause gets the drop they would get without Move (§7: Edit Clause accepts move-clause; R33).
+  test('R7, §7: after "Move" on a placed clause, dragging it onto Edit Clause still reopens it, as the same drop without Move does', async ({
+    page,
+  }) => {
+    const result: Partial<Record<'without Move' | 'after Move', FullCapture>> = {};
+    for (const variant of ['without Move', 'after Move'] as const) {
+      await weilPlaced(page);
+      if (variant === 'after Move') {
+        await moveButton(placedTiles(page).first()).click();
+        await expect(placeClauseButtons(page), 'a click on "Move" starts moving mode').toHaveCount(5);
+      }
+      // The Clause button's place: the Clause button, or "Edit this clause" while moving.
+      await liveDrag(
+        page,
+        placedTiles(page).first().locator('.cs__clause-text'),
+        clauseSource(page).or(editThisClauseButton(page)),
+      );
+      await expect(clauseInput(page), `${variant}: the drop on Edit Clause reopens the clause`).toHaveCount(1, {
+        timeout: 2_000,
+      });
+      await expectNotMoving(page, `${variant}, after the drop`);
+      result[variant] = await captureFull(page);
+    }
+    // Without Move (regression pin): back in the staging row, unlocked, text intact.
+    expect(result['without Move']!.staged).toEqual({ locked: false, tokens: ['weil'], draft: '', caret: 1 });
+    expect(result['without Move']!.field).toEqual(['Professorin', 'erklären']);
+    expect(result['after Move']).toEqual(result['without Move']);
+    noPageErrors();
+  });
+
+  // Finding B. The plan puts the Escape handler on the builder root; Clear All, Export and Copy are
+  // builder controls, and the first Tab stops back from the field.
+  for (const where of ['Clear All', 'Export', 'Copy'] as const) {
+    test(`R7: Escape in moving mode with focus on ${where} leaves moving mode and changes nothing`, async ({ page }) => {
+      await weilPlaced(page);
+      const before = await captureFull(page);
+      const mark = requests.length;
+      await startMoving(page);
+      const target = where === 'Clear All' ? clearAllButton(page) : where === 'Export' ? exportButton(page) : copyButton(page);
+      await expect(target, `${where}: one such control`).toHaveCount(1);
+      await target.focus();
+      await expect(target, `${where} has focus`).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expectNotMoving(page, `Escape from ${where}`);
+      await quiet(page);
+      expect(requests.slice(mark).map(requestKey), 'Move and Escape sent requests to the Rule Engine').toEqual([]);
+      expect(await captureFull(page), 'Move and Escape changed the builder').toEqual(before);
+      noPageErrors();
+    });
+  }
+
+  // Finding D: regression pins (they pass on T6's product). "At most one of selectedWord and
+  // movingClause" (plan T6), and each way the moving clause can disappear clears moving mode.
+  test('state machine (pin): selecting a word ends moving mode, and "Move" deselects the word', async ({ page }) => {
+    await weilPlaced(page);
+    // A word selected by keyboard, then Move: the word is deselected.
+    await press(page, basketWord(page, 'Kind'));
+    await expect(placeButton(page, 2), '"Kind" is selected').not.toHaveAttribute('aria-disabled', 'true');
+    await startMoving(page);
+    await expect(placeButton(page, 2), '"Move" deselects the word').toHaveAttribute('aria-disabled', 'true');
+
+    // Moving, then a word selected by keyboard: moving mode ends and the word is selected.
+    await press(page, basketWord(page, 'Kind'));
+    await expectNotMoving(page, 'selecting a word by keyboard');
+    await expect(placeButton(page, 2), '"Kind" is selected').not.toHaveAttribute('aria-disabled', 'true');
+
+    // Moving, then a word selected by a click.
+    await startMoving(page);
+    await basketWord(page, 'Buch').click();
+    await expectNotMoving(page, 'selecting a word by a click');
+    await expect(placeButton(page, 2), '"Buch" is selected').not.toHaveAttribute('aria-disabled', 'true');
+
+    // Moving, then a word dragged into position 3: moving mode ends and the word lands.
+    await startMoving(page);
+    await liveDrag(page, basketWord(page, 'Buch'), positionSlot(page, 2));
+    await expectNotMoving(page, 'dragging a word');
+    await expect(chipTexts(page, 2)).toHaveText(['Buch']);
+    expect(await fieldOf(page), 'the clause stayed where it was').toEqual(['Professorin', '[weil]', 'erklären', 'Buch']);
+    noPageErrors();
+  });
+
+  test('state machine (pin): deleting the moving clause ends moving mode; deleting another keeps it', async ({ page }) => {
+    await weilPlaced(page);
+    await runPointer(page, [
+      { kind: 'compose', text: 'dass', key: 'Enter' },
+      { kind: 'lock', key: 'Enter' },
+      { kind: 'placeLocked', anchor: 1, key: 'Enter' },
+    ]);
+    await expect(placedTiles(page).locator('.cs__clause-text')).toHaveText(['weil', 'dass']);
+    await startMoving(page, placedTiles(page).first()); // "weil"
+
+    await placedTiles(page).nth(1).getByRole('button', { name: 'Delete this clause' }).click();
+    await expect(placeClauseButtons(page), 'deleting another clause keeps moving mode').toHaveCount(5);
+    await expect(placedTiles(page).locator('.cs__clause-text')).toHaveText(['weil']);
+
+    await placedTiles(page).first().getByRole('button', { name: 'Delete this clause' }).click();
+    await expectNotMoving(page, 'deleting the moving clause');
+    expect(await fieldOf(page)).toEqual(['Professorin', 'erklären']);
+
+    await placeFreshClause(page, 'ob', 3);
+    expect(await fieldOf(page), 'a new clause moves and places normally').toEqual(['Professorin', 'erklären', '[ob]']);
+    noPageErrors();
+  });
+
+  test('state machine (pin): discarding the moving staged clause ends moving mode', async ({ page }) => {
+    await openBuilder(page, A.ids);
+    await fillTwo(page);
+    await runPointer(page, [
+      { kind: 'compose', text: 'dass', key: 'Enter' },
+      { kind: 'lock', key: 'Enter' },
+    ]);
+    await press(page, moveButton(stagedTile(page)));
+    await expect(placeClauseButtons(page)).toHaveCount(5);
+    await press(page, discardButton(page));
+    await expect(composeRow(page), 'the staged clause is gone').toHaveCount(0);
+    await expectNotMoving(page, 'discarding the moving staged clause');
+    expect(await fieldOf(page)).toEqual(['Professorin', 'erklären']);
+
+    await placeFreshClause(page, 'ob', -1);
+    expect(await fieldOf(page), 'a new clause moves and places normally').toEqual(['[ob]', 'Professorin', 'erklären']);
+    noPageErrors();
+  });
+
+  test('state machine (pin): Clear All on the moving clause ends moving mode', async ({ page }) => {
+    await weilPlaced(page);
+    await startMoving(page);
+    await press(page, clearAllButton(page));
+    await expectNotMoving(page, 'Clear All');
+    await expect(placedTiles(page)).toHaveCount(0);
+    expect(await fieldOf(page)).toEqual([]);
+
+    await placeFreshClause(page, 'ob', -1);
+    expect(await fieldOf(page), 'a new clause moves and places normally').toEqual(['[ob]']);
     noPageErrors();
   });
 
@@ -658,18 +871,32 @@ test.describe('a11y keyboard clauses', () => {
     // 15 runs, each loading the builder twice and running 1-5 chunks of ops on each path. The
     // limit stops a long shrink; a property interrupted before its 15 runs fails.
     test.setTimeout(30 * 60_000);
-    // What the passing runs exercised (pointer captures), so a property whose clause and chip ops
-    // were all skipped can't pass.
-    const covered = { placedClause: 0, editedChip: 0, staged: 0, copied: 0, recycled: 0 };
+    // What the passing runs exercised, so a property whose clause, chip and Recycle ops were all
+    // skipped can't pass. The end states come from the pointer captures; `moved`, `reopened` and
+    // `recycledOp` count runs where that keyboard op changed the builder (`builderSnapshot`).
+    const covered = {
+      placedClause: 0,
+      editedChip: 0,
+      staged: 0,
+      copied: 0,
+      recycled: 0,
+      recycledOp: 0,
+      moved: 0,
+      reopened: 0,
+    };
+    // Keyboard ops that changed the builder, by kind, over the passing runs.
+    const effective: Record<string, number> = {};
+    const started = Date.now();
     await openBuilder(page, B.ids);
     const firstPage = (await captureFull(page)).baskets;
     await fc.assert(
       fc.asyncProperty(builderOps105, async (ops: BuilderOp[]) => {
         const context = `seed ${SEED}, ops ${describeOps(ops)}`;
+        const took: string[] = [];
         try {
           await openBuilder(page, B.ids);
           await resetClipboard(page);
-          await runKeyboard(page, ops);
+          await runKeyboard(page, ops, { onOp: (op, changed) => changed && took.push(op.kind) });
           const kb = await captureFull(page, { clipboard: true });
 
           await openBuilder(page, B.ids);
@@ -684,6 +911,10 @@ test.describe('a11y keyboard clauses', () => {
           if (ptr.staged) covered.staged++;
           if (ptr.log.length) covered.copied++;
           if (ptr.baskets.join('|') !== firstPage.join('|')) covered.recycled++;
+          if (took.includes('recycle')) covered.recycledOp++;
+          if (took.includes('moveClause')) covered.moved++;
+          if (took.includes('reopen')) covered.reopened++;
+          for (const kind of took) effective[kind] = (effective[kind] ?? 0) + 1;
         } catch (e) {
           if (e instanceof Error && !e.message.startsWith(context)) e.message = `${context}\n${e.message}`;
           throw e;
@@ -691,8 +922,16 @@ test.describe('a11y keyboard clauses', () => {
       }),
       { numRuns: 15, seed: SEED, plugins: [fc.interruptAfterTimeLimit(25 * 60_000, { failOnInterrupt: true })] },
     );
-    test.info().annotations.push({ type: 'coverage', description: `seed ${SEED}: ${JSON.stringify(covered)}` });
-    expect(covered.placedClause, `runs ending with a placed clause (${JSON.stringify(covered)})`).toBeGreaterThan(0);
-    expect(covered.editedChip, `runs ending with an edited chip (${JSON.stringify(covered)})`).toBeGreaterThan(0);
+    const summary = `seed ${SEED}, ${Math.round((Date.now() - started) / 1000)} s: runs ${JSON.stringify(covered)}; effective keyboard ops ${JSON.stringify(effective)}`;
+    test.info().annotations.push({ type: 'coverage', description: summary });
+    console.log(`R5 extended coverage: ${summary}`);
+    expect(covered.placedClause, `runs ending with a placed clause (${summary})`).toBeGreaterThan(0);
+    expect(covered.editedChip, `runs ending with an edited chip (${summary})`).toBeGreaterThan(0);
+    expect(covered.staged, `runs ending with a staged clause (${summary})`).toBeGreaterThan(0);
+    expect(covered.copied, `runs ending with a Copied log entry (${summary})`).toBeGreaterThan(0);
+    expect(covered.recycled, `runs ending on another basket page (${summary})`).toBeGreaterThan(0);
+    expect(covered.recycledOp, `runs where Recycle paged a basket (${summary})`).toBeGreaterThan(0);
+    expect(covered.moved, `runs where Move + "Place clause here" moved a placed clause (${summary})`).toBeGreaterThan(1);
+    expect(covered.reopened, `runs where "Edit this clause" reopened a clause (${summary})`).toBeGreaterThan(1);
   });
 });
