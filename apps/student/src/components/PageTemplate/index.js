@@ -6,9 +6,8 @@ import PropTypes from "prop-types";
 class PageTemplate extends Component {
   componentDidMount() {
     const { title, updateTitle } = this.props;
-    const heading = document.getElementById("page-title");
-    if (heading) heading.focus();
     document.title = `${title} - Grammar Cruncher`;
+    // MainContainer moves focus to the h1 once this title has rendered into it.
     updateTitle(title);
   }
 

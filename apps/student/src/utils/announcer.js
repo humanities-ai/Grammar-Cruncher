@@ -3,8 +3,10 @@
 // cleared first and set on the next frame, so the same message twice is announced twice.
 const CLASS_NAME = "main__announcer";
 
+// Only elements this module created (the class marks them) count; a spinner or banner elsewhere
+// in the page that happens to carry role="status" or role="alert" is never adopted or written to.
 function ensureRegion(role, assertive) {
-  let region = document.querySelector(`[role="${role}"]`);
+  let region = document.querySelector(`.${CLASS_NAME}[role="${role}"]`);
   if (!region) {
     region = document.createElement("div");
     region.className = CLASS_NAME;
@@ -16,7 +18,9 @@ function ensureRegion(role, assertive) {
   return region;
 }
 
-export function ensureRegions() {
+export // Only elements this module created (the class marks them) count; a spinner or banner elsewhere
+// in the page that happens to carry role="status" or role="alert" is never adopted or written to.
+function ensureRegions() {
   return {
     status: ensureRegion("status", false),
     alert: ensureRegion("alert", true),
