@@ -161,3 +161,21 @@ Every question put to the user, and their answer. Managed by `kit-status decisio
 **Recommendation:** A, because each half fits a night with time for review. Confidence: medium.
   What would change it: S3 and S4 finishing well under 8 hours. If it turns out wrong: a spare night.
 **Timeline impact:** A: M2 and M3 each move about a night, and M4 keeps about 12 nights of slack. B: each rerun costs a night.
+
+### D-9: Which e2e files should the test guard lock, so the campaign's nights can edit the a11y harness?            [blocks: S1 rerun (T1, T2) and every later stage's pending.ts edit]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-07 by lead · **Decided:** 2026-12-07
+**Answer (user):** A: unlock harness only. PROTECTED_TESTS in .kit/verify.env is the built-in list minus `e2e/* */e2e/*`, plus `e2e/playwright.config.ts` and `e2e/a11y/axe.ts`. Every spec and test file stays locked; e2e/package.json, stack.ts, a11y/pending.ts, a11y/inventory.ts and fixtures become editable.
+**Unblocked:** S1 rerun (T1, T2) and every later stage's pending.ts edit
+**Why it matters now:** S1 parked on night 1 because the guard refused T1's edit to `e2e/package.json`. Unchanged, T2 parks on `e2e/stack.ts`, and from S2 on every stage parks on `e2e/a11y/pending.ts`, which D-1 has each stage shrink.
+**Context:**
+- The web kit's built-in globs include `e2e/* */e2e/*`, matched across `/` (`core/lib/kit-rules.sh:45`), so every committed file under `e2e/` is a locked test (Hawthorne report 20261207T022059Z, "Needs you").
+- `PROTECTED_TESTS` in `.kit/verify.env` replaces the built-in list (`core/lib/kit-common.sh:323-330`). `.kit/*` is a protected path, so Trevor edits it.
+- Committed under `e2e/`: `package.json`, `playwright.config.ts`, `stack.ts`, and five files under `tests/`.
+- campaign.md "Must park" already forbids adding a rule ID to `pending.ts` after S1.
+**Options:**
+  A. Set `PROTECTED_TESTS` to the built-in list minus `e2e/* */e2e/*`, plus `e2e/playwright.config.ts` and `e2e/a11y/axe.ts`. Every `*.spec.*`/`*.test.*` file and everything under `tests/` stays locked. `package.json`, `stack.ts`, `a11y/pending.ts`, `a11y/inventory.ts` and fixtures become editable. Risk: a night could add to `pending.ts`. That's caught by Must park, review and the set-equality check.
+  B. `touch .agent/allow-test-edits` for each night. It unlocks every test, assertions included, for the whole unattended run.
+  (C. defer: S1 parks again, and the campaign stalls.)
+**Recommendation:** A, because it unlocks only the harness's data and config, and keeps every test locked. Confidence: high.
+  What would change it: wanting `pending.ts` itself locked. Then that file's edits need Trevor each morning. If it turns out wrong: a review shows a `pending.ts` addition, and reverting the line in `.kit/verify.env` restores the old lock.
+**Timeline impact:** A: S1 reruns tonight, one night lost of about 12 spare. B: same, with less protection. C: a night lost for each day it waits.
