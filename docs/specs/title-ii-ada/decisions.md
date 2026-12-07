@@ -244,3 +244,42 @@ Every question put to the user, and their answer. Managed by `kit-status decisio
   What would change it: if the Move button is gone after Escape in some state (it isn't: cancelling never changes `sentence`, design.md:159).
   If it turns out wrong: the test fails tonight and T7 parks; undo is deleting a table row.
 **Timeline impact:** none for A or B (S5 is L-sized and S4 used 2.2h of 8h).
+
+### D-14: When an operation leaves nothing staged, which element is "the clause input" focus successor?            [blocks: T7]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-07 by hawthorne · **Decided:** 2026-12-07
+**Answer (Hawthorne, review in the morning):** Option A. no behaviour change; the Clause button is the control that occupies the clause input's place when nothing is staged.
+  To reverse: change the Discard/Delete fallback locator in e2e/tests/student/a11y/focus-builder.spec.ts and the focus target id in ConstructSentence.jsx to whatever element is chosen instead. (cost: about 10 lines across one spec and one product file, plus one e2e run.)
+**Unblocked:** T7
+**Why it matters now:** design.md's focus table sends focus to "the clause input" after Discard staged clause and after Delete clause with no clause left, but `#staged-clause-input` only exists while a clause is staged. T7's tests and implementation must target the same element tonight.
+**Context:**
+- design.md:173-174: "Discard staged clause | the clause input"; "Delete clause | next clause's Move button, else previous, else the clause input".
+- ConstructSentence.jsx:355-364, 1340-1372: with nothing staged, the "Clause" button (`.cs__clause-source`) renders in the input's place; activating it opens and focuses `#staged-clause-input`.
+- T7 test-writer's focus-builder.spec.ts already uses option A (docs/proposals/T7-tests.md).
+**Options:**
+  A. A clause still staged: `#staged-clause-input`. Nothing staged: the "Clause" button (`.cs__clause-source`) that occupies the input's place. No new behaviour.
+  B. Discard and Delete open a fresh empty staged clause so a real input exists. Changes the builder state machine (§7 risk, a "Must park" item).
+  (C. defer — the tests already encode A, so the implementer would build A anyway.)
+**Recommendation:** A because it changes no behaviour and the Clause button is the control in the input's place. Confidence: high.
+  What would change it: a reading of design.md that intends a new empty clause after discard.
+  If it turns out wrong: change one locator in focus-builder.spec.ts and the focus target in ConstructSentence.jsx; caught at the morning review.
+**Timeline impact:** none for A; B would need a re-plan.
+
+### D-15: How do the two existing test lookups of the Recycle buttons follow T7's new name "Recycle Vocab, {label}"?            [blocks: T7]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-07 by hawthorne · **Decided:** 2026-12-07
+**Answer (Hawthorne, review in the morning):** Option A. keeps each lookup exact and test-first; the rename is the plan's own R16 name and lands in the same task.
+  To reverse: restore `Recycle ${basket} words` in e2e/a11y/builder.ts:134 and 'Recycle Wer? words' in e2e/a11y/inventory.ts:314. (cost: two lines and one e2e run.)
+**Unblocked:** T7
+**Why it matters now:** plan.md T7 renames each Recycle button to "Recycle Vocab, {label}" (R16). Two existing lookups find it by today's exact name, so after T7 lands they break, and implementers may not edit test files.
+**Context:**
+- plan.md T7 "Names and states": visible "Recycle Vocab", name "Recycle Vocab, {label}" (CS:827).
+- `e2e/a11y/builder.ts:133-134`: `getByRole('button', { name: \`Recycle ${basket} words\`, exact: true })`, used by T6's R5 property.
+- `e2e/a11y/inventory.ts:314`: `builder-recycle` ready waits for name 'Recycle Wer? words'.
+- No name satisfies both the old lookup and R16.
+**Options:**
+  A. The T7 test-writer changes both lookups to the exact new name (`Recycle Vocab, ${basket}`, exact). They go red with the rest of T7's tests and green when the implementer lands; no lookup is loosened. 2 lines.
+  B. Lookups accept either name with a regex alternation. Green before and after, but the locator is looser than either name.
+  (C. defer — the implementer hits the break and stops; one round-trip lost.)
+**Recommendation:** A because it is test-first, keeps each lookup exact, and lands in the same task as the rename the plan specifies. Confidence: high.
+  What would change it: if T7 were split so the rename landed on another night (it isn't).
+  If it turns out wrong: T6's property or the builder-recycle axe state fails in the T7 verify run; revert the 2 lines.
+**Timeline impact:** none.
