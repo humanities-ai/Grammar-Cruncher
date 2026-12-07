@@ -1,15 +1,22 @@
-import React from "react";
+import React, { Component } from "react";
 import { NavLink } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
-const NotFound = (props) => {
-  document.title = "404: Page Not Found - Grammar Cruncher";
+class NotFound extends Component {
+  heading = React.createRef();
 
-  return (
+  componentDidMount() {
+    document.title = "404: Page Not Found - Grammar Cruncher";
+    if (this.heading.current) this.heading.current.focus();
+  }
+
+  render() {
+    const { props } = this;
+    return (
     <div className='error-page'>
       <div className='container center-children full-screen-height'>
         <section className='m-auto'>
-          <h1>Hmm, that page doesn’t seem to exist.</h1>
+          <h1 ref={this.heading} tabIndex='-1'>Hmm, that page doesn’t seem to exist.</h1>
           <div className='bold--md'>
             Not to worry though! You can either go back to your previously
             visited page or the home page.
@@ -28,7 +35,8 @@ const NotFound = (props) => {
         </section>
       </div>
     </div>
-  );
-};
+    );
+  }
+}
 
 export default NotFound;

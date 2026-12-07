@@ -6,13 +6,34 @@ import PropTypes from "prop-types";
 import { ensureRegions } from "../../utils/announcer";
 
 class MainContainer extends Component {
+  // Set when a new page title arrives; cleared once the h1 has taken focus. The h1 is focused only
+  // after it renders the new heading, so a screen reader speaks the page it is on.
+  focusPending = false;
+
   componentDidMount() {
     window.scrollTo(0, 0);
+    if (this.props.pageTitle) this.focusPending = true;
+    this.focusHeading();
     ensureRegions();
     if (process.env.NODE_ENV !== "development") {
       document.addEventListener("contextmenu", (e) => {
         e.preventDefault();
       });
+    }
+  }
+
+  componentDidUpdate(prevProps) {
+    const { pageTitle } = this.props;
+    if (pageTitle && pageTitle !== prevProps.pageTitle) this.focusPending = true;
+    this.focusHeading();
+  }
+
+  focusHeading() {
+    if (!this.focusPending) return;
+    const heading = document.getElementById("page-title");
+    if (heading && heading.textContent.trim()) {
+      this.focusPending = false;
+      heading.focus();
     }
   }
 
