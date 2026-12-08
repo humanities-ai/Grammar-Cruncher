@@ -206,7 +206,7 @@ const STUDENT: PageState[] = [
       await expect(currentSentence(page)).toHaveText(/Professorin erklären/);
       await visible(page.locator('.cs__info-stub'));
       await expect(page.locator('.cs__translation-value')).toHaveText('Translation unavailable');
-      await visible(page.getByText('Examples unavailable'));
+      await visible(page.locator('.cs__log-empty', { hasText: 'Examples unavailable' }));
     },
   },
   {
