@@ -14,7 +14,7 @@ import {
 import { deleteVocabList } from "../../actions/HTTP-requests/deleteActions";
 import { clearFilteredList } from "../../actions/components/searchFilterActions";
 import { sortDataTable } from "../../utils/dataTableUtils";
-import DataTable from "../../components/DataTable";
+import DataTable, { cancelPendingDelete } from "../../components/DataTable";
 import SearchFilter from "../../components/SearchFilter";
 import Pagination from "../../components/Pagination";
 import PageTemplate from "../../components/PageTemplate";
@@ -126,7 +126,14 @@ class VocabList extends Component {
       },
       () => {
         if (value === "delete") {
-          this.props.deleteVocabList({ id, name });
+          // A refused delete has no refetch to follow: R12 focus must not move later (N1-F1).
+          Promise.resolve(this.props.deleteVocabList({ id, name })).catch(
+            cancelPendingDelete
+          );
+        } else {
+          // Cancel, Escape, an overlay click (an event) or the "in use" alert: R12 focus
+          // must not follow later.
+          cancelPendingDelete();
         }
       }
     );
