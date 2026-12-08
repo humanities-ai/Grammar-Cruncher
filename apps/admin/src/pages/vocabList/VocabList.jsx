@@ -126,7 +126,10 @@ class VocabList extends Component {
       },
       () => {
         if (value === "delete") {
-          this.props.deleteVocabList({ id, name });
+          // A refused delete has no refetch to follow: R12 focus must not move later (N1-F1).
+          Promise.resolve(this.props.deleteVocabList({ id, name })).catch(
+            cancelPendingDelete
+          );
         } else {
           // Cancel, Escape, an overlay click (an event) or the "in use" alert: R12 focus
           // must not follow later.

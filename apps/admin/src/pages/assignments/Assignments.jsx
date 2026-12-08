@@ -108,7 +108,10 @@ class Assignments extends Component {
       },
       () => {
         if (value === "delete") {
-          this.props.deleteAssignment(itemID);
+          // A refused delete has no refetch to follow: R12 focus must not move later (N1-F1).
+          Promise.resolve(this.props.deleteAssignment(itemID)).catch(
+            cancelPendingDelete
+          );
         } else {
           // Cancel, Escape or an overlay click (an event): R12 focus must not follow later.
           cancelPendingDelete();
