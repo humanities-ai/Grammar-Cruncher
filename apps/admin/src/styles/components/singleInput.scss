@@ -92,8 +92,8 @@ input.default[type="button"]:disabled {
   padding: 0.7rem 3rem;
 
   &:focus {
-    box-shadow: 0 0 0 0.2rem $blue-40;
-    outline: none;
+    outline: 0.2rem solid $blue-40;
+    outline-offset: 0.2rem;
   }
 }
 
@@ -118,6 +118,6 @@ input.default[type="text"]:focus,
 input.default[type="number"]:focus,
 input.default[type="button"]:focus,
 input.default[type="submit"]:focus {
-  box-shadow: 0 0 0 0.2rem $blue-40;
-  outline: none;
+  outline: 0.2rem solid $blue-40;
+  outline-offset: 0.2rem;
 }

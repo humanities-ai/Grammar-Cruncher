@@ -84,7 +84,13 @@ class ConstructSentence extends Component {
         announce("Translation unavailable", { assertive: true });
       }
     }
-    if (prevProps.sentenceExamples !== sentenceExamples && sentenceExamples) {
+    // Only examples for the sentence as it is now (R22): an answer for a sentence since
+    // cleared or changed is stale, and the panel does not claim it either.
+    if (
+      prevProps.sentenceExamples !== sentenceExamples &&
+      sentenceExamples &&
+      sentenceExamples.query === this.buildSentenceText()
+    ) {
       const list = sentenceExamples.examples;
       if (list && list.length > 0) {
         announce(`${list.length} example sentences ready`);
@@ -271,7 +277,11 @@ class ConstructSentence extends Component {
     this.props.getWordInfo(word.spelling).then(() => {
       this.setState({ wordInfoLoading: false });
       const info = this.props.wordInfo;
-      if (!info || !info.error) announce(`Word info for ${word.spelling}`);
+      // Only for the word still selected (R22): a slow earlier lookup stays silent.
+      const current = this.state.selectedWord;
+      if (current && current.spelling === word.spelling && (!info || !info.error)) {
+        announce(`Word info for ${word.spelling}`);
+      }
     });
     this.props.getParadigm(word.spelling);
     axios
@@ -751,6 +761,7 @@ class ConstructSentence extends Component {
   // kind "place-clause" locks the staged clause into the sentence; "move-clause"
   // moves the placed clause `id` to the anchor.
   placeClause = (kind, id, anchor) => {
+    let applied = false;
     this.setState(prev => {
       const next = {
         clauseDropAnchor: null,
@@ -763,14 +774,21 @@ class ConstructSentence extends Component {
         const { id: stagedId, tokens } = prev.staged;
         next.clauses = [...prev.clauses, { id: stagedId, after: anchor, tokens }];
         next.staged = null;
+        applied = true;
       } else {
         const clause = prev.clauses.find(c => c.id === id);
         if (!clause) return next;
         // Re-appending puts it last within its new anchor group.
         const rest = prev.clauses.filter(c => c.id !== id);
         next.clauses = [...rest, { ...clause, after: anchor }];
+        applied = true;
       }
       return next;
+    }, () => {
+      // R21: a clause placement is announced like a word placement.
+      if (!applied) return;
+      const where = anchor < 0 ? "before position 1" : `after position ${anchor + 1}`;
+      announce(`Clause ${kind === "move-clause" ? "moved" : "placed"} ${where}`);
     });
   };
 
@@ -1704,7 +1722,7 @@ class ConstructSentence extends Component {
                 ))
               ) : (
                 <p className="cs__log-empty">
-                  {sentenceExamples && sentenceExamples.query && sentenceText.trim()
+                  {sentenceExamples && sentenceExamples.query && sentenceExamples.query === sentenceText && sentenceText.trim()
                     ? "Examples unavailable"
                     : sentenceText.trim()
                     ? "Looking for examples…"

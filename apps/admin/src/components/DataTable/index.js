@@ -8,6 +8,16 @@ import PropTypes from "prop-types";
 // drop the table (an empty list) and mount a new one when the refetch lands.
 let pendingDelete = null;
 const PENDING_MS = 30000;
+// The 30 s window runs from the user's last click or key press, not from when the
+// dialog opened: a confirmation read slowly (a screen reader) is still a confirmation.
+// The confirm click is such an interaction, so the window restarts when it lands.
+const touchPending = () => {
+  if (pendingDelete) pendingDelete.at = Date.now();
+};
+if (typeof document !== "undefined") {
+  document.addEventListener("click", touchPending, true);
+  document.addEventListener("keydown", touchPending, true);
+}
 const CONTROLS = "a[href], button, input, select, textarea";
 
 const rowKey = (row, index) =>

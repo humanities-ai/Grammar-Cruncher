@@ -21,8 +21,8 @@
 }
 
 .react-autosuggest__input--focused {
-  outline: none;
-  box-shadow: 0 0 0 0.2rem $blue-40;
+  outline: 0.2rem solid $blue-40;
+  outline-offset: 0.2rem;
 }
 
 .react-autosuggest__input--open {

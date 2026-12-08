@@ -41,8 +41,8 @@
     padding: 0 2.5rem;
 
     &:focus {
-      box-shadow: 0 0 0 0.2rem $blue-40;
-      outline: none;
+      outline: 0.2rem solid $blue-40;
+      outline-offset: 0.2rem;
     }
   }
 
@@ -95,9 +95,8 @@
 }
 
 .search-bar__input > .react-autosuggest__container > .react-autosuggest__input--focused {
-  outline: none;
-  box-shadow: 0 -0.2rem 0 0 $white-70, 0 0.2rem 0 0 $white-70,
-  -0.2rem 0 0 0 $white-70;
+  outline: 0.2rem solid $white-70;
+  outline-offset: 0.2rem;
 }
 
 .search-bar__input > .react-autosuggest__container > .react-autosuggest__input--open {
