@@ -66,8 +66,8 @@ class GeneralInfo extends Component {
 
   render() {
     return (
-      <div id="AssignmentGeneralInfo">
-        <h2 className="bold--lg mb-50">General Info: Step 1 of 5</h2>
+      <div>
+        <h2 id="AssignmentGeneralInfo" tabIndex="-1" className="bold--lg mb-50">General Info: Step 1 of 5</h2>
         <div className="inset mb-50">
           <SingleInput
             content={this.props.name}

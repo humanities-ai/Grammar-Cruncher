@@ -26,9 +26,9 @@ class Noun extends Component {
   render() {
     return (
       <React.Fragment>
-        <p id="nounInfo" className="bold--lg mb-50" tabIndex="-1">
+        <h2 id="nounInfo" className="bold--lg mb-50" tabIndex="-1">
           Noun Info: Step 2 of 2
-        </p>
+        </h2>
 
         <input
           checked={typeof this.props.weakSelection !== 'undefined' ? this.props.weakSelection.length : 0}

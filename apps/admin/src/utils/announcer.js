@@ -6,11 +6,11 @@
 // layout renders it when it has one (T13), otherwise this module creates it once. Only elements
 // this module created, or that id, count: Alert's `#alertmsg` banner and any spinner with
 // role="status" or role="alert" are never adopted or written to.
-const STATUS_ID = "gc-announcer";
-const CLASS_NAME = "main__announcer";
+export const STATUS_ID = "gc-announcer";
+export const CLASS_NAME = "main__announcer";
 
 // Visually hidden but still read aloud (the admin stylesheet has no such class).
-const HIDDEN = {
+export const HIDDEN = {
   position: "absolute",
   width: "1px",
   height: "1px",

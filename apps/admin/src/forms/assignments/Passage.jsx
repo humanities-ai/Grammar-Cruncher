@@ -23,8 +23,8 @@ class Passage extends Component {
 
   render() {
     return (
-      <div id="AssignmentPassage">
-        <h2 className="bold--lg mb-50">Add Passage: Step 3 of 5</h2>
+      <div>
+        <h2 id="AssignmentPassage" tabIndex="-1" className="bold--lg mb-50">Add Passage: Step 3 of 5</h2>
         <div className="flex flex-end mb-25">
           <button
             className="primary-btn bold--md"

@@ -30,9 +30,9 @@ class Pronoun extends Component {
   render() {
     return (
       <React.Fragment>
-        <p id="pronounInfo" className="bold--lg mb-50" tabIndex="-1">
+        <h2 id="pronounInfo" className="bold--lg mb-50" tabIndex="-1">
           Pronoun Info: Step 2 of 2
-        </p>
+        </h2>
 
         <input
           checked={this.props.reflexiveSelection.length}

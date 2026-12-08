@@ -24,6 +24,14 @@ class Navbar extends Component {
     resize = setTimeout(this.handleSize, 250);
   };
 
+  handleSkip = e => {
+    const main = document.getElementById("main");
+    if (main) {
+      e.preventDefault();
+      main.focus();
+    }
+  };
+
   handleSize = () => {
     switch (true) {
       case window.innerWidth <= 1024:
@@ -37,9 +45,6 @@ class Navbar extends Component {
     const Desktop = (
       <React.Fragment>
         <div className="logo">
-          <a className="nav__skip-link" href="#gc-header">
-            Skip to main content
-          </a>
           <div className="nav__logo-container">
             <img
               className="nav__logo"
@@ -104,6 +109,13 @@ class Navbar extends Component {
 
     return (
       <React.Fragment>
+        <a
+          className="nav__skip-link"
+          href="#main"
+          onClick={this.handleSkip}
+        >
+          Skip to main content
+        </a>
         {!this.state.isMobile && Desktop}
         {this.state.isMobile && Mobile}
       </React.Fragment>

@@ -84,9 +84,9 @@ class Shared extends Component {
   render() {
     return (
       <React.Fragment>
-        <p id="wordEntry" className="bold--lg mb-50" tabIndex="-1">
+        <h2 id="wordEntry" className="bold--lg mb-50" tabIndex="-1">
           Word Entry: Step 1 of 2
-        </p>
+        </h2>
         <div className="inset mb-50">
 
           <SingleInput

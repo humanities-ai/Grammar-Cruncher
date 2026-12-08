@@ -20,8 +20,8 @@ class Publish extends Component {
 
   render() {
     return (
-      <div id="AssignmentPublish">
-        <h2 className="bold--lg mb-50">Publish: Step 5 of 5</h2>
+      <div>
+        <h2 id="AssignmentPublish" tabIndex="-1" className="bold--lg mb-50">Publish: Step 5 of 5</h2>
         <input
           checked={this.props.publish.length}
           id="assignments-publish-form"

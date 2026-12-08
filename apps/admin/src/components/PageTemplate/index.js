@@ -13,15 +13,30 @@ class PageTemplate extends Component {
       title,
       updateTitle
     } = this.props;
-    document.getElementById("main-root").focus();
     document.title = `${title} - Grammar Cruncher`;
     updateTitle(title);
+    this.focusTitle(title, 10);
     if (primaryBTN) {
       pageBtn({ path: primaryBTN.path, text: primaryBTN.text });
     }
   }
 
+  // Focus the page h1 once it shows this page's title: a screen reader speaks
+  // the h1 when it takes focus, so focusing it before the store update has
+  // rendered would announce the previous page's title.
+  focusTitle = (title, tries) => {
+    this.focusTimer = setTimeout(() => {
+      const h1 = document.getElementById("page-title");
+      if (h1 && h1.textContent === title) {
+        h1.focus();
+      } else if (tries > 0) {
+        this.focusTitle(title, tries - 1);
+      }
+    }, 0);
+  };
+
   componentWillUnmount() {
+    clearTimeout(this.focusTimer);
     const { closeAlert, pageBtn, preventAlertClose, updateTitle } = this.props;
     updateTitle("");
     pageBtn({
