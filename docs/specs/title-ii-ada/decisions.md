@@ -428,3 +428,20 @@ next. Confidence: high.
   C. Defer to T19 (S11), with finding 9: the bug lives three more nights.
 **Recommendation:** A, because it's a one-line cause and S6's PR then carries no known regression it introduced. Confidence: medium. What would change it: no time this morning, then B. If it turns out wrong: the cancel-wait-filter spec fails; undo is one revert.
 **Timeline impact:** A: none if done before tonight. B: S7 gets slightly bigger. C: none.
+
+### D-23: What should happen to the S6 styleguide rebuild, which lost 16 props tables?            [blocks: S6 PR]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-08 by lead · **Decided:** 2026-12-08
+**Answer (user):** A (Trevor, 2026-12-08). The rebuild is discarded and S6 goes to review without it. Follow-up: fix the styleguidist toolchain (react-docgen-displayname-handler overflow) in its own change, then rebuild apps/admin/styleguide/ and remove the stale output files.
+**Unblocked:** S6 PR
+**Why it matters now:** committing it would replace a small staleness (DataTable's docs) with a bigger loss (16 of 22 components without props tables).
+**Context:**
+- `npx styleguidist build` on the S6 branch warned "Cannot parse src/components/<X>/index.js: RangeError: Maximum call stack size exceeded" for 16 components (ModalDialog, Footer, AutoComplete, …); ModalDialog's prop names appear 7 times in the new bundle against 13 in the committed one.
+- Reproduced outside the build: styleguidist 9.2.0's react-docgen 4.1.1 plus `react-docgen-displayname-handler` 2.1.1 (its own react-docgen 3.0.0-rc.2, ast-types 0.11) overflows on function components; the same files parse without that handler. Fails identically on base 7485ebe, so S6 didn't cause it. The committed styleguide was built in 2021 (69aac03).
+- styleguidist doesn't clean its output: old CSS chunks and the old precache manifest would stay tracked.
+**Options:**
+  A. Discard the rebuild; push S6 without it; fix the toolchain (e.g. a `handlers` override in styleguide.config.js) in its own change, then rebuild.
+  B. Fix the toolchain now on the S6 branch, rebuild, check all 22 props tables, re-verify (~30 min; PR grows).
+  C. Commit as is: DataTable current, 16 components lose props tables.
+**Recommendation:** A: S6 stays scoped and the docs aren't made worse. Confidence: medium.
+  What would change it: daily reliance on the styleguide, then B. If it turns out wrong: DataTable's docs stay stale until the follow-up.
+**Timeline impact:** none for A or C; B adds about 30 minutes today.
