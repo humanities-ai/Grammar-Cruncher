@@ -8,11 +8,19 @@ import PropTypes from "prop-types";
 // drop the table (an empty list) and mount a new one when the refetch lands.
 let pendingDelete = null;
 const PENDING_MS = 30000;
-// The 30 s window runs from the user's last click or key press, not from when the
-// dialog opened: a confirmation read slowly (a screen reader) is still a confirmation.
-// The confirm click is such an interaction, so the window restarts when it lands.
-const touchPending = () => {
-  if (pendingDelete) pendingDelete.at = Date.now();
+// The 30 s window runs from the user's last click or key press in the confirm dialog,
+// not from when it opened: a confirmation read slowly (a screen reader) is still a
+// confirmation. The confirm click is such an interaction, so the window restarts when
+// it lands. A click or key press outside any dialog means the user has moved on (a
+// cancelled delete, or anything after the dialog closed): drop the record, or a later
+// list change that hides the row would move focus as if it had been deleted (N1).
+const touchPending = event => {
+  if (!pendingDelete) return;
+  const target = event && event.target;
+  const inDialog =
+    target && target.closest && target.closest(".ReactModal__Content");
+  if (inDialog) pendingDelete.at = Date.now();
+  else pendingDelete = null;
 };
 if (typeof document !== "undefined") {
   document.addEventListener("click", touchPending, true);
