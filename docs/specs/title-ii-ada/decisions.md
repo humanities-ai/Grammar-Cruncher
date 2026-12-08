@@ -527,3 +527,18 @@ next. Confidence: high.
 **Recommendation:** A because it keeps `ready` proving the visible state, follows the S6 lesson, and loosens nothing. Confidence: high.
   What would change it: Alert's banner losing the `#alertmsg` id (T13 keeps it). If it turns out wrong: that state's setup times out; undo is a one-line revert.
 **Timeline impact:** none for A or B; C moves S10 by a night.
+
+### D-29: Where should admin's persistent live region live, given MainLayout remounts on every route?            [blocks: T13 review fix (S10: F1, F2b, F4)]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (Hawthorne, review in the morning):** Option B. body-level regions from announcer.js persist across route remounts, and announcing only on state.alert object changes fixes F1, F2b and F4 inside T13's own files.
+  To reverse: move the region pair back into layout/MainLayout.jsx and restore Alert's announce-on-mount/update, or switch to option A in routes/index.js. (cost: about 20 lines across MainLayout, Alert and the announcer component, plus rerunning the admin e2e.)
+**Unblocked:** T13 review fix (S10: F1, F2b, F4)
+**Why it matters now:** S10 review (.agent/review-title-ii-ada-s10.md) confirmed F1 (an old alert re-announced on the next page, because Alert announces on mount) and F2b (one save announced twice under network delay, because each route's MainLayout renders a fresh region pair). Both come from putting the regions in a layout that remounts per route.
+**Context:** `apps/admin/src/routes/RouteContainer.js` wraps each route in its own layout; design.md "Announcer → Admin" says the region "moves into the persistent layout"; R21 "one persistent live region per app". T13 owns `layout/`, `components/Alert/`, `utils/announcer.js` (plan.md T13), not `routes/`. D-26 A kept announcer.js's create-if-missing fallback, which appends the regions to `document.body` once. `reducers/components/alertReducer.js` returns a new object on every UPDATE_ALERT.
+**Options:**
+  A. Render the region pair and one connected announcer once in `routes/index.js` around the `<Switch>`; Alert banner-only. Persistent in React; touches a file outside T13's list.
+  B. Inside T13's files: MainLayout stops rendering the regions; a connected announcer (in `components/Alert/`) mounted by MainLayout calls `ensureRegions()` (body-level, created once, survive remounts), records `state.alert` at mount without announcing, and announces only when the `state.alert` object changes (fixes F4 too). Alert becomes banner-only.
+  (C. defer — only delay Alert's mount announcement a tick; F2b stays.)
+**Recommendation:** B because it fixes F1, F2b and F4 with regions that never remount, stays inside T13's owned files, and needs no new file ownership. Confidence: medium.
+  What would change it: a test requiring the regions inside the layout's DOM subtree (none known). If it turns out wrong: structure or announce specs fail on region placement; undo by moving the two divs back into MainLayout (~20 lines).
+**Timeline impact:** none for A or B (one fix round in S10); C carries F2b to a later stage.
