@@ -373,3 +373,23 @@ next. Confidence: high.
   What would change it: if Trevor wants every focus row in one file for the audit.
   If it turns out wrong: move the test block into focus-builder.spec.ts (imports `tokenInput`, `tokenTexts`) and delete the new file; about 10 minutes.
 **Timeline impact:** A: none. B/C: T18 slips a night, S6 and the forecast move about a day.
+
+### D-20: Should the `student/builder-rule-engine-down` inventory state's `ready` wait for R23's error text instead of "Translating…"?            [blocks: T18 (S6) verify]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (Hawthorne, review in the morning):** Option A. the state's ready must prove what R23 now makes the product do; no assertion is loosened.
+  To reverse: restore the two old ready lines ("Translating…", "Looking for examples…") and the comment in e2e/a11y/inventory.ts, and revert T18's R23 text. (cost: a few minutes; one commit.)
+**Unblocked:** T18 (S6) verify
+**Why it matters now:** T18 implements R23 (Rule Engine down → "Translation unavailable" / "Examples unavailable" replace the stuck pending text). `e2e/a11y/inventory.ts:199-210` still waits for "Translating…" and "Looking for examples…", so the axe and structure tests for that state fail at 1280 and 320 (4 of 189 student e2e) on correct product behaviour.
+**Context:**
+- The state's own comment (inventory.ts:199) says "R23: with the Rule Engine down, 'Translating…' never resolves" — that is the defect R23 fixes. requirements.md R23; plan.md T18 implementation notes.
+- D-9 A made `e2e/a11y/inventory.ts` editable by the night's tasks (not guard-locked); plan.md T18's owns list doesn't name it.
+- Delegation: may decide inventory states the spec implies; each state's `ready` must wait on a locator that proves the state (AGENTS.md).
+- announce.spec.ts (T18 tests, commit 3ccaaf3) already asserts these exact texts.
+**Options:**
+  A. Change `ready` to expect `.cs__translation-value` to have text "Translation unavailable" and `getByText('Examples unavailable')` visible, and update the comment. Same state, now proving the fixed behaviour; axe then checks the error text too.
+  B. Revert R23's visible text: contradicts R23 and announce.spec. Not viable.
+  (C. defer — T18 cannot go green; it parks.)
+**Recommendation:** A because the state must prove what the product now does, and nothing is loosened. Confidence: high.
+  What would change it: a ruling that inventory states must stay frozen once T2 built them.
+  If it turns out wrong: restore the two old lines; the state would then fail visibly. Minutes.
+**Timeline impact:** A: none. C: T18 parks, S6 exit 1-3 slip a night.
