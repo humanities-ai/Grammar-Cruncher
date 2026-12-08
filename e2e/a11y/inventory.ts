@@ -197,7 +197,7 @@ const STUDENT: PageState[] = [
     ready: filledReady,
   },
   {
-    // R23: with the Rule Engine down, "Translating…" never resolves.
+    // R23: with the Rule Engine down, the pending text gives way to visible failure text (D-20).
     app: 'student',
     name: 'builder-rule-engine-down',
     url: BUILDER_201,
@@ -205,8 +205,8 @@ const STUDENT: PageState[] = [
     ready: async (page) => {
       await expect(currentSentence(page)).toHaveText(/Professorin erklären/);
       await visible(page.locator('.cs__info-stub'));
-      await expect(page.locator('.cs__translation-value')).toHaveText('Translating…');
-      await visible(page.getByText('Looking for examples…'));
+      await expect(page.locator('.cs__translation-value')).toHaveText('Translation unavailable');
+      await visible(page.locator('.cs__log-empty', { hasText: 'Examples unavailable' }));
     },
   },
   {
@@ -778,7 +778,7 @@ const ADMIN: PageState[] = [
     },
     async (page) => {
       await assignmentStep(page, 3, 'vocab list');
-      await dataRow(page, /Nominative Case Vocab/).getByRole('button', { name: 'Config row' }).click();
+      await dataRow(page, /Nominative Case Vocab/).getByRole('button', { name: 'Preview row' }).click();
     },
   ),
   assignmentAdd(

@@ -10,6 +10,7 @@ import { updateSentence } from "../../actions/pages/assignmentActions";
 import { getWordInfo, getParadigm, getTranslation, getExamples } from "../../actions/HTTP-requests/getActions";
 import axios from "axios";
 import { buildExportPayload } from "../../utils/exportUtils";
+import { announce } from "../../utils/announcer";
 import { readRecycle, basketOrder, basketView, nextPage } from "../../utils/recycleUtils";
 
 const RULE_ENGINE_URL = process.env.REACT_APP_RULE_ENGINE_URL || "http://localhost:8000";
@@ -71,6 +72,31 @@ class ConstructSentence extends Component {
       const text = this.buildSentenceText();
       this.props.getTranslation(text);
       this.props.getExamples(text);
+    }
+
+    // Results announced to screen readers when they arrive (R21, R23). Reads props
+    // only; never calls the Rule Engine or sets state.
+    const { translation, sentenceExamples } = this.props;
+    if (prevProps.translation !== translation && translation) {
+      if (translation.translation) {
+        announce(`Translation: ${translation.translation}`);
+      } else if (translation.error && translation.error !== "no_key") {
+        announce("Translation unavailable", { assertive: true });
+      }
+    }
+    // Only examples for the sentence as it is now (R22): an answer for a sentence since
+    // cleared or changed is stale, and the panel does not claim it either.
+    if (
+      prevProps.sentenceExamples !== sentenceExamples &&
+      sentenceExamples &&
+      sentenceExamples.query === this.buildSentenceText()
+    ) {
+      const list = sentenceExamples.examples;
+      if (list && list.length > 0) {
+        announce(`${list.length} example sentences ready`);
+      } else if (sentenceExamples.query) {
+        announce("Examples unavailable", { assertive: true });
+      }
     }
 
     // The chip input takes focus when it opens (it replaces autoFocus). Moves
@@ -248,9 +274,15 @@ class ConstructSentence extends Component {
 
   selectWord = (word) => {
     this.setState({ selectedWord: word, wordInfoLoading: true, wordTranslation: null, movingClause: null });
-    this.props.getWordInfo(word.spelling).then(() =>
-      this.setState({ wordInfoLoading: false })
-    );
+    this.props.getWordInfo(word.spelling).then(() => {
+      this.setState({ wordInfoLoading: false });
+      const info = this.props.wordInfo;
+      // Only for the word still selected (R22): a slow earlier lookup stays silent.
+      const current = this.state.selectedWord;
+      if (current && current.spelling === word.spelling && (!info || !info.error)) {
+        announce(`Word info for ${word.spelling}`);
+      }
+    });
     this.props.getParadigm(word.spelling);
     axios
       .get(`${RULE_ENGINE_URL}/translate?text=${encodeURIComponent(word.spelling)}`)
@@ -325,6 +357,7 @@ class ConstructSentence extends Component {
       ? [...existing.text, word.spelling]
       : [word.spelling];
     updateSentence(idx, newText, idx);
+    announce(`${word.spelling} placed in position ${idx + 1}`);
   };
 
   handlePlaceClick = (idx) => {
@@ -377,6 +410,7 @@ class ConstructSentence extends Component {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    announce(`Exported gc-export-${assignment.id}.json`);
   };
 
   handleCopy = () => {
@@ -393,6 +427,7 @@ class ConstructSentence extends Component {
       document.execCommand("copy");
       document.body.removeChild(ta);
     }
+    announce("Copied to clipboard");
 
     this.setState(
       prev => ({
@@ -608,9 +643,33 @@ class ConstructSentence extends Component {
     );
   };
 
+  // Enter and Escape name a focus successor (R12, D-17): the token's button, or
+  // the clause input when the commit emptied the token. A blur commit does not,
+  // so clicking elsewhere never pulls focus back. Focus only; the index logic
+  // in handleTokenEdit and the commit's setState are unchanged.
+  queueTokenEditFocus(emptied) {
+    const { staged } = this.state;
+    const editing = staged && staged.editing;
+    const tok = editing && staged.tokens[editing.index];
+    if (!tok) return;
+    const id = `cs-token-${tok.id}`;
+    this.queueFocus(() =>
+      (!emptied && document.getElementById(id)) || document.getElementById("staged-clause-input")
+    );
+  }
+
   handleTokenEditKeyDown = (e) => {
-    if (e.key === "Enter") { e.preventDefault(); this.handleTokenEditCommit(); }
-    if (e.key === "Escape") { e.preventDefault(); this.handleTokenEditCancel(); }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const { staged } = this.state;
+      this.queueTokenEditFocus(!!(staged && staged.editing && !staged.editing.value.trim()));
+      this.handleTokenEditCommit();
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      this.queueTokenEditFocus(false);
+      this.handleTokenEditCancel();
+    }
   };
 
   // ── Locking and placing ────────────────────────────────────────────────────
@@ -702,6 +761,7 @@ class ConstructSentence extends Component {
   // kind "place-clause" locks the staged clause into the sentence; "move-clause"
   // moves the placed clause `id` to the anchor.
   placeClause = (kind, id, anchor) => {
+    let applied = false;
     this.setState(prev => {
       const next = {
         clauseDropAnchor: null,
@@ -714,14 +774,21 @@ class ConstructSentence extends Component {
         const { id: stagedId, tokens } = prev.staged;
         next.clauses = [...prev.clauses, { id: stagedId, after: anchor, tokens }];
         next.staged = null;
+        applied = true;
       } else {
         const clause = prev.clauses.find(c => c.id === id);
         if (!clause) return next;
         // Re-appending puts it last within its new anchor group.
         const rest = prev.clauses.filter(c => c.id !== id);
         next.clauses = [...rest, { ...clause, after: anchor }];
+        applied = true;
       }
       return next;
+    }, () => {
+      // R21: a clause placement is announced like a word placement.
+      if (!applied) return;
+      const where = anchor < 0 ? "before position 1" : `after position ${anchor + 1}`;
+      announce(`Clause ${kind === "move-clause" ? "moved" : "placed"} ${where}`);
     });
   };
 
@@ -1052,6 +1119,7 @@ class ConstructSentence extends Component {
                   no pointer (detail 0), so a mouse click never edits twice. */}
               <button
                 type="button"
+                id={`cs-token-${tok.id}`}
                 className="cs__clause-token-text"
                 lang="de"
                 onMouseDown={e => this.handleTokenEdit(n, e)}
@@ -1239,7 +1307,9 @@ class ConstructSentence extends Component {
     if (isLoading) {
       return (
         <PageTemplate title="Language Set">
-          <div className="loader" />
+          <div className="loader" role="status">
+            <span className="cs__sr-only">Loading assignment…</span>
+          </div>
         </PageTemplate>
       );
     }
@@ -1426,6 +1496,8 @@ class ConstructSentence extends Component {
                   ? translation.translation
                   : translation && translation.error === "no_key"
                   ? "Add a DeepL API key to enable translation."
+                  : translation && translation.error
+                  ? "Translation unavailable"
                   : sentenceText.trim()
                   ? "Translating…"
                   : "Build a sentence below to see its translation."}
@@ -1650,7 +1722,9 @@ class ConstructSentence extends Component {
                 ))
               ) : (
                 <p className="cs__log-empty">
-                  {sentenceText.trim()
+                  {sentenceExamples && sentenceExamples.query && sentenceExamples.query === sentenceText && sentenceText.trim()
+                    ? "Examples unavailable"
+                    : sentenceText.trim()
                     ? "Looking for examples…"
                     : "Examples appear once you start filling positions."}
                 </p>

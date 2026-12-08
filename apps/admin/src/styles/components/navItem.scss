@@ -11,7 +11,7 @@
   &:focus {
     background: $black-30;
     color: $orange-80;
-    outline: 0.1rem solid $blue-60;
+    outline: 0.2rem solid $white-70;
   }
 
   &--selected {
@@ -23,7 +23,7 @@
     padding: 1.4rem 2.5rem 1.4rem 2.4rem;
 
     &:focus {
-      outline: 0.1rem solid $blue-60;
+      outline: 0.2rem solid $white-70;
     }
   }
 
@@ -46,7 +46,8 @@
   }
 
   .nav-link:focus {
-    outline: none;
+    outline: 0.2rem solid $white-70;
+    outline-offset: 0.2rem;
   }
 
   .nav-link--selected {

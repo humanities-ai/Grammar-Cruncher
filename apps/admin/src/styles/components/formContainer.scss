@@ -20,9 +20,9 @@
 
     &:focus {
       background-color: $black-80;
-      box-shadow: 0 0 0 0.1rem $blue-50;
+      outline: 0.2rem solid $blue-40;
+      outline-offset: 0.2rem;
       color: $black-20;
-      outline: none;
     }
 
     &:disabled {
@@ -34,8 +34,8 @@
       padding: 0.7rem 3rem;
 
       &:focus {
-        box-shadow: 0 0 0 0.1rem $blue-50;
-        outline: none;
+        outline: 0.2rem solid $blue-40;
+        outline-offset: 0.2rem;
       }
     }
 
@@ -59,8 +59,8 @@
 
     &:focus {
       background-color: $orange-50;
-      box-shadow: 0 0 0 0.1rem $blue-50;
-      outline: none;
+      outline: 0.2rem solid $blue-40;
+      outline-offset: 0.2rem;
     }
   }
 }

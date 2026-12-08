@@ -353,3 +353,95 @@ next. Confidence: high.
   What would change it: a paired night overrunning 8h twice.
   If it turns out wrong: unfinished tasks rerun as a new stage; undo is a re-plan.
 **Timeline impact:** A: forecast about 2026-12-15; B: about 2026-12-17. M4 (2027-01-03) holds either way.
+
+### D-19: May T18's D-17 token-edit focus test live in a new file, focus-token-edit.spec.ts, instead of focus-builder.spec.ts?            [blocks: T18 (S6)]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (Hawthorne, review in the morning):** Option A. test-file split inside the delegation rules; the guard blocked editing an existing test, and a new file weakens nothing.
+  To reverse: move the token-edit test block into e2e/tests/student/a11y/focus-builder.spec.ts (imports tokenInput, tokenTexts) and delete focus-token-edit.spec.ts, after Trevor allows test edits. (cost: about 10 minutes and one commit.)
+**Unblocked:** T18 (S6)
+**Why it matters now:** the kit's test guard (kit-guard-tests.sh) refused the test-writer's edit to the existing `e2e/tests/student/a11y/focus-builder.spec.ts`, and only Trevor can lift it (`.agent/allow-test-edits`). Without a decision T18 can't carry its D-17 row tonight.
+**Context:**
+- plan.md T18 "owns" lists focus-builder.spec.ts "only the new token-edit test (D-17)"; D-17 A (decisions.md) asks for "a test in focus-builder.spec.ts".
+- Delegation rules (run file): "May decide: splitting a task's tests across spec files"; naming and file layout inside a task's files.
+- The new file `e2e/tests/student/a11y/focus-token-edit.spec.ts` (test-writer commit 3ccaaf3) copies focus-builder.spec.ts's helpers and method, has `a11y` in its describe title, and is red now (focus lands on body). No other task touches it.
+- Moab S6 exit 2 names "the token-edit row of focus-builder.spec.ts"; with A it is checked against the new file instead, noted as such.
+**Options:**
+  A. Keep the test in the new file and add it to T18's owned files. Nothing existing is edited; same assertions.
+  B. Park T18 until Trevor allows test edits, then move the block into focus-builder.spec.ts.
+  (C. defer — same as B: T18 waits a night.)
+**Recommendation:** A because it is a test-layout split the delegation rules allow, it weakens nothing, and it keeps tonight's stage moving. Confidence: high.
+  What would change it: if Trevor wants every focus row in one file for the audit.
+  If it turns out wrong: move the test block into focus-builder.spec.ts (imports `tokenInput`, `tokenTexts`) and delete the new file; about 10 minutes.
+**Timeline impact:** A: none. B/C: T18 slips a night, S6 and the forecast move about a day.
+
+### D-20: Should the `student/builder-rule-engine-down` inventory state's `ready` wait for R23's error text instead of "Translating…"?            [blocks: T18 (S6) verify]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (Hawthorne, review in the morning):** Option A. the state's ready must prove what R23 now makes the product do; no assertion is loosened.
+  To reverse: restore the two old ready lines ("Translating…", "Looking for examples…") and the comment in e2e/a11y/inventory.ts, and revert T18's R23 text. (cost: a few minutes; one commit.)
+**Unblocked:** T18 (S6) verify
+**Why it matters now:** T18 implements R23 (Rule Engine down → "Translation unavailable" / "Examples unavailable" replace the stuck pending text). `e2e/a11y/inventory.ts:199-210` still waits for "Translating…" and "Looking for examples…", so the axe and structure tests for that state fail at 1280 and 320 (4 of 189 student e2e) on correct product behaviour.
+**Context:**
+- The state's own comment (inventory.ts:199) says "R23: with the Rule Engine down, 'Translating…' never resolves" — that is the defect R23 fixes. requirements.md R23; plan.md T18 implementation notes.
+- D-9 A made `e2e/a11y/inventory.ts` editable by the night's tasks (not guard-locked); plan.md T18's owns list doesn't name it.
+- Delegation: may decide inventory states the spec implies; each state's `ready` must wait on a locator that proves the state (AGENTS.md).
+- announce.spec.ts (T18 tests, commit 3ccaaf3) already asserts these exact texts.
+**Options:**
+  A. Change `ready` to expect `.cs__translation-value` to have text "Translation unavailable" and `getByText('Examples unavailable')` visible, and update the comment. Same state, now proving the fixed behaviour; axe then checks the error text too.
+  B. Revert R23's visible text: contradicts R23 and announce.spec. Not viable.
+  (C. defer — T18 cannot go green; it parks.)
+**Recommendation:** A because the state must prove what the product now does, and nothing is loosened. Confidence: high.
+  What would change it: a ruling that inventory states must stay frozen once T2 built them.
+  If it turns out wrong: restore the two old lines; the state would then fail visibly. Minutes.
+**Timeline impact:** A: none. C: T18 parks, S6 exit 1-3 slip a night.
+
+### D-21: What exact accessible names should T11's DataTable row actions use?            [blocks: T11 (S6)]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (Hawthorne, review in the morning):** Option A. accessible-name text is delegated; "<Verb> row: <item>" meets R16/R19 and the T11 spec without editing the locked failure-signal spec.
+  To reverse: drop "row: " in DataTable's action-name builder, update failure-signal.spec.ts:143 and inventory.ts:459,755 with test edits allowed. (cost: about 15 minutes and one commit.)
+**Unblocked:** T11 (S6)
+**Why it matters now:** R16/R19 need item-specific row-action names (today every row says "Config row", "Edit row", "Delete row"). The locked, existing spec `e2e/tests/admin/failure-signal.spec.ts:143` finds the vocab list's edit button with `getByRole('button', { name: 'Edit row' })` (a case-insensitive substring match), and the kit's test guard refuses edits to it. The name format decides whether that test keeps passing unchanged tonight.
+**Context:**
+- plan.md T11 gives "Edit Hund" and "Preview Komplexe Sätze…" as examples. T11's datatable.spec.ts (commit 7bdf785) requires each name to contain the row item, carry its verb (Edit/Preview/Delete/View/Remove/Select), and never be exactly "<verb> row/item".
+- Delegation: "May decide: the text of announcements, hints and accessible names, as long as each name contains its visible label (R16)."
+- `e2e/a11y/inventory.ts` (editable per D-9) clicks 'Edit row' (lines 459, 755) and 'Config row' (683, 781). The Config lines must become 'Preview' under any option. That's a lead edit, like D-20.
+**Options:**
+  A. "<Verb> row: <item>" for every row action ("Edit row: Komplexe Sätze Vocab", "Preview row: …", "Delete row: Hund", "Select row: Hund"). It meets R16/R19 and the T11 spec, and failure-signal.spec.ts passes unchanged. Slightly more verbose for screen readers.
+  B. "<Verb> <item>" exactly as plan.md's examples. failure-signal.spec.ts:143 then fails, and fixing it needs Trevor's `.agent/allow-test-edits`, so T11 parks tonight.
+  (C. defer — same as B: T11 parks.)
+**Recommendation:** A because it is name text inside the delegation, meets every requirement and test, and leaves the locked test untouched rather than worked around. Confidence: medium.
+  What would change it: if Trevor prefers the shorter plan.md wording for the audit/ACR.
+  If it turns out wrong: drop "row: " in DataTable's name builder, update failure-signal.spec.ts:143 with test edits allowed, and update inventory.ts's two 'Edit row' lines. About 15 minutes.
+**Timeline impact:** A: none. B/C: T11 slips a night, and S6 exit 5 slips with it.
+
+### D-22: Should review finding N1 (stale DataTable delete record) be fixed before the S6 PR, or after it?            [blocks: S6 PR, S7 prep]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-08 by lead · **Decided:** 2026-12-08
+**Answer (user):** A (Trevor, 2026-12-08 check-in). Fixed on the S6 branch (merge 80fb762): 2ba12cd (N1), 7eebc13 (review R1: the list pages drop the record only on an actual cancel, via DataTable's cancelPendingDelete), a6d27f0 (review F1: also on a refused DELETE); specs review-s6-n1, -keys and -failed. Delta review: pass. VERIFY full PASS, VERIFY e2e PASS (372 passed, contract 14/14).
+**Unblocked:** S6 PR, S7 prep
+**Why it matters now:** the S6 evidence said NOT READY only because of N1, so S6 couldn't go to review and S7 would have to stack on an unmerged branch.
+**Context:**
+- N1 (Low, confirmed): `apps/admin/src/components/DataTable/index.js:14-20` `touchPending` refreshes `pendingDelete.at` on every click and key press, so a cancelled delete's record never expires. A later list change that drops that row while focus is on `<body>` moves focus to a row control. Repro: cancel a delete, wait 35 s, filter by "vocab list" (`.agent/review/ship-title-ii-ada-s6/delta/zz-review-s6-delta-admin.spec.ts`). The finding-10 fix introduced it.
+- The fix is small: clear `pendingDelete` on cancel, or refresh `at` only while `.ReactModal__Content` is open, plus a cancel-wait-filter regression spec (evidence, "Open: N1").
+- T11 owns `DataTable/index.js`; T12 (S7) doesn't (plan.md:880-886). The reviewer says T12's stable filter keys remove the trigger it found, and N1 should land before T19's finding 9.
+**Options:**
+  A. Fix now, on the S6 branch, this morning: a one-task fix, re-review of the delta, gate re-run (~11 min e2e). S6 then merges clean, and S7 starts from the merged base. Costs about an hour of daytime.
+  B. Open the S6 PR now with N1 listed as a known Low issue; add the fix to S7 by giving T12 `DataTable/index.js` for it (a campaign/plan edit you approve). S7 starts tonight either way.
+  C. Defer to T19 (S11), with finding 9: the bug lives three more nights.
+**Recommendation:** A, because it's a one-line cause and S6's PR then carries no known regression it introduced. Confidence: medium. What would change it: no time this morning, then B. If it turns out wrong: the cancel-wait-filter spec fails; undo is one revert.
+**Timeline impact:** A: none if done before tonight. B: S7 gets slightly bigger. C: none.
+
+### D-23: What should happen to the S6 styleguide rebuild, which lost 16 props tables?            [blocks: S6 PR]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-08 by lead · **Decided:** 2026-12-08
+**Answer (user):** A (Trevor, 2026-12-08). The rebuild is discarded and S6 goes to review without it. Follow-up: fix the styleguidist toolchain (react-docgen-displayname-handler overflow) in its own change, then rebuild apps/admin/styleguide/ and remove the stale output files.
+**Unblocked:** S6 PR
+**Why it matters now:** committing it would replace a small staleness (DataTable's docs) with a bigger loss (16 of 22 components without props tables).
+**Context:**
+- `npx styleguidist build` on the S6 branch warned "Cannot parse src/components/<X>/index.js: RangeError: Maximum call stack size exceeded" for 16 components (ModalDialog, Footer, AutoComplete, …); ModalDialog's prop names appear 7 times in the new bundle against 13 in the committed one.
+- Reproduced outside the build: styleguidist 9.2.0's react-docgen 4.1.1 plus `react-docgen-displayname-handler` 2.1.1 (its own react-docgen 3.0.0-rc.2, ast-types 0.11) overflows on function components; the same files parse without that handler. Fails identically on base 7485ebe, so S6 didn't cause it. The committed styleguide was built in 2021 (69aac03).
+- styleguidist doesn't clean its output: old CSS chunks and the old precache manifest would stay tracked.
+**Options:**
+  A. Discard the rebuild; push S6 without it; fix the toolchain (e.g. a `handlers` override in styleguide.config.js) in its own change, then rebuild.
+  B. Fix the toolchain now on the S6 branch, rebuild, check all 22 props tables, re-verify (~30 min; PR grows).
+  C. Commit as is: DataTable current, 16 components lose props tables.
+**Recommendation:** A: S6 stays scoped and the docs aren't made worse. Confidence: medium.
+  What would change it: daily reliance on the styleguide, then B. If it turns out wrong: DataTable's docs stay stale until the follow-up.
+**Timeline impact:** none for A or C; B adds about 30 minutes today.

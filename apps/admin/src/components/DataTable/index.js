@@ -4,6 +4,70 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { capitalizeFirstLetter } from "../../utils/stringUtils";
 import PropTypes from "prop-types";
 
+// R12: the delete that is waiting for its refetch. Module-level because the page may
+// drop the table (an empty list) and mount a new one when the refetch lands.
+let pendingDelete = null;
+const PENDING_MS = 30000;
+// The 30 s window runs from the user's last click or key press in the confirm dialog,
+// not from when it opened: a confirmation read slowly (a screen reader) is still a
+// confirmation. The confirm click is such an interaction, so the window restarts when
+// it lands. Interaction outside the dialog leaves the window alone, so it ends 30 s
+// after the dialog closed (N1: refreshing on every interaction kept a record alive for
+// ever). Interaction outside it does not drop the record either: react-modal returns
+// focus to the row's Delete button while the DELETE is in flight, and a key press there
+// is not a cancel (N1 review, R1). A cancel is: the page calls cancelPendingDelete().
+const touchPending = event => {
+  if (!pendingDelete) return;
+  const target = event && event.target;
+  if (target && target.closest && target.closest(".ReactModal__Content")) {
+    pendingDelete.at = Date.now();
+  }
+};
+
+// The page's confirm dialog closed without deleting (Cancel, Escape, overlay click, or
+// an "in use" alert): nothing is waiting for a refetch, so a later list change that
+// hides the row must not move focus as if it had been deleted (N1).
+export const cancelPendingDelete = () => {
+  pendingDelete = null;
+};
+if (typeof document !== "undefined") {
+  document.addEventListener("click", touchPending, true);
+  document.addEventListener("keydown", touchPending, true);
+}
+const CONTROLS = "a[href], button, input, select, textarea";
+
+const rowKey = (row, index) =>
+  row.id !== undefined && row.id !== null ? String(row.id) : `row-${index}`;
+
+const isVisible = el => el.getClientRects().length > 0;
+
+// Focus is "lost" when it is on <body>, inside this table (its DOM is going away),
+// or in the modal that just closed. Anywhere else, the user has moved on: leave it.
+const focusIsLost = within => {
+  const active = document.activeElement;
+  return (
+    !active ||
+    active === document.body ||
+    within.some(el => el && el.contains(active)) ||
+    !!active.closest(".ReactModal__Content") ||
+    // Alert focuses its own region on every message (T13 removes that); not the user moving on.
+    active.id === "alertmsg"
+  );
+};
+
+// The page h1 (components/Header) is not focusable by itself.
+const focusHeading = () => {
+  const h1 = document.querySelector("h1");
+  if (!h1) return;
+  if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
+  h1.focus();
+};
+
+// A column is a header string (the row key and the visible name) or
+// { key, label, lang }: `lang` marks the language of that column's cells.
+const toColumn = header =>
+  typeof header === "string" ? { key: header } : header;
+
 class DataTable extends Component {
   state = {
     captionID: uuid(),
@@ -13,18 +77,86 @@ class DataTable extends Component {
   };
 
   container = React.createRef();
+  list = React.createRef();
 
   componentDidMount() {
     const { scrollWidth, clientWidth } = this.container.current;
     const scrollable = scrollWidth > clientWidth;
 
     this.setState({ tabindex: scrollable ? "0" : null });
+    this.restoreFocus();
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.rows !== this.props.rows) this.restoreFocus();
+  }
+
+  componentWillUnmount() {
+    const pending = pendingDelete;
+    if (!pending || pending.owner !== this) return;
+    // The page dropped the table (its list went empty): nothing follows the deleted row.
+    pending.owner = null;
+    setTimeout(() => {
+      if (pendingDelete === pending && focusIsLost([])) {
+        pendingDelete = null;
+        focusHeading();
+      }
+    }, 0);
+  }
+
+  handleDelete = (row, index) => {
+    const { rows, controlDeleteRow } = this.props;
+    pendingDelete = {
+      owner: this,
+      key: rowKey(row, index),
+      keys: rows.map(rowKey),
+      at: Date.now()
+    };
+    return controlDeleteRow(row, index);
+  };
+
+  // R12: after a confirmed delete and the refetch, focus goes to the next row's first
+  // control, else the previous row's, else the page h1. Rows are keyed by id so the
+  // deleted row's DOM goes away instead of being reused by its neighbour.
+  restoreFocus() {
+    const pending = pendingDelete;
+    if (!pending || Date.now() - pending.at > PENDING_MS) return;
+    const keys = this.props.rows.map(rowKey);
+    if (keys.includes(pending.key)) return;
+    if (pending.owner !== this && !keys.some(k => pending.keys.includes(k))) {
+      return;
+    }
+    const gone = pending.keys.indexOf(pending.key);
+    const successor =
+      pending.keys.slice(gone + 1).find(k => keys.includes(k)) ||
+      pending.keys
+        .slice(0, gone)
+        .reverse()
+        .find(k => keys.includes(k));
+
+    pendingDelete = null;
+    const roots = [this.container.current, this.list.current];
+    const move = () => {
+      if (!focusIsLost(roots)) return;
+      if (successor === undefined) return focusHeading();
+      let row = null;
+      roots.forEach(root => {
+        if (!root || row) return;
+        row = Array.from(root.querySelectorAll("[data-row-key]")).find(
+          el => el.getAttribute("data-row-key") === successor && isVisible(el)
+        );
+      });
+      const control = row && row.querySelector(CONTROLS);
+      if (control) control.focus();
+      else focusHeading();
+    };
+    move();
+    setTimeout(move, 0);
   }
 
   render() {
     const {
       caption,
-      controlDeleteRow,
       controlRowSelection,
       controlRowSort,
       controlPreviewRow,
@@ -45,6 +177,15 @@ class DataTable extends Component {
       controlConfigRow
     } = this.props;
 
+    const columns = headers.map(toColumn);
+    // R16: a row control's name is "<Verb> row: <item>", the item being the row's
+    // display (first) column. The verb is the control's own visible label.
+    const item = row => {
+      const value = columns.length ? row[columns[0].key] : "";
+      return value === undefined || value === null ? "" : String(value);
+    };
+    const nameOf = (verb, row) => `${verb} row: ${item(row)}`;
+
     const desktop = (
       <div
         aria-labelledby={this.state.captionID}
@@ -57,9 +198,8 @@ class DataTable extends Component {
           {title}
         </div>
         <table
-          aria-labelledby={this.state.titleID}
+          aria-labelledby={title ? this.state.titleID : undefined}
           className="datatable"
-          role="grid"
         >
           <caption id={this.state.captionID}>
             {caption}
@@ -76,7 +216,6 @@ class DataTable extends Component {
                   {this.props.selectAll && (
                     <th
                       className="datatable__header datatable__cell"
-                      role="columnheader"
                       scope="col"
                     >
                       <input
@@ -98,7 +237,6 @@ class DataTable extends Component {
                   {!this.props.selectAll && (
                     <th
                       className="datatable__header datatable__cell"
-                      role="columnheader"
                       scope="col"
                     >
                       Select
@@ -106,27 +244,23 @@ class DataTable extends Component {
                   )}
                 </React.Fragment>
               )}
-              {headers.map((header, index) => (
+              {columns.map((column, index) => (
                 <th
-                  aria-label={`sort by ${header} in ${
-                    sortedCol === header ? sortDirection : "ascending"
-                  } order`}
-                  aria-sort={sortedCol === header ? sortDirection : "none"}
+                  aria-sort={sortedCol === column.key ? sortDirection : "none"}
                   className={`
                     datatable__header datatable__cell
                     ${index === 0 && "datatable__first-field"}
                   `}
                   key={index}
-                  role="columnheader"
                   scope="col"
                 >
                   <button
                     type="button"
                     className="datatable__sort-btn"
-                    onClick={() => controlRowSort(header)}
+                    onClick={() => controlRowSort(column.key)}
                   >
-                    {capitalizeFirstLetter(header)}
-                    {sortedCol !== header ? (
+                    {capitalizeFirstLetter(column.label || column.key)}
+                    {sortedCol !== column.key ? (
                       <FontAwesomeIcon className="ml-5" icon="sort" />
                     ) : sortDirection === "ascending" ? (
                       <FontAwesomeIcon className="ml-5" icon="sort-up" />
@@ -137,28 +271,32 @@ class DataTable extends Component {
                 </th>
               ))}
               {addOns.includes("preview") && (
-                <th className="datatable__header datatable__cell">
+                <th className="datatable__header datatable__cell" scope="col">
                   {previewLabel}
                 </th>
               )}
               {addOns.includes("config") && (
-                <th className="datatable__header datatable__cell">
+                <th className="datatable__header datatable__cell" scope="col">
                   {configLabel}
                 </th>
               )}
               {addOns.includes("edit") && (
-                <th className="datatable__header datatable__cell">
+                <th className="datatable__header datatable__cell" scope="col">
                   {editLabel}
                 </th>
               )}
               {addOns.includes("delete") && (
-                <th className="datatable__header datatable__cell">
+                <th className="datatable__header datatable__cell" scope="col">
                   {deleteLabel}
                 </th>
               )}
             </tr>
             {rows.map((row, index) => (
-              <tr className="datatable__row" key={index}>
+              <tr
+                className="datatable__row"
+                data-row-key={rowKey(row, index)}
+                key={rowKey(row, index)}
+              >
                 {addOns.includes("select") && (
                   <td className="datatable__cell">
                     <input
@@ -170,20 +308,20 @@ class DataTable extends Component {
                       value="Select row"
                     />
                     <label className="label--checkbox" htmlFor={row.id}>
-                      <span className="hidden">Select Row</span>
+                      <span className="hidden">{nameOf("Select", row)}</span>
                     </label>
                   </td>
                 )}
-                {headers.map((header, index) => (
-                  <td className="datatable__cell" key={index}>
-                    {row[header]}
+                {columns.map((column, index) => (
+                  <td className="datatable__cell" key={index} lang={column.lang}>
+                    {row[column.key]}
                   </td>
                 ))}
                 {addOns.includes("preview") && (
                   <td className="datatable__cell datatable__addon-container">
                     <button
                       type="button"
-                      aria-label="Config row"
+                      aria-label={nameOf(previewLabel, row)}
                       className="datatable__addon-btn"
                       onClick={() => controlPreviewRow(row, index)}
                     >
@@ -195,7 +333,7 @@ class DataTable extends Component {
                   <td className="datatable__cell datatable__addon-container">
                     <button
                       type="button"
-                      aria-label="Config row"
+                      aria-label={nameOf(configLabel, row)}
                       className="datatable__addon-btn"
                       onClick={() => controlConfigRow(row, index)}
                     >
@@ -207,7 +345,7 @@ class DataTable extends Component {
                   <td className="datatable__cell datatable__addon-container">
                     <button
                       type="button"
-                      aria-label="Edit row"
+                      aria-label={nameOf(editLabel, row)}
                       className="datatable__addon-btn"
                       onClick={() => controlEditRow(row, index)}
                     >
@@ -219,9 +357,9 @@ class DataTable extends Component {
                   <td className="datatable__cell datatable__addon-container">
                     <button
                       type="button"
-                      aria-label="Delete row"
+                      aria-label={nameOf(deleteLabel, row)}
                       className="datatable__delete-btn"
-                      onClick={() => controlDeleteRow(row, index)}
+                      onClick={() => this.handleDelete(row, index)}
                     >
                       <FontAwesomeIcon icon="trash-alt" />
                     </button>
@@ -234,16 +372,17 @@ class DataTable extends Component {
       </div>
     );
 
-    // Mobile version of data table
+    // Mobile version of data table. Its ids end in "-m" so they never repeat the
+    // desktop table's (both layouts are in the DOM; CSS shows one).
     const mobile = (
-      <div className="list-container">
+      <div className="list-container" ref={this.list}>
         <div className="bold--lg">{title}</div>
         <div className="bold--md">{caption}</div>
         {addOns.includes("select") && (
           <React.Fragment>
             <input
               checked={selectAllChecked}
-              id={this.state.selectAllID}
+              id={`${this.state.selectAllID}-m`}
               name="select-all"
               onChange={controlSelectAll}
               type="checkbox"
@@ -251,7 +390,7 @@ class DataTable extends Component {
             />
             <label
               className="label--checkbox mt-15"
-              htmlFor={this.state.selectAllID}
+              htmlFor={`${this.state.selectAllID}-m`}
             >
               <span>Select all</span>
             </label>
@@ -267,36 +406,40 @@ class DataTable extends Component {
                   : "shadow--small"
               }
             `}
-            key={index}
+            data-row-key={rowKey(row, index)}
+            key={rowKey(row, index)}
           >
             {addOns.includes("select") && (
               <div className="datalist-card__header">
                 <input
                   checked={selectedRows.includes(row.id)}
-                  id={row.id}
+                  id={`${row.id}-m`}
                   name="select-row"
                   onChange={() => controlRowSelection(row.id)}
                   type="checkbox"
                   value="Select row"
                 />
-                <label className="label--checkbox" htmlFor={row.id}>
-                  <span>Select item</span>
+                <label className="label--checkbox" htmlFor={`${row.id}-m`}>
+                  <span>Select row</span>
+                  <span className="hidden">: {item(row)}</span>
                 </label>
               </div>
             )}
             <div className="datalist-card__body">
               <dl>
-                {headers.map((header, index) => (
+                {columns.map((column, index) => (
                   <React.Fragment key={index}>
-                    <dt className="bold--md">{header}</dt>
-                    <dd className="reg--sm">{row[header]}</dd>
+                    <dt className="bold--md">{column.label || column.key}</dt>
+                    <dd className="reg--sm" lang={column.lang}>
+                      {row[column.key]}
+                    </dd>
                   </React.Fragment>
                 ))}
               </dl>
               {addOns.includes("preview") && (
                 <button
                   type="button"
-                  aria-label="Config row"
+                  aria-label={nameOf(previewLabel, row)}
                   className="secondary-btn full-width mt-25 bold--md"
                   onClick={() => controlPreviewRow(row, index)}
                 >
@@ -306,7 +449,7 @@ class DataTable extends Component {
               {addOns.includes("config") && (
                 <button
                   type="button"
-                  aria-label="Config row"
+                  aria-label={nameOf(configLabel, row)}
                   className="secondary-btn full-width mt-25 bold--md"
                   onClick={() => controlConfigRow(row, index)}
                 >
@@ -316,7 +459,7 @@ class DataTable extends Component {
               {addOns.includes("edit") && (
                 <button
                   type="button"
-                  aria-label="Edit row"
+                  aria-label={nameOf(editLabel, row)}
                   className="secondary-btn full-width mt-25 bold--md"
                   onClick={() => controlEditRow(row, index)}
                 >
@@ -326,9 +469,9 @@ class DataTable extends Component {
               {addOns.includes("delete") && (
                 <button
                   type="button"
-                  aria-label="Delete row"
+                  aria-label={nameOf(deleteLabel, row)}
                   className="negative-btn--low-contrast full-width mt-25 bold--md"
-                  onClick={() => controlDeleteRow(row, index)}
+                  onClick={() => this.handleDelete(row, index)}
                 >
                   {deleteLabel}
                 </button>
