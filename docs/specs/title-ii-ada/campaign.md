@@ -102,39 +102,34 @@ No USD cap, a night or in total (Trevor, 2026-12-06). The USD lines are left out
   - The builder rows of `focus-builder.spec.ts` (including the D-13 Escape row) and `lang.spec.ts` (R25 property) pass.
   - `npm run test:e2e -- --project=student` and `agent-verify fast` pass.
 
-### S6: Builder announcements
-- Covers: title-ii-ada: T18
+<!-- D-18 A (Trevor, 2026-12-07; filed 2026-12-08): the old S8 (T10 T11) folds into S6 and the old S9 (T12) into S7,
+     so each night carries one student task chain and the next admin tasks. Hawthorne runs tasks one
+     at a time, so a paired night is serial: student and admin files are disjoint, and a parked task
+     on one side doesn't stop the other. S8 and S9 are retired; later stages keep their ids. -->
+
+### S6: Builder announcements, admin colours and data table
+- Covers: title-ii-ada: T18 T10 T11
 - Depends on: S5
 - Exit criteria:
   - `announce.spec.ts` (R21, R23, and the R22 property with routed, reordered responses) passes.
+  - The token-edit row of `focus-builder.spec.ts` (D-17) passes.
   - `pending.ts` has no builder states left, and `agent-verify fast` passes.
-
-### S7: Student pages and lint gate (M2)
-- Covers: title-ii-ada: T8 T9
-- Depends on: S6
-- Exit criteria:
-  - `pending.ts` has no student entries, and the student `structure.spec.ts` passes.
-  - `npm run lint -w gc-student` passes with the jsx-a11y rule set as errors.
-  - `agent-verify full` and `agent-verify e2e` pass.
-
-### S8: Admin colours and data table
-- Covers: title-ii-ada: T10 T11
-- Depends on: S1R
-- Exit criteria:
   - `npm run test:ci -w gc-admin` passes, including `contrast.test.js`.
   - `datatable.spec.ts` (native table, `aria-sort`, item-specific names, unique ids at 1280 and 320 px) and `npm run test:e2e -- --project=admin` pass.
   - The hand-off names the `styleguide/` rebuild as a step for Trevor.
 
-### S9: Admin filters, tabs, modals and positions
-- Covers: title-ii-ada: T12
-- Depends on: S8
+### S7: Student pages and lint gate (M2), admin filters, tabs, modals and positions
+- Covers: title-ii-ada: T8 T9 T12
+- Depends on: S6
 - Exit criteria:
+  - `pending.ts` has no student entries, and the student `structure.spec.ts` passes.
+  - `npm run lint -w gc-student` passes with the jsx-a11y rule set as errors.
   - The admin `focus.spec.ts` (modal trap and Escape, TabList arrows, reorder and filter focus) passes.
-  - `npm run test:e2e -- --project=admin` passes.
+  - `agent-verify full` and `agent-verify e2e` pass.
 
 ### S10: Admin shell and live region
 - Covers: title-ii-ada: T13
-- Depends on: S9
+- Depends on: S7
 - Exit criteria:
   - `announce.spec.ts` (an alert after a save and redirect is announced) and the route and step-focus specs pass.
   - `agent-verify e2e` passes, including the cross-app flow and `scripts/contract.sh`.
@@ -175,8 +170,9 @@ No USD cap, a night or in total (Trevor, 2026-12-06). The USD lines are left out
 |---|---|---|---|
 | axe's WCAG-tagged rules catch little (the planner's probe over 40 states found 2 failing rules), so a green gate overstates conformance | high | high | `structure.spec.ts` per app for the best-practice rules (plan.md C11), per-requirement specs (focus, keyboard, lang, announce, forms), and Trevor's manual audit (S13) carry the evidence. The ACR cites them, not axe alone. |
 | The builder refactor (S3-S6) breaks the §7 index corrections in `handleSlotActivate` and `handleTokenEdit` | medium | high | Those two paths stay untouched (plan.md C1); the R5 property test compares keyboard and pointer; existing tests stay unchanged; one builder task a night. |
-| A stage doesn't finish in 8h (CRA compiles, about 104 s of `npm ci` per worktree, serial e2e on fixed ports) | medium | medium | Re-run it the next night, as a new stage if it already ran (Moab keeps a stage that ran; S1R redoes S1). 15 stages in 28 days leaves about 11 nights of slack. |
-| Holiday mornings without a check-in stall the chain (UNATTENDED_NIGHTS 1) | high | medium | Slack covers about a week of missed mornings. S8 depends only on S1R, so admin work can run if a student stage is held up. |
+| A stage doesn't finish in 8h (CRA compiles, about 104 s of `npm ci` per worktree, serial e2e on fixed ports) | medium | medium | Re-run it the next night, as a new stage if it already ran (Moab keeps a stage that ran; S1R redoes S1). 13 stages in 28 days (15 before D-18 retired S8 and S9) leaves about 13 nights of slack. |
+| Holiday mornings without a check-in stall the chain (UNATTENDED_NIGHTS 1) | high | medium | Slack covers about a week of missed mornings. Since D-18, admin work rides in the student nights (S6, S7), so a held-up stage holds both; a parked task on one side doesn't stop the other inside a night. |
+| A paired night (S6, S7: three tasks, about two L-sized) runs out of its 8h | medium | low | Tasks run one at a time; S4's L task took 2.2h. Unfinished tasks go into a new stage the next night (as S1R did for S1). If a paired night overruns twice, return to one chain a night (re-plan). |
 | Trevor's manual audit (between S13 and S14) slips past Jan 3 | medium | high | S13 ends about Dec 21 if no more nights are lost, or Dec 31 with a week lost. Book the screen-reader time now. |
 | A new jsx-a11y rule turns student lint or CI red | low | medium | Rules switch on only in T9 and T14, after their violations are fixed (22 student, 18 admin today). |
 | Lockfile change hoists packages and breaks the admin build (S1) | low | high | AGENTS.md recipe, tried on a scratch copy by the planner (5 entries, all under `e2e/`); S1's exit criterion checks `ls node_modules`. |

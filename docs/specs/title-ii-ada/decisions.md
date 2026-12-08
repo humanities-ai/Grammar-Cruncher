@@ -334,3 +334,22 @@ next. Confidence: high.
   If it turns out wrong: delete one table row and one test.
 **Timeline impact:** A adds about 0.5 h to T18. B and C: none now.
 
+
+### D-18: Should the remaining nights carry admin tasks alongside the student ones?            [blocks: S6 onward (campaign re-plan)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-08 by lead · **Decided:** 2026-12-08
+**Answer (user):** Option: A
+  Why: Trevor, 2026-12-07 (filed 2026-12-08; drafted as D-14 before Hawthorne took D-14 to D-16 on S5). The files are disjoint and nights use about 2h of 8h. campaign.md: S6 = T18 T10 T11, S7 = T8 T9 T12, S10 depends on S7; S8 and S9 retired. 13 stages, not 15.
+  Reverse: re-plan campaign.md back to one chain a night (restore S8 and S9), then moab approve.
+  Cost: one campaign.md edit and a re-approval.
+**Unblocked:** S6 onward (campaign re-plan)
+**Why it matters now:** Nights use about 2h of 8h (S4: 2.2h), and the admin chain T10 → T11 → T12 → T13 → T19 is the critical path, so idle nights stretch the campaign.
+**Context:**
+- Hawthorne runs subagents one at a time (hawthorne SKILL.md:78), so a paired night is serial: no port clash on the fixed e2e ports, no doubled memory. The box has 8 cores and 11 GiB (7 GiB free), more than CLAUDE.md's 2 cores / 3.9 GB.
+- Student tasks T18 → T8 → T9 share `ConstructSentence.jsx`; D-8 split T7 and T13 for size. S5 (T7, L) used 2.1h; D-17 A adds about 0.5h to T18 in S6.
+**Options:**
+  A. Fold S8 (T10 T11) into S6 and S9 (T12) into S7. 13 stages, not 15: saves 2 nights. PRs span both apps.
+  B. Keep one stage a night as planned.
+**Recommendation:** A, because the files are disjoint and nights have room. Confidence: medium.
+  What would change it: a paired night overrunning 8h twice.
+  If it turns out wrong: unfinished tasks rerun as a new stage; undo is a re-plan.
+**Timeline impact:** A: forecast about 2026-12-15; B: about 2026-12-17. M4 (2027-01-03) holds either way.
