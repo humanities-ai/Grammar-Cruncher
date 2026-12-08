@@ -777,6 +777,13 @@ hold it:
   label-has-associated-control, alt-text and so on; the full list is in the spec's design.md
   "Lint rules"). Lint runs with `--max-warnings 0`, and CRA 5 turns warnings into build errors under
   `CI=true`. The §9 legacy paths are overridden `off` (see §9). Never add an `eslint-disable`.
+  One rule carries an option (D-24): `no-noninteractive-tabindex` allows `tags: ["aside"]`, because
+  the builder's two scrollable side panels (Word Info, Sentence Log) need `tabIndex="0"` to be
+  keyboard reachable (axe `scrollable-region-focusable`). In `ConstructSentence.jsx`, elements that
+  only take pointer drops or catch a bubbling Escape (`.cs__slot`, the staged and locked clause
+  spans, `.cs__action-bar`, `.cs__layout`, `.cs__position-slot`) are `role="presentation"`: their
+  keyboard paths are the Place and Move buttons. Each position's label (`Position N: …`) sits on
+  the `.cs__position` wrapper as `role="group"`, which also holds its Place button.
 - **Behaviour specs.** In `e2e/tests/student/a11y/`: keyboard-builder and keyboard-clauses
   (keyboard equals pointer), focus, focus-builder and focus-token-edit (focus successors),
   announce (live regions), lang, structure, states, pages, and visual (320 px reflow, text spacing

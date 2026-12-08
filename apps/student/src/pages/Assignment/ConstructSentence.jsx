@@ -1045,6 +1045,7 @@ class ConstructSentence extends Component {
     const over = this.state.slotOver === index;
     return (
       <span
+        role="presentation"
         key={`slot-${index}`}
         className={
           "cs__slot" +
@@ -1155,6 +1156,7 @@ class ConstructSentence extends Component {
           <FontAwesomeIcon icon="check" />
         </button>
         <span
+          role="presentation"
           className="cs__clause cs__clause--editing"
           onDragOver={this.handleStagedDragOver}
           onDrop={this.handleStagedDrop}
@@ -1187,6 +1189,7 @@ class ConstructSentence extends Component {
 
     return (
       <span
+        role="presentation"
         key={clause.id}
         className={`cs__clause cs__clause--locked${moving ? " cs__clause--moving" : ""}${picked ? " cs__clause--picked" : ""}`}
         draggable
@@ -1327,7 +1330,7 @@ class ConstructSentence extends Component {
     return (
       <PageTemplate title="Language Set">
         {/* ── Action bar ──────────────────────────────────────────────── */}
-        <div className="cs__action-bar" onKeyDown={this.handleBuilderKeyDown}>
+        <div className="cs__action-bar" role="presentation" onKeyDown={this.handleBuilderKeyDown}>
           <button
             className="disabled-btn bold--sm"
             disabled
@@ -1379,7 +1382,7 @@ class ConstructSentence extends Component {
         </div>
 
         {/* ── Three-column layout ──────────────────────────────────────── */}
-        <div className="cs__layout" onKeyDown={this.handleBuilderKeyDown}>
+        <div className="cs__layout" role="presentation" onKeyDown={this.handleBuilderKeyDown}>
           {/* Left: Word Info Panel */}
           <aside className="cs__panel" tabIndex="0" aria-labelledby="cs-info-title">
             <h2 className="cs__panel-title" id="cs-info-title">Word Info</h2>
@@ -1576,13 +1579,18 @@ class ConstructSentence extends Component {
                   const filled = this.posHasWords(idx);
                   const isDragOver = dragOverPosition === idx;
                   return (
-                    <div key={idx} className="cs__position">
+                    <div
+                      key={idx}
+                      className="cs__position"
+                      role="group"
+                      aria-label={`Position ${idx + 1}: ${pos.description}${filled ? ", " + sentence[idx].text.join(" ") : ", empty"}`}
+                    >
                       <div
+                        role="presentation"
                         className={`cs__position-slot${isDragOver ? " cs__position-slot--dragover" : ""}${filled ? " cs__position-slot--filled" : ""}`}
                         onDragOver={(e) => this.handleDragOver(idx, e)}
                         onDragLeave={this.handleDragLeave}
                         onDrop={(e) => this.handleDrop(idx, e)}
-                        aria-label={`Position ${idx + 1}: ${pos.description}${filled ? ", " + sentence[idx].text.join(" ") : ", empty"}`}
                       >
                         {pos.mapping && (
                           <span className="cs__position-mapping">{pos.mapping}</span>
