@@ -393,3 +393,22 @@ next. Confidence: high.
   What would change it: a ruling that inventory states must stay frozen once T2 built them.
   If it turns out wrong: restore the two old lines; the state would then fail visibly. Minutes.
 **Timeline impact:** A: none. C: T18 parks, S6 exit 1-3 slip a night.
+
+### D-21: What exact accessible names should T11's DataTable row actions use?            [blocks: T11 (S6)]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (Hawthorne, review in the morning):** Option A. accessible-name text is delegated; "<Verb> row: <item>" meets R16/R19 and the T11 spec without editing the locked failure-signal spec.
+  To reverse: drop "row: " in DataTable's action-name builder, update failure-signal.spec.ts:143 and inventory.ts:459,755 with test edits allowed. (cost: about 15 minutes and one commit.)
+**Unblocked:** T11 (S6)
+**Why it matters now:** R16/R19 need item-specific row-action names (today every row says "Config row", "Edit row", "Delete row"). The locked, existing spec `e2e/tests/admin/failure-signal.spec.ts:143` finds the vocab list's edit button with `getByRole('button', { name: 'Edit row' })` (a case-insensitive substring match), and the kit's test guard refuses edits to it. The name format decides whether that test keeps passing unchanged tonight.
+**Context:**
+- plan.md T11 gives "Edit Hund" and "Preview Komplexe Sätze…" as examples. T11's datatable.spec.ts (commit 7bdf785) requires each name to contain the row item, carry its verb (Edit/Preview/Delete/View/Remove/Select), and never be exactly "<verb> row/item".
+- Delegation: "May decide: the text of announcements, hints and accessible names, as long as each name contains its visible label (R16)."
+- `e2e/a11y/inventory.ts` (editable per D-9) clicks 'Edit row' (lines 459, 755) and 'Config row' (683, 781). The Config lines must become 'Preview' under any option. That's a lead edit, like D-20.
+**Options:**
+  A. "<Verb> row: <item>" for every row action ("Edit row: Komplexe Sätze Vocab", "Preview row: …", "Delete row: Hund", "Select row: Hund"). It meets R16/R19 and the T11 spec, and failure-signal.spec.ts passes unchanged. Slightly more verbose for screen readers.
+  B. "<Verb> <item>" exactly as plan.md's examples. failure-signal.spec.ts:143 then fails, and fixing it needs Trevor's `.agent/allow-test-edits`, so T11 parks tonight.
+  (C. defer — same as B: T11 parks.)
+**Recommendation:** A because it is name text inside the delegation, meets every requirement and test, and leaves the locked test untouched rather than worked around. Confidence: medium.
+  What would change it: if Trevor prefers the shorter plan.md wording for the audit/ACR.
+  If it turns out wrong: drop "row: " in DataTable's name builder, update failure-signal.spec.ts:143 with test edits allowed, and update inventory.ts's two 'Edit row' lines. About 15 minutes.
+**Timeline impact:** A: none. B/C: T11 slips a night, and S6 exit 5 slips with it.

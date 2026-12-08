@@ -778,7 +778,7 @@ const ADMIN: PageState[] = [
     },
     async (page) => {
       await assignmentStep(page, 3, 'vocab list');
-      await dataRow(page, /Nominative Case Vocab/).getByRole('button', { name: 'Config row' }).click();
+      await dataRow(page, /Nominative Case Vocab/).getByRole('button', { name: 'Preview row' }).click();
     },
   ),
   assignmentAdd(
