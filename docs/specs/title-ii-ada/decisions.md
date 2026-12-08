@@ -445,3 +445,19 @@ next. Confidence: high.
 **Recommendation:** A: S6 stays scoped and the docs aren't made worse. Confidence: medium.
   What would change it: daily reliance on the styleguide, then B. If it turns out wrong: DataTable's docs stay stale until the follow-up.
 **Timeline impact:** none for A or C; B adds about 30 minutes today.
+
+### D-24: How should T9 clear the 8 jsx-a11y lint errors left in ConstructSentence.jsx?            [blocks: T9 (S7), M2]  [reversible: yes]
+**Status:** open · **Raised:** 2026-12-08 by hawthorne
+**Why it matters now:** T9 turns the 14 jsx-a11y rules on as errors, and student lint (`--max-warnings 0`) then fails with 8 errors, all in `ConstructSentence.jsx`. T9 doesn't own that file, and two of the errors conflict with a deliberate T7 choice, so a guess risks an axe regression or a loosened check.
+**Context:**
+- T9's config and docs are committed on `worktree-agent-a60a1871e5feb66fc` (21336f1), not merged. Lint: 8 errors, 0 warnings, legacy overrides verified dead (import walk).
+- 6 × `no-static-element-interactions`: CS:1047 staged slot span, 1157 editing clause span, 1189 locked clause `span draggable`, 1330 `.cs__action-bar` onKeyDown (Escape), 1382 `.cs__layout` onKeyDown, 1580 `.cs__position-slot` div with `aria-label` (drop handlers). Pointer-only drop targets or bubbling Escape listeners; the keyboard paths are the Place/Move buttons (T5/T6).
+- 2 × `no-noninteractive-tabindex`: CS:1384 and 1682, `<aside className="cs__panel" tabIndex="0">`, added by T7 (12d6f57) so the scrollable panels are keyboard reachable (axe `scrollable-region-focusable`, WCAG 2.1.1). Removing it risks that axe rule; `role="region"` does not satisfy the lint rule (still non-interactive). Plugin 6.10.2 accepts `{ roles: [...], tags: [...] }` options.
+- plan.md T9: "Any left means a task missed one. Fix it only if the file is unowned by a later task; otherwise park." The delegation rules park changes to §7 builder behaviour and any loosening of a check.
+**Options:**
+  A. A small fix task owning `ConstructSentence.jsx`: `role="presentation"` on the five pointer-only/listener elements, `role="group"` on `.cs__position-slot` (keeps its `aria-label`), and `no-noninteractive-tabindex` configured `["error", { tags: ["aside"] }]` in student's eslintConfig (scoped option, documented in design.md "Lint rules"), then rerun axe/focus specs and T9's verify. ~30 lines; reviewer checks §7 item by item.
+  B. As A, but restructure the panels (scroll container as an inner focusable element with role and label) instead of a rule option. More markup change; visual risk.
+  (C. defer — T9 stays parked, M2 slips a night; the lint gate isn't on.)
+**Recommendation:** A because the attribute changes don't touch §7 behaviour and the rule option is the narrowest way to keep T7's scrollable-panel stop. Confidence: medium.
+  What would change it: if you read a rule option as loosening (then B). If it turns out wrong: an axe or focus spec goes red on the fix task; revert the commit.
+**Timeline impact:** A: S7's T9 moves to the next night (about an hour of work). B: same night, more review. C: M2 slips until decided.
