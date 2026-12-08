@@ -11,8 +11,8 @@ The data table component provides a table where the columns can be sorted and th
 | addOns | array | yes | allows you to determine which functionality you would like to extend to the data table. The following options are available: 'select', 'config', 'edit', and/or delete' |
 | caption | string | no | displays a caption for the table |
 | controlRowSort | func | yes | returns the column to be sorted |
-| headers | array | yes | array of all the headers for the table (should be an array of key names for the objects in the row array) |
-| rows | array | yes | array of objects. Each object will make up a row in the table, referenced by that columns header |
+| headers | array | yes | array of all the columns for the table. Each is a key name for the objects in the row array, or an object `{ key, label, lang }`: `key` as above, `label` the visible column name (default: the key), `lang` a language code such as `'de'`, set as `lang` on that column's cells so screen readers pronounce German text correctly. The first column is the row's display column: its value names the row's controls |
+| rows | array | yes | array of objects. Each object will make up a row in the table, referenced by that columns header. Give each row a unique `id`: rows are keyed by it, and it is the checkbox id (the mobile cards use `<id>-m`) |
 | sortDirection | array | yes | the direction the column should be sorted. array can contain one of the following: 'ascending', 'descending', 'none' |
 | sortedCol | string | yes | the column to be sorted |
 | title | string | no | the title for the table |
@@ -51,6 +51,15 @@ The data table component provides a table where the columns can be sorted and th
 | controlSelectAll | func | yes | is fired when the select all input is clicked |
 | selectAllChecked | boolean | yes | determines if select all rows is checked or not |
 | selectedRows | array | yes | array should contain the id's of all rows to be selected |
+
+<br/>
+
+### **Accessibility:**
+
+- A native `table`: no `role="grid"`. Each `th` is named by its visible text (no `aria-label`), holds the sort `button`, and carries `aria-sort`.
+- Every row control is named `<Verb> row: <item>`, e.g. "Edit row: Hund", "Delete row: Hund", "Select row: Hund". The verb is the control's own label (`previewLabel`, `configLabel`, `editLabel`, `deleteLabel`), so the visible label is always inside the name. The item is the row's first column.
+- Both layouts (table, and cards at narrow widths) are in the DOM and CSS shows one, so every id is unique: the card copies end in `-m`.
+- After a confirmed delete (once the parent's refetch gives new `rows`), focus moves to the next row's first control, else the previous row's, else the page `h1`. Parents need nothing beyond giving rows a stable `id`.
 
 <br/>
 
