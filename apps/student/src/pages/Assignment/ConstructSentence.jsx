@@ -119,7 +119,11 @@ class ConstructSentence extends Component {
   // The staged clause's input, or, with nothing staged, the Clause button that
   // renders in its place (D-14).
   clauseInputOrButton() {
-    return document.getElementById("staged-clause-input") || document.querySelector(".cs__clause-source");
+    return (
+      document.getElementById("staged-clause-input") ||
+      document.querySelector(".cs__compose .cs__clause--locked .cs__clause-move") ||
+      document.querySelector(".cs__clause-source")
+    );
   }
 
   // Placed clause ids in the order the field shows them.
@@ -1332,7 +1336,7 @@ class ConstructSentence extends Component {
                     {tok.lemma && tok.lemma !== tok.text && (
                       <div className="cs__info-feature">
                         <span className="cs__info-feature-key">Lemma</span>
-                        <span className="cs__info-feature-val">{tok.lemma}</span>
+                        <span className="cs__info-feature-val cs__info-lemma" lang="de">{tok.lemma}</span>
                       </div>
                     )}
                     {Object.entries(tok.features)
@@ -1347,7 +1351,7 @@ class ConstructSentence extends Component {
                 ))}
                 {paradigm && paradigm.type === "verb" && !paradigm.error && (
                   <div className="cs__paradigm">
-                    <p className="cs__paradigm-title bold--sm">Conjugation — {paradigm.lemma}</p>
+                    <p className="cs__paradigm-title bold--sm">Conjugation — <span className="cs__paradigm-lemma" lang="de">{paradigm.lemma}</span></p>
                     <table className="cs__paradigm-table">
                       <thead>
                         <tr>
@@ -1369,14 +1373,14 @@ class ConstructSentence extends Component {
                     {paradigm.hilfsverb && paradigm.partizip_ii && (
                       <div className="cs__paradigm-perfekt">
                         <span className="cs__paradigm-label">Perfekt</span>
-                        <span>{paradigm.hilfsverb === "haben" ? "hat" : "ist"} {paradigm.partizip_ii}</span>
+                        <span className="cs__paradigm-perfekt-form" lang="de">{paradigm.hilfsverb === "haben" ? "hat" : "ist"} {paradigm.partizip_ii}</span>
                       </div>
                     )}
                   </div>
                 )}
                 {paradigm && paradigm.type === "noun" && !paradigm.error && (
                   <div className="cs__paradigm">
-                    <p className="cs__paradigm-title bold--sm">Declension — {paradigm.lemma}</p>
+                    <p className="cs__paradigm-title bold--sm">Declension — <span className="cs__paradigm-lemma" lang="de">{paradigm.lemma}</span></p>
                     <table className="cs__paradigm-table">
                       <thead>
                         <tr>
@@ -1633,7 +1637,7 @@ class ConstructSentence extends Component {
                   sentenceExamples.query !== sentenceText && (
                     <span className="cs__examples-query">
                       {" "}
-                      &mdash; for "{sentenceExamples.query}"
+                      &mdash; for "<span className="cs__examples-query-text" lang="de">{sentenceExamples.query}</span>"
                     </span>
                   )}
               </h2>
