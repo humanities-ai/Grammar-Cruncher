@@ -4,7 +4,10 @@
   border-radius: 1.2rem;
   display: inline-block;
   max-width: 100%;
-  min-width: min(60rem, 100%);
+  // Interpolated so Sass passes CSS min() through instead of evaluating it: CI's
+  // `npm ci -w gc-student` installs react-scripts' optional real node-sass (libsass),
+  // which rejects mixed rem/% units; local installs build with the sass alias.
+  min-width: #{"min(60rem, 100%)"};
 
   &--drag {
     border: 0.1rem solid $black-75;
