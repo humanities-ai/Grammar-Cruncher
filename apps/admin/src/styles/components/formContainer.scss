@@ -20,7 +20,7 @@
 
     &:focus {
       background-color: $black-80;
-      box-shadow: 0 0 0 0.1rem $blue-50;
+      box-shadow: 0 0 0 0.2rem $blue-40;
       color: $black-20;
       outline: none;
     }
@@ -34,7 +34,7 @@
       padding: 0.7rem 3rem;
 
       &:focus {
-        box-shadow: 0 0 0 0.1rem $blue-50;
+        box-shadow: 0 0 0 0.2rem $blue-40;
         outline: none;
       }
     }
@@ -59,7 +59,7 @@
 
     &:focus {
       background-color: $orange-50;
-      box-shadow: 0 0 0 0.1rem $blue-50;
+      box-shadow: 0 0 0 0.2rem $blue-40;
       outline: none;
     }
   }
