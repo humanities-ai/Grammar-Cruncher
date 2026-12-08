@@ -704,8 +704,9 @@ Split from the original T7 by D-8 A (Trevor, 2026-12-07). Announcements, the seq
   - The hand-off reviews the diff against §7.
 - **risk:** high. `ConstructSentence.jsx` is a risk path, and the focus moves sit beside the §7 handlers.
 
-### T18. Builder: announcements, translation sequence guard, failure text (R21, R22, R23)
-Split from the original T7 by D-8 A (Trevor, 2026-12-07).
+### T18. Builder: announcements, translation sequence guard, failure text (R21, R22, R23; R12 token row)
+Split from the original T7 by D-8 A (Trevor, 2026-12-07). Also carries the token-edit focus row (D-17 A, Trevor,
+2026-12-08), about 0.5 h more.
 - **goal:** the builder announces results without moving focus, shows only the latest translation, and replaces
   stuck pending text with a visible, announced error. No Rule Engine call is added.
 - **size / milestones:** M (product about 100 lines; tests about 200). M2, M4.
@@ -715,6 +716,7 @@ Split from the original T7 by D-8 A (Trevor, 2026-12-07).
     `translationSeq` beside `examplesSeq`;
   - new `apps/student/src/actions/HTTP-requests/getActions.test.js`;
   - new `e2e/tests/student/a11y/announce.spec.ts`;
+  - `e2e/tests/student/a11y/focus-builder.spec.ts`, only the new token-edit test (D-17);
   - `e2e/a11y/pending.ts` (removals only).
 - **deps:** T7, and T3 through it (the announcer).
 - **tests first:**
@@ -734,7 +736,13 @@ Split from the original T7 by D-8 A (Trevor, 2026-12-07).
       equal the last request's. The count of `/translate` requests equals the count of sentence changes.
     - **R23.** With the Rule Engine down, after a placement "Translating…" and "Looking for examples…" give way
       to a visible error message, and the `role="alert"` region carries it.
+  - `focus-builder.spec.ts`, **R12 token row (D-17).** In a staged clause, Enter and Escape in a token edit
+    leave focus on that token's button; a commit that empties the token leaves it on the clause input. Never
+    on `<body>`.
 - **implementation notes:**
+  - **Token edit focus (D-17).** `handleTokenEditCommit`/`Cancel` (CS:592-610 at 68c1970) queue the successor
+    through T7's `queueFocus` and ids, as the chip-edit row does. Only focus changes; the §7 `handleTokenEdit`
+    index logic stays untouched.
   - **Announce.** `import { announce } from "../../utils/announcer"`.
     - Placement, copy (CS:320-345), export (CS:276-318), word info loaded (CS:183-185).
     - Translation and examples: announce them when the props change in `componentDidUpdate`. Never add a call,
@@ -1094,7 +1102,7 @@ Split from the original T13 by D-8 A (Trevor, 2026-12-07).
 | R7, R8 | T6 | `keyboard-clauses.spec.ts` |
 | R9 | T3 | `focus.spec.ts` (student) |
 | R10, R11 | T12 | `focus.spec.ts` (admin) |
-| R12 | T7, T11, T12 | `focus-builder.spec.ts`, `datatable.spec.ts`, `focus.spec.ts` (admin) |
+| R12 | T7, T11, T12, T18 (token row) | `focus-builder.spec.ts`, `datatable.spec.ts`, `focus.spec.ts` (admin) |
 | R13 | T3, T13 | `focus.spec.ts` (student), `focus-steps.spec.ts`; Positions in T12 |
 | R14 | T4, T10 | `contrast.test.js` (ring rows), T15 checklist |
 | R15 | T3, T13 | `focus.spec.ts` (student), `structure.spec.ts` (admin) |

@@ -246,10 +246,11 @@ Every question put to the user, and their answer. Managed by `kit-status decisio
 **Timeline impact:** none for A or B (S5 is L-sized and S4 used 2.2h of 8h).
 
 ### D-14: When an operation leaves nothing staged, which element is "the clause input" focus successor?            [blocks: T7]  [reversible: yes]
-**Status:** decided-by-hawthorne · **Raised:** 2026-12-07 by hawthorne · **Decided:** 2026-12-07
+**Status:** decided · **Raised:** 2026-12-07 by hawthorne · **Decided:** 2026-12-08
+**Answer (user):** Option A, confirmed by Trevor at the 2026-12-08 check-in (Hawthorne chose it overnight on S5).
+**Unblocked:** T7
 **Answer (Hawthorne, review in the morning):** Option A. no behaviour change; the Clause button is the control that occupies the clause input's place when nothing is staged.
   To reverse: change the Discard/Delete fallback locator in e2e/tests/student/a11y/focus-builder.spec.ts and the focus target id in ConstructSentence.jsx to whatever element is chosen instead. (cost: about 10 lines across one spec and one product file, plus one e2e run.)
-**Unblocked:** T7
 **Why it matters now:** design.md's focus table sends focus to "the clause input" after Discard staged clause and after Delete clause with no clause left, but `#staged-clause-input` only exists while a clause is staged. T7's tests and implementation must target the same element tonight.
 **Context:**
 - design.md:173-174: "Discard staged clause | the clause input"; "Delete clause | next clause's Move button, else previous, else the clause input".
@@ -265,10 +266,11 @@ Every question put to the user, and their answer. Managed by `kit-status decisio
 **Timeline impact:** none for A; B would need a re-plan.
 
 ### D-15: How do the two existing test lookups of the Recycle buttons follow T7's new name "Recycle Vocab, {label}"?            [blocks: T7]  [reversible: yes]
-**Status:** decided-by-hawthorne · **Raised:** 2026-12-07 by hawthorne · **Decided:** 2026-12-07
+**Status:** decided · **Raised:** 2026-12-07 by hawthorne · **Decided:** 2026-12-08
+**Answer (user):** Option A, confirmed by Trevor at the 2026-12-08 check-in (Hawthorne chose it overnight on S5).
+**Unblocked:** T7
 **Answer (Hawthorne, review in the morning):** Option A. keeps each lookup exact and test-first; the rename is the plan's own R16 name and lands in the same task.
   To reverse: restore `Recycle ${basket} words` in e2e/a11y/builder.ts:134 and 'Recycle Wer? words' in e2e/a11y/inventory.ts:314. (cost: two lines and one e2e run.)
-**Unblocked:** T7
 **Why it matters now:** plan.md T7 renames each Recycle button to "Recycle Vocab, {label}" (R16). Two existing lookups find it by today's exact name, so after T7 lands they break, and implementers may not edit test files.
 **Context:**
 - plan.md T7 "Names and states": visible "Recycle Vocab", name "Recycle Vocab, {label}" (CS:827).
@@ -285,10 +287,11 @@ Every question put to the user, and their answer. Managed by `kit-status decisio
 **Timeline impact:** none.
 
 ### D-16: After deleting the last placed clause while a locked clause is staged, where does focus go?            [blocks: T7 review fix]  [reversible: yes]
-**Status:** decided-by-hawthorne · **Raised:** 2026-12-07 by hawthorne · **Decided:** 2026-12-07
+**Status:** decided · **Raised:** 2026-12-07 by hawthorne · **Decided:** 2026-12-08
+**Answer (user):** Option A, confirmed by Trevor at the 2026-12-08 check-in (Hawthorne chose it overnight on S5).
+**Unblocked:** T7 review fix
 **Answer (Hawthorne, review in the morning):** Option A. extends D-14's own rule (the control in the clause input's place) to the locked-staged case it left out.
   To reverse: change the locked-staged branch of clauseInputOrButton in ConstructSentence.jsx and its locator in e2e/tests/student/a11y/focus-builder.spec.ts. (cost: about 5 lines and one e2e run.)
-**Unblocked:** T7 review fix
 **Why it matters now:** S5 review finding 2: in that state focus drops to `<body>` (SC 2.4.3). D-14 covers "a clause still staged" by `#staged-clause-input`, but a locked staged clause has no input and the Clause button is not rendered either, so D-14 names no element.
 **Context:**
 - design.md:174 "Delete clause | next clause's Move button, else previous, else the clause input".
@@ -303,3 +306,31 @@ Every question put to the user, and their answer. Managed by `kit-status decisio
   What would change it: the user preferring a single fixed target for every "clause input" fallback.
   If it turns out wrong: one locator in focus-builder.spec.ts and one branch in `clauseInputOrButton`.
 **Timeline impact:** none.
+
+### D-17: Should a staged token edit's commit and cancel get a focus successor?            [blocks: T18 (next ConstructSentence.jsx task)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-08 by lead · **Decided:** 2026-12-08
+**Answer (user):** Option: A
+  Why: Trevor, at the 2026-12-08 check-in. Same pattern T7 built (`queueFocus` and ids), and T18 edits ConstructSentence.jsx next. design.md's focus table gains the row "Token edit commit or cancel | the token's button; if the commit emptied it, the clause input", and plan.md T18 gains its focus-builder.spec.ts test.
+  Reverse: delete the design.md row, the T18 bullet in plan.md, the focus-builder.spec.ts test and the token branch of the focus successor in ConstructSentence.jsx.
+  Cost: about 10 product lines and one test; about 0.5 h on T18 (S6).
+**Unblocked:** T18 (next ConstructSentence.jsx task)
+**Why it matters now:** Enter or Escape in a staged clause's token edit unmounts the focused input, and focus falls
+to `<body>` (reviewer probe "record: staged token edit …"). T7 left it alone because design.md's table names chip
+edits only. T18 is the next task that may edit `ConstructSentence.jsx`.
+**Context:**
+- design.md:171: "Chip edit commit or cancel | the chip …". There is no token row. R12 (requirements.md:124-126)
+  binds only the rows in the table.
+- R8 and design.md:132 treat chips and tokens as separate controls. `handleTokenEditCommit`/`Cancel`
+  (CS.jsx:588-610) are unchanged from base.
+- This is a 2.4.3 failure that T15's manual audit would catch.
+**Options:**
+  A. Add a row "Token edit commit or cancel | the token's button; if the commit emptied it, the clause input", plus a
+     test in focus-builder.spec.ts, implemented in T18. About 10 product lines and 1 test.
+  B. Leave it for T15's audit to find.
+  C. Defer: same as B. This is the default.
+**Recommendation:** A, because it is the same pattern T7 already built (`queueFocus` and ids), and T18 is in this file
+next. Confidence: high.
+  What would change it: if T18 is already over its size budget.
+  If it turns out wrong: delete one table row and one test.
+**Timeline impact:** A adds about 0.5 h to T18. B and C: none now.
+

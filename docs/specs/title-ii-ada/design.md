@@ -169,6 +169,7 @@ it is transient, as `selectedWord` and `dragOverPosition` already are.
 | Clear position | that position's place button |
 | Clear All | first word button in the first basket |
 | Chip edit commit or cancel | the chip; if the commit emptied it, as for Remove chip |
+| Token edit commit or cancel (a staged clause's token) | the token's button; if the commit emptied it, the clause input (D-17) |
 | Lock clause | the new clause's "Move" button |
 | Discard staged clause | the clause input |
 | Delete clause | next clause's Move button, else previous, else the clause input |
