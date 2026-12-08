@@ -8,6 +8,7 @@
 .cs__action-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   margin-bottom: 1.5rem;
   padding-bottom: 1.2rem;
@@ -68,7 +69,13 @@
   }
 
   @media (max-width: $mobile) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // Let the tracks shrink below their content's min-content width, so a long word or label wraps
+  // instead of pushing the page sideways (R28).
+  > * {
+    min-width: 0;
   }
 }
 
@@ -819,6 +826,10 @@
   @media (max-width: $mobile) {
     grid-template-columns: 1fr;
   }
+
+  > * {
+    min-width: 0;
+  }
 }
 
 .cs__basket {
@@ -895,6 +906,8 @@
 }
 
 .cs__word-btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 0.4rem 1.2rem;
   font-size: 1.4rem;
   // inherits .draggable-btn base styles

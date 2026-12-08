@@ -5,7 +5,7 @@ learning tool. Students pick a course and section, open an assignment their inst
 built in `gc-admin`, and construct German sentences by dragging vocabulary words into
 labeled sentence positions, with live grammar lookup, translation, and example sentences.
 
-- **Stack:** Create React App 3.0.1 · React 16.8 (class components) · Redux + redux-thunk · axios · SCSS
+- **Stack:** Create React App (react-scripts 5.0.1) · React 16.8 (class components) · Redux + redux-thunk · axios · SCSS
 - **Companion apps:** `gc-admin` (instructor authoring tool) · `services/rule-engine/` (FastAPI German NLP service, lives in this repo)
 - **Entry point:** `src/index.js` → `src/routes/index.js`
 
@@ -599,6 +599,35 @@ directly instead of through a downloaded file. It is permanently `disabled`, lab
 "coming in Phase 2.1", and has no implementation behind it; the exported file is the entire
 GC↔ECS integration today.
 
+### Keyboard model (title-ii-ada)
+
+Every builder operation has a keyboard path that gives the same `sentence`, `clauses` and export
+JSON as the pointer path (`e2e/tests/student/a11y/keyboard-builder.spec.ts` compares them). The
+drag-and-drop handlers are unchanged; the keyboard paths sit beside them.
+
+| Operation | Keyboard | Focus lands on |
+|---|---|---|
+| Choose a word | Enter or Space on a basket word button | stays on the word |
+| Place it | the position's **Place** button (visible text "Place", or "Select a word first" while none is selected; the full name is in `aria-label`) | the new chip (`cs-chip-<pos>-<n>`) |
+| Edit a chip | Enter on the chip opens its input; Enter or Tab commits, Escape cancels | the chip, or the Place button if the edit emptied it |
+| Remove a chip | the chip's remove button | the next chip, else the position's Place button |
+| Clear a position / Clear all | the position's clear button / `cs-clear-all` | Place button / first basket word |
+| Compose a clause | **+ Clause** button, then type; arrows move the caret between tokens, Backspace removes the token to the left, Enter commits the draft (on an empty input it locks) | the clause input |
+| Edit a token | Enter on a token opens it; Enter commits, Escape cancels | the token button, or the clause input when emptied |
+| Lock / discard | **Lock clause** / **Discard this clause** | the moving clause's button, or the clause input or **+ Clause** |
+| Place or move a clause | **Move clause** on the clause, then a **Place clause here** anchor | that clause's Move button |
+| Edit a placed clause | **Move clause**, then **Edit this clause** | the clause input |
+| Cancel moving | Escape anywhere in the action bar or layout (`handleBuilderKeyDown`) | that clause's Move button |
+| Delete a clause | its delete button | next placed clause, else the previous, else the clause input |
+
+Focus successors go through `queueFocus` (resolve an element after the state change commits), so
+focus never falls to `body`. A blur commit (clicking elsewhere) deliberately does not move focus.
+Results are spoken by `utils/announcer.js`: two persistent, visually hidden live regions,
+`role="status"` (polite: word and clause placed, word info, translation, examples ready, copied,
+exported) and `role="alert"` (assertive: translation or examples unavailable). The announcer is DOM
+only and never moves focus. German-bearing text (for example the sentence log) carries `lang="de"`;
+`lang.spec.ts` checks the selectors.
+
 ---
 
 ## 8. Styling
@@ -662,6 +691,14 @@ between `List.jsx` and `DragList.jsx`, and `DragList` pulls in the legacy `DragC
 Directions uses `DataList` with a plain object, which takes the `List` path, so the legacy
 container is imported but not exercised.
 
+**Lint.** The legacy paths above (all of `components/` in that table) sit under an `overrides` block
+in `package.json`'s `eslintConfig` with the 14 `jsx-a11y` rules turned `off`. They are out of scope
+for the accessibility work and do not render, so this excludes dead code and does not loosen a live
+check. Everything else, including `ConstructSentence.jsx`, has those rules at `error`. If you
+revive a legacy component, remove its override and fix it first. Note that `MainContainer` imports
+`Tray` and `PhraseBuilder` (and `DataList/DragList` imports `DragContainer`), so they are reached by
+the import graph although gated off at render time; the override covers them for that reason.
+
 Deleting the legacy tree is a real cleanup opportunity — roughly 1,800 of the app's ~10,300
 source lines — but it also removes the only keyboard-accessible dragging implementation
 (`accessibilityPlugin.js`), which the 2.0 builder has not replaced.
@@ -724,14 +761,37 @@ Most of that is in the legacy tree now.
 What the live 2.0 screens carry: a "Skip to main content" link in the Navbar, focus moved to
 `#main-root` and `document.title` updated on every page mount (`components/PageTemplate`),
 `aria-label`s on position slots that announce index, description and current contents, and
-`aria-label`s on chip-remove buttons. Native HTML5 drag-and-drop, however, is **not**
-keyboard-operable — chip editing is currently the only non-mouse path into a slot, and it
-requires a word to already be there. This is the biggest open accessibility gap.
+`aria-label`s on chip-remove buttons. The builder is fully keyboard-operable (§7, "Keyboard
+model"): drag-and-drop remains for the pointer, and every operation has a button path with a
+named focus successor and a live-region announcement.
 
-Clause composition is the one part of the 2.0 screen that is fully keyboard-operable: the
-**+ Clause** button is a real button, the composing tile is a text input, arrow keys walk the
-caret between tokens, backspace removes the token to the left, and Enter commits (then locks,
-on an empty input). Only *placing* the locked clause needs a mouse.
+**Target and gates.** The target is WCAG 2.1 AA (spec `docs/specs/title-ii-ada/`). Three gates
+hold it:
+
+- **axe.** `e2e/tests/student/a11y/axe.spec.ts` runs axe (tags `wcag2a`, `wcag2aa`, `wcag21a`,
+  `wcag21aa`, no rule disabled) on every state in `e2e/a11y/inventory.ts`, at 1280 and 320 px.
+  `e2e/a11y/pending.ts` is the baseline of rules a state still fails. It only shrinks, and a
+  new failure is fixed, never added. No `student/` key is left in it.
+- **Lint.** `eslintConfig.rules` in `package.json` sets 14 `jsx-a11y` rules to `error`
+  (click-events-have-key-events, no-static-element-interactions, interactive-supports-focus,
+  label-has-associated-control, alt-text and so on; the full list is in the spec's design.md
+  "Lint rules"). Lint runs with `--max-warnings 0`, and CRA 5 turns warnings into build errors under
+  `CI=true`. The §9 legacy paths are overridden `off` (see §9). Never add an `eslint-disable`.
+  One rule carries an option (D-24): `no-noninteractive-tabindex` allows `tags: ["aside"]`, because
+  the builder's two scrollable side panels (Word Info, Sentence Log) need `tabIndex="0"` to be
+  keyboard reachable (axe `scrollable-region-focusable`). In `ConstructSentence.jsx`, elements that
+  only take pointer drops or catch a bubbling Escape (`.cs__slot`, the staged and locked clause
+  spans, `.cs__action-bar`, `.cs__layout`, `.cs__position-slot`) are `role="presentation"`: their
+  keyboard paths are the Place and Move buttons. Each position's label (`Position N: …`) sits on
+  the `.cs__position` wrapper as `role="group"`, which also holds its Place button.
+- **Behaviour specs.** In `e2e/tests/student/a11y/`: keyboard-builder and keyboard-clauses
+  (keyboard equals pointer), focus, focus-builder and focus-token-edit (focus successors),
+  announce (live regions), lang, structure, states, pages, and visual (320 px reflow, text spacing
+  and 200% text).
+
+Run them all with `npm run test:e2e -- -g a11y` from the repo root (or `agent-verify e2e`, which
+also runs the contract check). One project: `npm run test:e2e -- --project=student -g a11y`.
+Colour contrast is also pinned by `src/utils/contrast.test.js` (Jest).
 
 Unsupported browsers are blocked at `src/index.js` with an override link.
 
@@ -745,8 +805,8 @@ triggers a pipeline in the companion `gc-student-built-files` repository, which 
 actual build and publish. The student app is served from the site root (no `homepage` field,
 unlike `gc-admin`'s `/admin`).
 
-`npm test` starts the CRA/Jest watcher. **There are no test files in the repository** — no
-`*.test.js`, no `setupTests.js`. Any testing work starts from zero.
+`npm test` starts the CRA/Jest watcher. Jest tests live beside the code (`*.test.js`, e.g.
+`utils/exportUtils.test.js`); `npm run test:ci` is the single-pass form. Browser tests are in `e2e/`.
 
 The app is on **react-scripts 5** (webpack 5). Two consequences beyond the gotchas above: the
 build no longer splits a vendor chunk, emitting a single `main.*.js`; and the dev overlay

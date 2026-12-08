@@ -445,3 +445,40 @@ next. Confidence: high.
 **Recommendation:** A: S6 stays scoped and the docs aren't made worse. Confidence: medium.
   What would change it: daily reliance on the styleguide, then B. If it turns out wrong: DataTable's docs stay stale until the follow-up.
 **Timeline impact:** none for A or C; B adds about 30 minutes today.
+
+### D-24: How should T9 clear the 8 jsx-a11y lint errors left in ConstructSentence.jsx?            [blocks: T9 (S7), M2]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (user):** A. Trevor at the S7 check-in: a small fix task owning ConstructSentence.jsx adds role=presentation to the five pointer-only/listener elements, role=group to .cs__position-slot (keeps its aria-label), and sets no-noninteractive-tabindex to [error, { tags: [aside] }] in student's eslintConfig, documented in design.md Lint rules; then T9 finishes on its committed config.
+**Unblocked:** T9 (S7), M2
+**Why it matters now:** T9 turns the 14 jsx-a11y rules on as errors, and student lint (`--max-warnings 0`) then fails with 8 errors, all in `ConstructSentence.jsx`. T9 doesn't own that file, and two of the errors conflict with a deliberate T7 choice, so a guess risks an axe regression or a loosened check.
+**Context:**
+- T9's config and docs are committed on `worktree-agent-a60a1871e5feb66fc` (21336f1), not merged. Lint: 8 errors, 0 warnings, legacy overrides verified dead (import walk).
+- 6 × `no-static-element-interactions`: CS:1047 staged slot span, 1157 editing clause span, 1189 locked clause `span draggable`, 1330 `.cs__action-bar` onKeyDown (Escape), 1382 `.cs__layout` onKeyDown, 1580 `.cs__position-slot` div with `aria-label` (drop handlers). Pointer-only drop targets or bubbling Escape listeners; the keyboard paths are the Place/Move buttons (T5/T6).
+- 2 × `no-noninteractive-tabindex`: CS:1384 and 1682, `<aside className="cs__panel" tabIndex="0">`, added by T7 (12d6f57) so the scrollable panels are keyboard reachable (axe `scrollable-region-focusable`, WCAG 2.1.1). Removing it risks that axe rule; `role="region"` does not satisfy the lint rule (still non-interactive). Plugin 6.10.2 accepts `{ roles: [...], tags: [...] }` options.
+- plan.md T9: "Any left means a task missed one. Fix it only if the file is unowned by a later task; otherwise park." The delegation rules park changes to §7 builder behaviour and any loosening of a check.
+**Options:**
+  A. A small fix task owning `ConstructSentence.jsx`: `role="presentation"` on the five pointer-only/listener elements, `role="group"` on `.cs__position-slot` (keeps its `aria-label`), and `no-noninteractive-tabindex` configured `["error", { tags: ["aside"] }]` in student's eslintConfig (scoped option, documented in design.md "Lint rules"), then rerun axe/focus specs and T9's verify. ~30 lines; reviewer checks §7 item by item.
+  B. As A, but restructure the panels (scroll container as an inner focusable element with role and label) instead of a rule option. More markup change; visual risk.
+  (C. defer — T9 stays parked, M2 slips a night; the lint gate isn't on.)
+**Recommendation:** A because the attribute changes don't touch §7 behaviour and the rule option is the narrowest way to keep T7's scrollable-panel stop. Confidence: medium.
+  What would change it: if you read a rule option as loosening (then B). If it turns out wrong: an axe or focus spec goes red on the fix task; revert the commit.
+**Timeline impact:** A: S7's T9 moves to the next night (about an hour of work). B: same night, more review. C: M2 slips until decided.
+
+### D-25: May T12 change `pages/dictionary/Dictionary.jsx` so a search with no match shows "No results"?            [blocks: T12 (S7)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (user):** A, confirmed by Trevor at the S7 check-in: keep T12's Dictionary.jsx No results edit; T19 fixes the Assignments and VocabList loaders.
+**Unblocked:** T12 (S7)
+**Answer (Hawthorne, review in the morning):** Option A. five-line change inside R23 on a page no running task holds; tasks run serially so T19 can't conflict
+  To reverse: revert the Dictionary.jsx hunk of T12's commit; the R23 test then fails again until T19 fixes it (cost: minutes; T19 re-does the same five lines)
+**Why it matters now:** T12's R23 test (`announce-search.spec.ts:152`) needs visible "No results" instead of the endless "Loading...". The announcement half is done in SearchFilter (T12's), but the visible text is rendered by `Dictionary.jsx:115-120`, which plan.md gives to T19 ("the rest of `pages/`"). Without it T12 can't pass its own verify.
+**Context:**
+- `Dictionary.jsx:115-120` renders `<div className="loader">Loading...</div>` whenever `filteredList` is empty, so a no-match search looks like loading forever (R23, requirements.md).
+- Implementer branch `worktree-agent-a762c596f11e5f468` (17e903f): admin Jest 251/251, admin e2e 192/193 (only R23 fails), VERIFY fast PASS.
+- Tasks run one at a time (plan.md "How the tasks run"), and T19 isn't in this stage, so a five-line edit can't conflict with it. Same pattern in `pages/assignments/Assignments.jsx:180` and `pages/vocablist/VocabList.jsx:206` is left to T19.
+**Options:**
+  A. T12 edits only the dictionary page's loader branch: "Loading..." while `words` hasn't loaded, visible "No results" (inside `main`) when loaded and nothing matches. ~5 lines; T19's hand-off notes the edit.
+  B. Park T12 until T19's stage owns the page. All of T12 (13 pending lines cleared, focus and tab work) waits a night.
+  (C. defer — same as B.)
+**Recommendation:** A because the change is tiny, inside R23, and serial tasks make the ownership line moot. Confidence: high.
+  What would change it: if T19 had already started on Dictionary.jsx (it hasn't). If it turns out wrong: T19's reviewer sees the edit; revert one hunk.
+**Timeline impact:** A: none. B: T12 and M3 slip a night.

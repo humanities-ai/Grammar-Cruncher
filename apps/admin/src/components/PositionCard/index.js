@@ -3,7 +3,6 @@ import PropTypes from "prop-types";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import RadioInput from "../../components/RadioInput";
 import Textarea from "../../components/Textarea";
-import uuid from "uuid";
 
 const PositionCard = props => {
   const handleUpBTN = e => {
@@ -22,18 +21,33 @@ const PositionCard = props => {
   };
 
   return (
-    <article className="card shadow--small block mb-50">
+    <article
+      className="card shadow--small block mb-50"
+      id={`position-card-${props.itemIndex}`}
+    >
       <div className="flex space-between mb-50">
         <h3 className="bold--lg">position {props.label}</h3>
 
         <div>
           {props.itemIndex !== 0 && (
-            <button className="secondary-btn mr-15" onClick={handleUpBTN}>
+            <button
+              type="button"
+              id={`position-${props.itemIndex}-up`}
+              aria-label={`Move position ${props.itemIndex + 1} up`}
+              className="secondary-btn mr-15"
+              onClick={handleUpBTN}
+            >
               <FontAwesomeIcon icon="arrow-up" />
             </button>
           )}
           {!props.lastIndex && (
-            <button className="secondary-btn" onClick={handleDownBTN}>
+            <button
+              type="button"
+              id={`position-${props.itemIndex}-down`}
+              aria-label={`Move position ${props.itemIndex + 1} down`}
+              className="secondary-btn"
+              onClick={handleDownBTN}
+            >
               <FontAwesomeIcon icon="arrow-down" />
             </button>
           )}
@@ -44,7 +58,7 @@ const PositionCard = props => {
         altFieldset={true}
         controlChange={props.controlSelectedOption}
         legend="Punctuation:"
-        name={uuid()}
+        name={`position-${props.itemIndex}-punctuation`}
         options={["comma", "period", "none"]}
         required={true}
         selectedOptions={[].concat(props.selectedOption)}
@@ -76,7 +90,7 @@ const PositionCard = props => {
             props.controlTextareaChange(event.target.value)
           }
           label="Help Text:"
-          name={uuid()}
+          name={`position-${props.itemIndex}-help-text`}
           required={true}
           resize={false}
           rows={5}
@@ -86,6 +100,8 @@ const PositionCard = props => {
       {props.itemIndex !== 0 && (
         <div className="flex flex-end">
           <button
+            type="button"
+            aria-label={`Delete position ${props.itemIndex + 1}`}
             className="negative-btn--high-contrast bold--md"
             onClick={handleDeleteBTN}
           >

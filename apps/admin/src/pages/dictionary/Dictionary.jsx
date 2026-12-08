@@ -115,6 +115,8 @@ class Dictionary extends Component {
           {filteredList.length ? (
             `            ${filteredList.length} 
             ${filteredList.length === 1 ? "Result found" : "Results found"}`
+          ) : words.length ? (
+            "No results"
           ) : (
             <div className="loader">Loading...</div>
           )}

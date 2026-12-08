@@ -29,6 +29,7 @@ const ModalDialog = props => {
         <h2 className="bold--lg">Preview</h2>
         <button
           type="button"
+          aria-label="Close preview"
           className="ReactModal__close-btn mb-15"
           onClick={controlCloseMessageModal}
         >

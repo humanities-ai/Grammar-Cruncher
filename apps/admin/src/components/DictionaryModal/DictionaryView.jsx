@@ -11,7 +11,6 @@ import {
   resetSearchFilter,
   updateFilteredList
 } from "../../actions/components/searchFilterActions";
-import uuid from "uuid";
 import SearchFilter from "../../components/SearchFilter";
 import Pagination from "../../components/Pagination";
 
@@ -66,7 +65,7 @@ class DictionaryView extends Component {
         </div>
         <div className="wordlist__container">
           {this.state.pageOfItems.map((word, index) => (
-            <div className="wordlist__item" key={uuid()}>
+            <div className="wordlist__item" key={`${word.spelling}-${index}`}>
               <button
                 type="button"
                 lang="de"

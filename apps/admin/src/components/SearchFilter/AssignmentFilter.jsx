@@ -4,7 +4,6 @@ import {
   addAssignmentFilter,
   removeAssignmentFilter
 } from "../../actions/components/searchFilterActions";
-import uuid from "uuid";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import PropTypes from "prop-types";
 
@@ -30,9 +29,9 @@ const AssignmentFilter = props => {
   };
 
   return (
-    <div key={uuid()}>
+    <div>
       <hr className="filter__hr" />
-      <dt role="heading" className="filter__category">
+      <dt role="heading" aria-level="3" className="filter__category">
         <button
           aria-controls={bodyID}
           aria-expanded={toggleValue}
@@ -61,7 +60,7 @@ const AssignmentFilter = props => {
                 mt-15
                 ${appliedFilters.includes(filter) && "filter-btn--selected"}
               `}
-              key={uuid()}
+              key={filter}
               onClick={() => handleAppliedFilter(filter)}
             >
               {filter}

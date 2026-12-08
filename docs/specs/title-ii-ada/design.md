@@ -239,7 +239,8 @@ Added to each app's `eslintConfig.rules`, as `error`:
 - `jsx-a11y/interactive-supports-focus`
 - `jsx-a11y/label-has-associated-control`
 - `jsx-a11y/control-has-associated-label`
-- `jsx-a11y/no-noninteractive-tabindex`
+- `jsx-a11y/no-noninteractive-tabindex` (student: `["error", { "tags": ["aside"] }]`, D-24 A: the
+  builder's scrollable `<aside>` panels keep `tabIndex="0"` for axe `scrollable-region-focusable`)
 - `jsx-a11y/role-has-required-aria-props`
 - `jsx-a11y/aria-proptypes`
 - `jsx-a11y/no-autofocus`
