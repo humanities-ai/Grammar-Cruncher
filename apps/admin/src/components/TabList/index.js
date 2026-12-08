@@ -7,88 +7,60 @@ class TabList extends Component {
 
   componentDidMount() {
     const { children } = this.props;
-    const list = [];
-    document.addEventListener("keydown", this.handleTab);
-    children.map((item, index) =>
-      list.push({
-        tabID: uuid(),
-        sectionID: uuid(),
-        selected: index === 0 ? true : false,
-        tabIndex: index === 0 ? "0" : "-1"
-      })
-    );
+    const list = children.map((item, index) => ({
+      tabID: uuid(),
+      sectionID: uuid(),
+      selected: index === 0,
+      tabIndex: index === 0 ? "0" : "-1"
+    }));
     this.setState({ list, index: 0 });
   }
 
-  componentWillUnmount() {
-    document.removeEventListener("keydown", this.handleTab);
-  }
-
-  handleTab = e => {
-    const key = e.which || e.keyCode;
-    const direction = this.handleDirection(key);
-
-    if (direction) {
-      this.state.list.map(item => {
-        if (item.tabID === document.activeElement.id) {
-          return this.handleKeyNav(direction);
-        }
-        return undefined;
-      });
-    }
-  };
-
-  handleDirection = key => {
-    switch (key) {
-      case 37:
-        return -1;
-      case 39:
-        return 1;
-      case 40:
-        return 1;
-      case 38:
-        return -1;
-      default:
-        return false;
-    }
-  };
-
-  handleKeyNav = direction => {
-    const index = this.handleIndex(direction);
-
-    this.setState({ index }, () => this.handleShowSection(this.state.index));
-  };
-
-  handleIndex = direction => {
+  // Arrow keys on the tablist (not the document) move focus and selection together.
+  handleKeyDown = e => {
     const { list, index } = this.state;
+    let next;
 
-    if (list.length - 1 < index + direction) {
-      return index;
-    } else if (0 > index + direction) {
-      return index;
-    } else {
-      return index + direction;
+    switch (e.key) {
+      case "ArrowRight":
+      case "Right":
+        next = (index + 1) % list.length;
+        break;
+      case "ArrowLeft":
+      case "Left":
+        next = (index - 1 + list.length) % list.length;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = list.length - 1;
+        break;
+      default:
+        return;
     }
+
+    e.preventDefault();
+    this.handleShowSection(next, () => {
+      const tab = document.getElementById(this.state.list[next].tabID);
+      if (tab) {
+        tab.focus();
+      }
+    });
   };
 
-  handleShowSection = index => {
-    this.setState({
-      list: this.state.list.map((item, i) => {
-        if (i === index) {
-          return {
-            ...item,
-            selected: true,
-            tabIndex: "0"
-          };
-        }
-
-        return {
+  handleShowSection = (index, callback) => {
+    this.setState(
+      {
+        index,
+        list: this.state.list.map((item, i) => ({
           ...item,
-          selected: false,
-          tabIndex: "-1"
-        };
-      })
-    });
+          selected: i === index,
+          tabIndex: i === index ? "0" : "-1"
+        }))
+      },
+      callback
+    );
   };
 
   render() {
@@ -97,7 +69,11 @@ class TabList extends Component {
 
     return (
       <div className="shadow--small tablist">
-        <ul role="tablist" className="tablist__header">
+        <ul
+          role="tablist"
+          className="tablist__header"
+          onKeyDown={this.handleKeyDown}
+        >
           {children.map(
             (item, index) =>
               list && (
@@ -110,6 +86,7 @@ class TabList extends Component {
                     type="button"
                     id={list[index].tabID}
                     role="tab"
+                    aria-controls={list[index].sectionID}
                     aria-selected={list[index].selected}
                     tabIndex={list[index].tabIndex}
                     onClick={() => this.handleShowSection(index)}

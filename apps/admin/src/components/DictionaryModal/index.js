@@ -57,6 +57,7 @@ class DictionaryModal extends Component {
           )}
           <button
             type="button"
+            aria-label="Close dictionary"
             className="ReactModal__close-btn"
             onClick={controlCloseDictionaryModal}
           >

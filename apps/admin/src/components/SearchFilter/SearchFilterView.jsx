@@ -50,6 +50,7 @@ class SearchFilterView extends Component {
     const desktopBTN = (
       <div className="search-bar--desktop mr-25">
         <button
+          aria-expanded={!!toggleFilter}
           aria-label="Filter menu"
           className={`
             bold--md
@@ -65,6 +66,7 @@ class SearchFilterView extends Component {
     const mobileBTN = (
       <div className="search-bar--mobile mt-25">
         <button
+          aria-expanded={!!toggleFilter}
           aria-label="Filter menu"
           className={`
             bold--md

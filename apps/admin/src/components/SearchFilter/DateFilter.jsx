@@ -58,7 +58,7 @@ class DateFilter extends Component {
     return (
       <div key={key}>
         <hr className="filter__hr" />
-        <dt role="heading" className="filter__category">
+        <dt role="heading" aria-level="3" className="filter__category">
           <button
             aria-controls={bodyID}
             aria-expanded={toggleValue}
