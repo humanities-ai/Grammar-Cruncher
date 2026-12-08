@@ -461,3 +461,21 @@ next. Confidence: high.
 **Recommendation:** A because the attribute changes don't touch §7 behaviour and the rule option is the narrowest way to keep T7's scrollable-panel stop. Confidence: medium.
   What would change it: if you read a rule option as loosening (then B). If it turns out wrong: an axe or focus spec goes red on the fix task; revert the commit.
 **Timeline impact:** A: S7's T9 moves to the next night (about an hour of work). B: same night, more review. C: M2 slips until decided.
+
+### D-25: May T12 change `pages/dictionary/Dictionary.jsx` so a search with no match shows "No results"?            [blocks: T12 (S7)]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (Hawthorne, review in the morning):** Option A. five-line change inside R23 on a page no running task holds; tasks run serially so T19 can't conflict
+  To reverse: revert the Dictionary.jsx hunk of T12's commit; the R23 test then fails again until T19 fixes it (cost: minutes; T19 re-does the same five lines)
+**Unblocked:** nothing else
+**Why it matters now:** T12's R23 test (`announce-search.spec.ts:152`) needs visible "No results" instead of the endless "Loading...". The announcement half is done in SearchFilter (T12's), but the visible text is rendered by `Dictionary.jsx:115-120`, which plan.md gives to T19 ("the rest of `pages/`"). Without it T12 can't pass its own verify.
+**Context:**
+- `Dictionary.jsx:115-120` renders `<div className="loader">Loading...</div>` whenever `filteredList` is empty, so a no-match search looks like loading forever (R23, requirements.md).
+- Implementer branch `worktree-agent-a762c596f11e5f468` (17e903f): admin Jest 251/251, admin e2e 192/193 (only R23 fails), VERIFY fast PASS.
+- Tasks run one at a time (plan.md "How the tasks run"), and T19 isn't in this stage, so a five-line edit can't conflict with it. Same pattern in `pages/assignments/Assignments.jsx:180` and `pages/vocablist/VocabList.jsx:206` is left to T19.
+**Options:**
+  A. T12 edits only the dictionary page's loader branch: "Loading..." while `words` hasn't loaded, visible "No results" (inside `main`) when loaded and nothing matches. ~5 lines; T19's hand-off notes the edit.
+  B. Park T12 until T19's stage owns the page. All of T12 (13 pending lines cleared, focus and tab work) waits a night.
+  (C. defer — same as B.)
+**Recommendation:** A because the change is tiny, inside R23, and serial tasks make the ownership line moot. Confidence: high.
+  What would change it: if T19 had already started on Dictionary.jsx (it hasn't). If it turns out wrong: T19's reviewer sees the edit; revert one hunk.
+**Timeline impact:** A: none. B: T12 and M3 slip a night.
