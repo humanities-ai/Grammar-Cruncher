@@ -6,7 +6,7 @@ input[type="checkbox"] {
 }
 
 input[type="checkbox"]:focus + .label--checkbox::before {
-  box-shadow: 0 0 0 0.1rem $blue-50;
+  box-shadow: 0 0 0 0.2rem $blue-40;
 }
 
 input[type="checkbox"]:checked + .label--checkbox::before {
