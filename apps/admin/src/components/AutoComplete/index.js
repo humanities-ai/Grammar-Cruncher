@@ -38,6 +38,7 @@ const AutoComplete = props => {
           controlClear={controlClear}
           controlUpdate={controlUpdate}
           keyName={keyName}
+          label={label}
           lang={lang}
           list={list}
           placeholder={placeholder}

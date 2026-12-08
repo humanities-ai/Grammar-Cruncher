@@ -10,15 +10,14 @@ import {
   routeRemoveClassFilter,
   routeRemoveDateFilter
 } from "../../actions/components/searchFilterActions";
-import uuid from "uuid";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import PropTypes from "prop-types";
 
 const Button = props =>
-  props.filter.appliedFilters.map(appliedFilter => (
+  props.filter.appliedFilters.map((appliedFilter, i) => (
     <button
       className="filter-btn--applied bold--sm mr-15 mt-15"
-      key={uuid()}
+      key={`${appliedFilter}-${i}`}
       onClick={() =>
         props.removeFilter(appliedFilter).then(() => props.controlFilter())
       }
@@ -59,7 +58,7 @@ const AppliedFilters = props => {
           case "AlphabeticalFilter":
             return (
               <Button
-                key={uuid()}
+                key={filter}
                 filter={props[filter]}
                 removeFilter={removeAlphabeticalFilter}
                 controlFilter={controlFilter}
@@ -68,7 +67,7 @@ const AppliedFilters = props => {
           case "AssignmentFilter":
             return (
               <Button
-                key={uuid()}
+                key={filter}
                 filter={props[filter]}
                 removeFilter={removeAssignmentFilter}
                 controlFilter={controlFilter}
@@ -77,7 +76,7 @@ const AppliedFilters = props => {
           case "ClassFilter":
             return (
               <Button
-                key={uuid()}
+                key={filter}
                 filter={props[filter]}
                 removeFilter={routeRemoveClassFilter}
                 controlFilter={controlFilter}
@@ -86,7 +85,7 @@ const AppliedFilters = props => {
           case "DateFilter":
             return (
               <Button
-                key={uuid()}
+                key={filter}
                 filter={props[filter]}
                 removeFilter={routeRemoveDateFilter}
                 controlFilter={controlFilter}
@@ -95,7 +94,7 @@ const AppliedFilters = props => {
           case "GradeFilter":
             return (
               <Button
-                key={uuid()}
+                key={filter}
                 filter={props[filter]}
                 removeFilter={removeGradeFilter}
                 controlFilter={controlFilter}
@@ -104,7 +103,7 @@ const AppliedFilters = props => {
           case "POSFilter":
             return (
               <Button
-                key={uuid()}
+                key={filter}
                 filter={props[filter]}
                 removeFilter={removePOSFilter}
                 controlFilter={controlFilter}
@@ -113,7 +112,7 @@ const AppliedFilters = props => {
           case "PublishedFilter":
             return (
               <Button
-                key={uuid()}
+                key={filter}
                 filter={props[filter]}
                 removeFilter={removePublishedFilter}
                 controlFilter={controlFilter}

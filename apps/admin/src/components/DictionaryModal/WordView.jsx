@@ -27,7 +27,7 @@ const POS = ({
   vocabList
 }) => (
   <section className="mb-50">
-    <h2>{list[0].spelling}</h2>
+    <h2 lang="de">{list[0].spelling}</h2>
     <div className="bold--md">
       {`
         ${capitalizeFirstLetter(pos.toLowerCase())} 

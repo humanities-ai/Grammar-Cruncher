@@ -9,6 +9,7 @@ const Search = props => {
   const {
     controlClear,
     controlUpdate,
+    label,
     lang,
     list,
     keyName,
@@ -34,7 +35,43 @@ const Search = props => {
     onChange: (event, { newValue }) => controlUpdate(newValue),
     type: "text",
     placeholder: placeholder,
+    // A placeholder is not a label: name the box (the name keeps the placeholder text).
+    "aria-label": label || placeholder,
     lang
+  };
+
+  // react-autowhatever already renders the listbox (the inner ul), so the wrapper it hands us must
+  // not be a second one nested inside it. The library gives no prop for the inner listbox's name or
+  // the combobox's aria-controls, so both are set as the wrapper's ref is attached.
+  const renderSuggestionsContainer = ({ containerProps, children }) => {
+    const rest = Object.assign({}, containerProps);
+    const ref = rest.ref;
+    delete rest.role;
+    delete rest.ref;
+    return (
+      <div
+        {...rest}
+        ref={node => {
+          if (typeof ref === "function") {
+            ref(node);
+          }
+          if (!node) {
+            return;
+          }
+          const listbox = node.querySelector('[role="listbox"]');
+          if (listbox) {
+            listbox.setAttribute("aria-label", label || placeholder);
+          }
+          // The combobox container (role set by the library) also needs aria-controls.
+          const combobox = node.closest('[role="combobox"]');
+          if (combobox) {
+            combobox.setAttribute("aria-controls", containerProps.id);
+          }
+        }}
+      >
+        {children}
+      </div>
+    );
   };
 
   return (
@@ -45,6 +82,7 @@ const Search = props => {
     onSuggestionsClearRequested={config.handleClearSuggestions}
     getSuggestionValue={config.handleSuggestionValue}
     renderSuggestion={config.handleRenderSuggestion}
+    renderSuggestionsContainer={renderSuggestionsContainer}
     inputProps={inputProps}
     focusInputOnSuggestionClick={false}
   />
@@ -70,6 +108,7 @@ Search.propTypes = {
   controlClear: PropTypes.func.isRequired,
   controlUpdate: PropTypes.func.isRequired,
   keyName: PropTypes.string.isRequired,
+  label: PropTypes.string,
   lang: PropTypes.string.isRequired,
   list: PropTypes.array.isRequired,
   placeholder: PropTypes.string.isRequired,

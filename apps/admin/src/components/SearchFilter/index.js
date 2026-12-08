@@ -14,6 +14,7 @@ import {
   typeCheck
 } from "../../utils/searchFilterUtils";
 import { compareArr } from "../../utils/arrUtils";
+import { announce } from "../../utils/announcer";
 import SearchFilterView from "./SearchFilterView";
 import PropTypes from "prop-types";
 
@@ -49,9 +50,16 @@ class SearchFilter extends Component {
     updateToggleFilter(false);
 
     if (searchObj.match) {
+      announce("1 result");
       updateFilteredList([searchObj.result])
       return updateMatchedObj(searchObj.result, true);
     } else {
+      const found = searchObj.result.length;
+      announce(
+        found === 0
+          ? "No results"
+          : `${found} ${found === 1 ? "result" : "results"}`
+      );
       updateFilteredList(searchObj.result);
       return updateMatchedObj({}, false);
     }
@@ -75,7 +83,16 @@ class SearchFilter extends Component {
       if (appliedFilters.length) {
         switch (filter) {
           case "POSFilter":
-            return (tempList = compareArr(appliedFilters, tempList, posKey));
+            // A word's `pos` is a string on some backends (the mock) and an array on others;
+            // compareArr only reads arrays.
+            return (tempList = tempList.filter(
+              item =>
+                compareArr(
+                  appliedFilters,
+                  [{ [posKey]: [].concat(item[posKey]) }],
+                  posKey
+                ).length > 0
+            ));
           case "AlphabeticalFilter":
             return (tempList = alphabeticalFilter(
               appliedFilters[0],
