@@ -848,7 +848,7 @@ const ADMIN: PageState[] = [
     },
     ready: async (page) => {
       await expect(page).toHaveURL(/\/admin\/courses$/);
-      await visible(page.getByText('Success: Course successfully added!'));
+      await visible(page.locator('#alertmsg').getByText('Success: Course successfully added!'));
     },
   },
   {
