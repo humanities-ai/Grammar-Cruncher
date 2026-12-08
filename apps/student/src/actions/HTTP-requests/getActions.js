@@ -143,19 +143,27 @@ export const getExamples = (text) => (dispatch) => {
     });
 };
 
+let translationSeq = 0;
+
 export const getTranslation = (text) => (dispatch) => {
   if (!text || !text.trim()) {
+    translationSeq += 1;
     dispatch({ type: GET_TRANSLATION, payload: null });
     return Promise.resolve();
   }
+  const seq = ++translationSeq;
   const url = `${RULE_ENGINE_URL}/translate?text=${encodeURIComponent(text)}`;
   return axios
     .get(url)
     .then(({ data }) => {
-      dispatch({ type: GET_TRANSLATION, payload: data });
+      if (seq === translationSeq) {
+        dispatch({ type: GET_TRANSLATION, payload: data });
+      }
     })
     .catch(() => {
-      dispatch({ type: GET_TRANSLATION, payload: { translation: null, error: true } });
+      if (seq === translationSeq) {
+        dispatch({ type: GET_TRANSLATION, payload: { translation: null, error: true } });
+      }
     });
 };
 
