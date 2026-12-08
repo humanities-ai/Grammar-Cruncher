@@ -353,3 +353,23 @@ next. Confidence: high.
   What would change it: a paired night overrunning 8h twice.
   If it turns out wrong: unfinished tasks rerun as a new stage; undo is a re-plan.
 **Timeline impact:** A: forecast about 2026-12-15; B: about 2026-12-17. M4 (2027-01-03) holds either way.
+
+### D-19: May T18's D-17 token-edit focus test live in a new file, focus-token-edit.spec.ts, instead of focus-builder.spec.ts?            [blocks: T18 (S6)]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (Hawthorne, review in the morning):** Option A. test-file split inside the delegation rules; the guard blocked editing an existing test, and a new file weakens nothing.
+  To reverse: move the token-edit test block into e2e/tests/student/a11y/focus-builder.spec.ts (imports tokenInput, tokenTexts) and delete focus-token-edit.spec.ts, after Trevor allows test edits. (cost: about 10 minutes and one commit.)
+**Unblocked:** T18 (S6)
+**Why it matters now:** the kit's test guard (kit-guard-tests.sh) refused the test-writer's edit to the existing `e2e/tests/student/a11y/focus-builder.spec.ts`, and only Trevor can lift it (`.agent/allow-test-edits`). Without a decision T18 can't carry its D-17 row tonight.
+**Context:**
+- plan.md T18 "owns" lists focus-builder.spec.ts "only the new token-edit test (D-17)"; D-17 A (decisions.md) asks for "a test in focus-builder.spec.ts".
+- Delegation rules (run file): "May decide: splitting a task's tests across spec files"; naming and file layout inside a task's files.
+- The new file `e2e/tests/student/a11y/focus-token-edit.spec.ts` (test-writer commit 3ccaaf3) copies focus-builder.spec.ts's helpers and method, has `a11y` in its describe title, and is red now (focus lands on body). No other task touches it.
+- Moab S6 exit 2 names "the token-edit row of focus-builder.spec.ts"; with A it is checked against the new file instead, noted as such.
+**Options:**
+  A. Keep the test in the new file and add it to T18's owned files. Nothing existing is edited; same assertions.
+  B. Park T18 until Trevor allows test edits, then move the block into focus-builder.spec.ts.
+  (C. defer — same as B: T18 waits a night.)
+**Recommendation:** A because it is a test-layout split the delegation rules allow, it weakens nothing, and it keeps tonight's stage moving. Confidence: high.
+  What would change it: if Trevor wants every focus row in one file for the audit.
+  If it turns out wrong: move the test block into focus-builder.spec.ts (imports `tokenInput`, `tokenTexts`) and delete the new file; about 10 minutes.
+**Timeline impact:** A: none. B/C: T18 slips a night, S6 and the forecast move about a day.
