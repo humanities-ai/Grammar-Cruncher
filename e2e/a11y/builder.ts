@@ -92,7 +92,7 @@ export const WORDS_105 = [
 // edit has a chip to land on.
 export const WORDS_105_FIRST_PAGE = ['Studentin', 'Freund', 'fahren', 'arbeiten', 'morgen', 'heute'] as const;
 
-// The Recycle buttons' basket labels ("Recycle Wer? words").
+// The Recycle buttons' basket labels ("Recycle Vocab, Wer?"; T7 R16, D-15).
 export const RECYCLE_BASKETS = ['Wer?', 'Was?', 'Modifiers'] as const;
 export type RecycleBasket = (typeof RECYCLE_BASKETS)[number];
 
@@ -131,7 +131,7 @@ export const currentSentence = (page: Page) => page.locator('.cs__log-current .c
 export const copyButton = (page: Page) =>
   page.locator('.cs__action-bar').getByRole('button', { name: /^Copy/ });
 export const recycleButton = (page: Page, basket: RecycleBasket) =>
-  page.getByRole('button', { name: `Recycle ${basket} words`, exact: true });
+  page.getByRole('button', { name: `Recycle Vocab, ${basket}`, exact: true });
 
 // Chips (T6: buttons) and the chip edit input, named "Edit word, position {n}" (n 1-based).
 export const chipEditInput = (page: Page, n: number) =>
