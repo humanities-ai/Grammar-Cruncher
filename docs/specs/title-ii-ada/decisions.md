@@ -447,7 +447,9 @@ next. Confidence: high.
 **Timeline impact:** none for A or C; B adds about 30 minutes today.
 
 ### D-24: How should T9 clear the 8 jsx-a11y lint errors left in ConstructSentence.jsx?            [blocks: T9 (S7), M2]  [reversible: yes]
-**Status:** open · **Raised:** 2026-12-08 by hawthorne
+**Status:** decided · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (user):** A. Trevor at the S7 check-in: a small fix task owning ConstructSentence.jsx adds role=presentation to the five pointer-only/listener elements, role=group to .cs__position-slot (keeps its aria-label), and sets no-noninteractive-tabindex to [error, { tags: [aside] }] in student's eslintConfig, documented in design.md Lint rules; then T9 finishes on its committed config.
+**Unblocked:** T9 (S7), M2
 **Why it matters now:** T9 turns the 14 jsx-a11y rules on as errors, and student lint (`--max-warnings 0`) then fails with 8 errors, all in `ConstructSentence.jsx`. T9 doesn't own that file, and two of the errors conflict with a deliberate T7 choice, so a guess risks an axe regression or a loosened check.
 **Context:**
 - T9's config and docs are committed on `worktree-agent-a60a1871e5feb66fc` (21336f1), not merged. Lint: 8 errors, 0 warnings, legacy overrides verified dead (import walk).
@@ -463,10 +465,11 @@ next. Confidence: high.
 **Timeline impact:** A: S7's T9 moves to the next night (about an hour of work). B: same night, more review. C: M2 slips until decided.
 
 ### D-25: May T12 change `pages/dictionary/Dictionary.jsx` so a search with no match shows "No results"?            [blocks: T12 (S7)]  [reversible: yes]
-**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Status:** decided · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (user):** A, confirmed by Trevor at the S7 check-in: keep T12's Dictionary.jsx No results edit; T19 fixes the Assignments and VocabList loaders.
+**Unblocked:** T12 (S7)
 **Answer (Hawthorne, review in the morning):** Option A. five-line change inside R23 on a page no running task holds; tasks run serially so T19 can't conflict
   To reverse: revert the Dictionary.jsx hunk of T12's commit; the R23 test then fails again until T19 fixes it (cost: minutes; T19 re-does the same five lines)
-**Unblocked:** nothing else
 **Why it matters now:** T12's R23 test (`announce-search.spec.ts:152`) needs visible "No results" instead of the endless "Loading...". The announcement half is done in SearchFilter (T12's), but the visible text is rendered by `Dictionary.jsx:115-120`, which plan.md gives to T19 ("the rest of `pages/`"). Without it T12 can't pass its own verify.
 **Context:**
 - `Dictionary.jsx:115-120` renders `<div className="loader">Loading...</div>` whenever `filteredList` is empty, so a no-match search looks like loading forever (R23, requirements.md).
