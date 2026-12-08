@@ -497,3 +497,33 @@ next. Confidence: high.
 **Recommendation:** A because it meets R21 with the layout regions, keeps every locked test, and removing the fallback later is a small, separate change. Confidence: high.
   What would change it: a requirement that no region exists outside MainLayout. If it turns out wrong: a duplicate region would show in structure.spec or axe; undo by deleting the fallback and its tests in one task.
 **Timeline impact:** none for A; B or C moves S10 by a night.
+
+### D-27: May T13 make SearchFilter's visible "Filters:" label a level-2 heading, so filter panels stop skipping h1 → h3?            [blocks: T13 (S10)]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (Hawthorne, review in the morning):** Option A. one ARIA attribute pair on the visible "Filters:" label fixes R20's skipped level with no visual change.
+  To reverse: remove role="heading" aria-level="2" from the "Filters:" p in apps/admin/src/components/SearchFilter/SearchFilterView.jsx. (cost: a one-line change; structure.spec's filter states would fail again until fixed another way.)
+**Unblocked:** T13 (S10)
+**Why it matters now:** T13's new structure.spec (R20, "no skipped heading level") fails on dictionary-filters, vocablist-filters and assignments-filters at both widths: the page h1 is followed by the filter categories' `role="heading" aria-level="3"`. The fix sits in `components/SearchFilter/`, T12's (finished) component, outside T13's owned files.
+**Context:** requirements.md R20 (one h1, no skipped levels; section titles are headings); plan.md T13 owns R20's structure.spec; `apps/admin/src/components/SearchFilter/SearchFilterView.jsx:121` renders a visible `<p className="bold--md filter__name">Filters:</p>` above the `<dl>`; the seven `*Filter.jsx` files use `<dt role="heading" aria-level="3">` (T12). T12 merged in efebb41.
+**Options:**
+  A. In SearchFilterView.jsx only, add `role="heading" aria-level="2"` to the existing "Filters:" `<p>`. ARIA-only, no visual change; gives h1 → h2 "Filters:" → h3 categories. One line in a file outside T13's list.
+  B. Change the seven `aria-level="3"` to `"2"`. Seven files; categories become peers of page sections.
+  (C. defer — park T13 until morning.)
+**Recommendation:** A because it is one ARIA attribute on a label already shown, matches R20's "section titles are headings", and leaves T12's category markup alone. Confidence: high.
+  What would change it: a design.md heading outline that says otherwise (none found). If it turns out wrong: screen-reader heading list shows "Filters:" as h2; undo by removing two attributes.
+**Timeline impact:** none for A or B; C moves S10 by a night.
+
+### D-28: Should the `admin/alert-after-save` inventory state's `ready` scope its "Success" text to the `#alertmsg` banner?            [blocks: T13 (S10)]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (Hawthorne, review in the morning):** Option A. scoping to the visible banner keeps ready proving the state and avoids strict-mode errors once the live region repeats the text.
+  To reverse: restore the unscoped page.getByText locator in e2e/a11y/inventory.ts alert-after-save ready. (cost: a one-line revert.)
+**Unblocked:** T13 (S10)
+**Why it matters now:** T13 makes the persistent `#gc-announcer` region repeat the alert text. The state's `ready` uses an unscoped `page.getByText('Success: Course successfully added!')`, which then matches two elements and throws Playwright's strict-mode error, failing axe.spec and structure.spec for that state at both widths.
+**Context:** `e2e/a11y/inventory.ts:849-852` (T2's file); plan.md T13 implementation notes (layout region mirrors `state.alert.message`; Alert keeps its banner); journal 2026-12-08T04:17 [S6] lesson (announcer regions repeat visible text; scope to the panel); D-20 (hawthorne) changed a student state's `ready` for the same kind of product-text change.
+**Options:**
+  A. Scope the locator to the banner: `page.locator('#alertmsg').getByText('Success: Course successfully added!')`. Still proves the state (the visible banner after redirect); test-writer edits it in T13.
+  B. Use `.first()` on the unscoped locator. Less precise: could pass on the hidden region alone.
+  (C. defer — park T13 until morning.)
+**Recommendation:** A because it keeps `ready` proving the visible state, follows the S6 lesson, and loosens nothing. Confidence: high.
+  What would change it: Alert's banner losing the `#alertmsg` id (T13 keeps it). If it turns out wrong: that state's setup times out; undo is a one-line revert.
+**Timeline impact:** none for A or B; C moves S10 by a night.
