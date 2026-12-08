@@ -412,3 +412,19 @@ next. Confidence: high.
   What would change it: if Trevor prefers the shorter plan.md wording for the audit/ACR.
   If it turns out wrong: drop "row: " in DataTable's name builder, update failure-signal.spec.ts:143 with test edits allowed, and update inventory.ts's two 'Edit row' lines. About 15 minutes.
 **Timeline impact:** A: none. B/C: T11 slips a night, and S6 exit 5 slips with it.
+
+### D-22: Should review finding N1 (stale DataTable delete record) be fixed before the S6 PR, or after it?            [blocks: S6 PR, S7 prep]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-08 by lead · **Decided:** 2026-12-08
+**Answer (user):** A (Trevor, 2026-12-08 check-in). Fixed on the S6 branch (merge 80fb762): 2ba12cd (N1), 7eebc13 (review R1: the list pages drop the record only on an actual cancel, via DataTable's cancelPendingDelete), a6d27f0 (review F1: also on a refused DELETE); specs review-s6-n1, -keys and -failed. Delta review: pass. VERIFY full PASS, VERIFY e2e PASS (372 passed, contract 14/14).
+**Unblocked:** S6 PR, S7 prep
+**Why it matters now:** the S6 evidence said NOT READY only because of N1, so S6 couldn't go to review and S7 would have to stack on an unmerged branch.
+**Context:**
+- N1 (Low, confirmed): `apps/admin/src/components/DataTable/index.js:14-20` `touchPending` refreshes `pendingDelete.at` on every click and key press, so a cancelled delete's record never expires. A later list change that drops that row while focus is on `<body>` moves focus to a row control. Repro: cancel a delete, wait 35 s, filter by "vocab list" (`.agent/review/ship-title-ii-ada-s6/delta/zz-review-s6-delta-admin.spec.ts`). The finding-10 fix introduced it.
+- The fix is small: clear `pendingDelete` on cancel, or refresh `at` only while `.ReactModal__Content` is open, plus a cancel-wait-filter regression spec (evidence, "Open: N1").
+- T11 owns `DataTable/index.js`; T12 (S7) doesn't (plan.md:880-886). The reviewer says T12's stable filter keys remove the trigger it found, and N1 should land before T19's finding 9.
+**Options:**
+  A. Fix now, on the S6 branch, this morning: a one-task fix, re-review of the delta, gate re-run (~11 min e2e). S6 then merges clean, and S7 starts from the merged base. Costs about an hour of daytime.
+  B. Open the S6 PR now with N1 listed as a known Low issue; add the fix to S7 by giving T12 `DataTable/index.js` for it (a campaign/plan edit you approve). S7 starts tonight either way.
+  C. Defer to T19 (S11), with finding 9: the bug lives three more nights.
+**Recommendation:** A, because it's a one-line cause and S6's PR then carries no known regression it introduced. Confidence: medium. What would change it: no time this morning, then B. If it turns out wrong: the cancel-wait-filter spec fails; undo is one revert.
+**Timeline impact:** A: none if done before tonight. B: S7 gets slightly bigger. C: none.
