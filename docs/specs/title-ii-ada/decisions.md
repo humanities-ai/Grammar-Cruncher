@@ -482,3 +482,18 @@ next. Confidence: high.
 **Recommendation:** A because the change is tiny, inside R23, and serial tasks make the ownership line moot. Confidence: high.
   What would change it: if T19 had already started on Dictionary.jsx (it hasn't). If it turns out wrong: T19's reviewer sees the edit; revert one hunk.
 **Timeline impact:** A: none. B: T12 and M3 slip a night.
+
+### D-26: Should T13 keep announcer.js's create-if-missing fallback, which plan.md says to drop?            [blocks: T13 (S10)]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Answer (Hawthorne, review in the morning):** Option A. meets R21 through the layout regions and keeps every locked announcer test; no test is loosened.
+  To reverse: delete the create-if-missing branch in apps/admin/src/utils/announcer.js and supersede the three fallback tests in announcer.test.js in one task. (cost: one small task (about 20 lines) plus a decision to unlock the test file.)
+**Unblocked:** T13 (S10)
+**Why it matters now:** plan.md T13 says `announcer.js` "drops T12's create-if-missing fallback", but T12's locked `announcer.test.js` pins that fallback in three tests. Dropping it means editing a locked test, which the delegation rules park.
+**Context:** plan.md T13 implementation notes ("announcer.js finds them by id and drops T12's create-if-missing fallback"); `apps/admin/src/utils/announcer.test.js:118-160` (regions created once when `#gc-announcer` is missing; reuse of a layout-rendered `#gc-announcer`); journal 2026-12-08T20:28 [S7] quirk says keep the fallback or supersede those tests by decision. The module already reuses a layout region by id, and finds the alert twin by `.main__announcer[role="alert"]`, so with MainLayout rendering both, the fallback never runs on a laid-out page.
+**Options:**
+  A. Keep the fallback. MainLayout renders `#gc-announcer` and a `.main__announcer` alert twin; announce() reuses them, and only creates its own on pages without the layout (NoLayout, tests). No test changes. Cost: ~10 dead-in-practice lines.
+  B. Drop the fallback and rewrite the three locked tests. Needs the test guard and an edit to a locked test: a park.
+  (C. defer — park T13 until morning; S10 delivers nothing.)
+**Recommendation:** A because it meets R21 with the layout regions, keeps every locked test, and removing the fallback later is a small, separate change. Confidence: high.
+  What would change it: a requirement that no region exists outside MainLayout. If it turns out wrong: a duplicate region would show in structure.spec or axe; undo by deleting the fallback and its tests in one task.
+**Timeline impact:** none for A; B or C moves S10 by a night.
