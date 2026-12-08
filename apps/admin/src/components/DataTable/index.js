@@ -11,16 +11,24 @@ const PENDING_MS = 30000;
 // The 30 s window runs from the user's last click or key press in the confirm dialog,
 // not from when it opened: a confirmation read slowly (a screen reader) is still a
 // confirmation. The confirm click is such an interaction, so the window restarts when
-// it lands. A click or key press outside any dialog means the user has moved on (a
-// cancelled delete, or anything after the dialog closed): drop the record, or a later
-// list change that hides the row would move focus as if it had been deleted (N1).
+// it lands. Interaction outside the dialog leaves the window alone, so it ends 30 s
+// after the dialog closed (N1: refreshing on every interaction kept a record alive for
+// ever). Interaction outside it does not drop the record either: react-modal returns
+// focus to the row's Delete button while the DELETE is in flight, and a key press there
+// is not a cancel (N1 review, R1). A cancel is: the page calls cancelPendingDelete().
 const touchPending = event => {
   if (!pendingDelete) return;
   const target = event && event.target;
-  const inDialog =
-    target && target.closest && target.closest(".ReactModal__Content");
-  if (inDialog) pendingDelete.at = Date.now();
-  else pendingDelete = null;
+  if (target && target.closest && target.closest(".ReactModal__Content")) {
+    pendingDelete.at = Date.now();
+  }
+};
+
+// The page's confirm dialog closed without deleting (Cancel, Escape, overlay click, or
+// an "in use" alert): nothing is waiting for a refetch, so a later list change that
+// hides the row must not move focus as if it had been deleted (N1).
+export const cancelPendingDelete = () => {
+  pendingDelete = null;
 };
 if (typeof document !== "undefined") {
   document.addEventListener("click", touchPending, true);
