@@ -112,6 +112,10 @@ class SelectCourse extends Component {
                 }
                 bold--md 
               `}
+            aria-disabled={this.state.sectionSearchObj ? undefined : "true"}
+            onClick={(e) => {
+              if (!this.state.sectionSearchObj) e.preventDefault();
+            }}
             to={{
               pathname: `/assignments`,
               search: `c=${encodeURIComponent(

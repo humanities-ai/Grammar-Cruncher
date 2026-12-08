@@ -251,12 +251,17 @@ findSectionAssignments = () => {
                   <span className="reg--lg">{sectionName}</span>
                 </p> */}
                 <span className="bold--lg">Choose Your Assignment</span>
-                <p className="bold--md mb-5">Sort by:</p>
+                <p className="bold--md mb-5" id="assignments-sort-label">
+                  Sort by:
+                </p>
               </div>
               <div
+                role="group"
+                aria-labelledby="assignments-sort-label"
                 style={{
                   display: "inline-flex",
-                  whiteSpace: "nowrap",
+                  flexWrap: "wrap",
+                  maxWidth: "100%",
                 }}
               >
                 <button
@@ -269,6 +274,7 @@ findSectionAssignments = () => {
                       : "group-btn__left"
                   }
                 `}
+                  aria-pressed={selectedFilter === "modules"}
                   onClick={() => this.handleFilter("modules")}
                 >
                   Modules
@@ -282,6 +288,7 @@ findSectionAssignments = () => {
                     : "group-btn__mid"
                 }
               `}
+                  aria-pressed={selectedFilter === "due"}
                   onClick={() => this.handleFilter("due")}
                 >
                   Due Date
@@ -295,6 +302,7 @@ findSectionAssignments = () => {
                     : "group-btn__right"
                 }
               `}
+                  aria-pressed={selectedFilter === "start"}
                   onClick={() => this.handleFilter("start")}
                 >
                   Start Date
@@ -319,8 +327,10 @@ findSectionAssignments = () => {
           <div className="flex space-between wrap inset">
             <div>
               <span className="bold--lg">Choose Your Assignment</span>
-              <p className="bold--md mb-5">Sort by:</p>
-              <div>
+              <p className="bold--md mb-5" id="assignments-sort-label">
+                  Sort by:
+                </p>
+              <div role="group" aria-labelledby="assignments-sort-label">
                 <button
                   className={`
                 bold--md
@@ -330,6 +340,7 @@ findSectionAssignments = () => {
                     : "group-btn__left"
                 }
               `}
+                  aria-pressed={selectedFilter === "modules"}
                   onClick={() => this.handleFilter("modules")}
                 >
                   Modules
@@ -343,6 +354,7 @@ findSectionAssignments = () => {
                   : "group-btn__mid"
               }
             `}
+                  aria-pressed={selectedFilter === "due"}
                   onClick={() => this.handleFilter("due")}
                 >
                   Due Date
@@ -356,6 +368,7 @@ findSectionAssignments = () => {
                   : "group-btn__right"
               }
             `}
+                  aria-pressed={selectedFilter === "start"}
                   onClick={() => this.handleFilter("start")}
                 >
                   Start Date

@@ -53,9 +53,12 @@ class Directions extends Component {
               <strong>Word Info</strong> panel on the left.
             </li>
             <li>
-              Drag a word from a basket into a numbered position slot in the{" "}
-              <strong>Sentence Building Field</strong>. You can add multiple
-              words to the same slot.
+              Place a word in a numbered position slot in the{" "}
+              <strong>Sentence Building Field</strong> with the keyboard: select
+              the word in a basket, then press Enter or Space on that
+              position&apos;s <strong>Place</strong> button. With a mouse or
+              touch, drag the word from the basket onto the slot instead. You
+              can add multiple words to the same slot.
             </li>
             <li>
               Click a word chip inside a slot to edit its text, or click the{" "}
