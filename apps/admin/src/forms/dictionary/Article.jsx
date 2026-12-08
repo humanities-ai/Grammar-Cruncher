@@ -34,9 +34,9 @@ class Article extends Component {
   render() {
     return (
       <React.Fragment>
-        <p id="articleInfo" className="bold--lg mb-50" tabIndex="-1">
+        <h2 id="articleInfo" className="bold--lg mb-50" tabIndex="-1">
           Article Info: Step 2 of 2
-        </p>
+        </h2>
         <input
           checked={this.props.negativeSelection.length}
           id="dictionary-form-negative"

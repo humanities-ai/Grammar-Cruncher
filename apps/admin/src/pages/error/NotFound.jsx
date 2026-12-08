@@ -2,12 +2,27 @@ import React from "react";
 import { NavLink } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
+const skipToMain = e => {
+  const main = document.getElementById("main");
+  if (main) {
+    e.preventDefault();
+    main.focus();
+  }
+};
+
 const NotFound = () => {
   document.title = "404: Page Not Found - Grammar Cruncher";
 
   return (
     <div className="error-page">
-      <div className="container center-children full-screen-height">
+      <a className="nav__skip-link" href="#main" onClick={skipToMain}>
+        Skip to main content
+      </a>
+      <main
+        id="main"
+        className="container center-children full-screen-height"
+        tabIndex="-1"
+      >
         <section className="m-auto">
           <h1>Hmm, that page doesn’t seem to exist.</h1>
           <div className="bold--md">
@@ -26,7 +41,7 @@ const NotFound = () => {
             Home
           </NavLink>
         </section>
-      </div>
+      </main>
     </div>
   );
 };

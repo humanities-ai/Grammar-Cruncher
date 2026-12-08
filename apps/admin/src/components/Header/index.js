@@ -8,7 +8,7 @@ const Header = props => (
     <div className="container">
       <div className="grid header-margin">
         <div className=" col-7--desktop  col-6--tablet col-12--mobile">
-          <h1 className="title">{props.pageTitle}</h1>
+          <h1 id="page-title" className="title" tabIndex="-1">{props.pageTitle}</h1>
         </div>
         {props.primaryBtn.path && (
           <div className="center-children col-5--desktop col-6--tablet col-12--mobile">

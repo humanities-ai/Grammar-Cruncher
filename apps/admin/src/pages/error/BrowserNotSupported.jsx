@@ -2,12 +2,23 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
+const skipToMain = e => {
+  const main = document.getElementById("main");
+  if (main) {
+    e.preventDefault();
+    main.focus();
+  }
+};
+
 const BrowserNotSupported = () => {
   document.title = "Browser Not Supported - Grammar Cruncher";
 
   return (
     <div className=" error-page not-supported__container">
-      <div>
+      <a className="nav__skip-link" href="#main" onClick={skipToMain}>
+        Skip to main content
+      </a>
+      <main id="main" tabIndex="-1">
         <div className="not-supported__icon-container">
           <FontAwesomeIcon
             className="not-supported__red-alert not-supported__icon"
@@ -50,7 +61,7 @@ const BrowserNotSupported = () => {
             Continue to Site
           </Link>
         </section>
-      </div>
+      </main>
     </div>
   );
 };

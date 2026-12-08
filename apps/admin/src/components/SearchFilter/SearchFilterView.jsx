@@ -118,7 +118,9 @@ class SearchFilterView extends Component {
         {toggleFilter && (
           <div className="filter mt-25">
             <div className="filter__name-container">
-              <p className="bold--md filter__name">Filters:</p>
+              <p className="bold--md filter__name" role="heading" aria-level="2">
+                Filters:
+              </p>
               <button
                 aria-label="Close filter menu"
                 className="filter__close"

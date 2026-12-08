@@ -145,7 +145,7 @@ class Vocab extends Component {
 
     return (
       <React.Fragment>
-        <h2 id="vocab" className="bold--lg mb-50">
+        <h2 id="vocab" className="bold--lg mb-50" tabIndex="-1">
           Add Vocab List: Step 3 of 5
         </h2>
         <DataTable
