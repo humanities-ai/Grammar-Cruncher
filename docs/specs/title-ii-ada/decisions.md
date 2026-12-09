@@ -709,3 +709,23 @@ This affects every admin form. T19's fix round didn't take it because the messag
 **Recommendation:** B, because it keeps the rule at full strength for future code and the change is four attributes with unchanged names. Confidence: medium.
   What would change it: DataTable tests pinning the exact attributes. If it turns out wrong: an axe or name test fails tonight; revert the four attributes and take A.
 **Timeline impact:** A/B: none. C: S12 parks T14, about +1 night.
+
+### D-38: May T17's footer-link test live in new files, `e2e/tests/<app>/a11y/footer.spec.ts`, instead of the two existing `axe.spec.ts` files?            [blocks: T17 (S12, tonight)]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-09 by hawthorne · **Decided:** 2026-12-09
+**Answer (Hawthorne, review in the morning):** Option A. The guard locks axe.spec.ts (D-9 A); a new a11y spec file matches D-19 A and meets exit 3.
+  To reverse: Move the footer test from the two footer.spec.ts files into the two axe.spec.ts files and delete the new files. (cost: About ten minutes by hand, with the guard unlocked by Trevor.)
+**Unblocked:** T17 (S12, tonight)
+**Why it matters now:** plan.md T17 puts its footer test in both `axe.spec.ts` files, but the test guard locks every existing spec file, so a test-writer edit there is refused and T17 can't start.
+**Context:**
+- plan.md T17 "owns" lists both `axe.spec.ts` files "as an exception to new files only".
+- D-9 A (Trevor): `PROTECTED_TESTS` keeps every `*.spec.*` file locked; only the harness files are editable.
+- D-19 A (hawthorne, S6) settled the same conflict for T18 by putting the test in a new file.
+- Campaign delegation: "Splitting a task's tests across spec files" may be decided.
+- S12 exit 3 asks that "both apps' a11y specs assert a footer link named Accessibility"; a new file under `e2e/tests/<app>/a11y/` with `a11y` in its describe title is an a11y spec and runs under `-g a11y`.
+**Options:**
+  A. New `e2e/tests/student/a11y/footer.spec.ts` and `e2e/tests/admin/a11y/footer.spec.ts`, each looping over that app's inventory states at both widths, with the same setup as `axe.spec.ts` and the plan's assertion. No locked file changes.
+  B. Unlock the guard for tonight (`.agent/allow-test-edits`) — unlocks every assertion for the whole run; Trevor's call, not the night's.
+  (C. defer — park T17, and T14 waits behind it; S12 ships nothing.)
+**Recommendation:** A because it matches D-19, keeps the guard on, and meets exit 3 as written. Confidence: high.
+  What would change it: Trevor wanting the test inside `axe.spec.ts` itself. If it turns out wrong: move the test body into `axe.spec.ts` by hand, about ten minutes.
+**Timeline impact:** none for A; C moves S12 by a night.
