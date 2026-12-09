@@ -168,11 +168,12 @@ New owners for files tasks.md leaves unowned. Each is also in its task's **owns*
   - T22: `pages/dictionary/BulkAddWords.jsx`, `pages/assignments/Assignments.jsx` and `forms/vocabList/VocabList.jsx` (T19's),
     after T21 (D-35 B, D-36 B).
   - T23: `components/PartOfSpeech/{Article,Noun}.jsx` (T19's), after T22 (D-36 B).
+  - T24: `routes/index.js`, after T23 (D-39 A).
 
 ## How the tasks run (rules for every task)
 
 - **One task at a time, in dependency order, even inside a two-task stage.** S2 runs T3 then T4, S7 T8 then T9,
-  S8 T10 then T11, S12 T17 then T14, S13 T20, T21, T22 then T23. The second task's branch is cut after the first merges into the stage
+  S8 T10 then T11, S12 T17 then T14, S13 T20, T21, T22 then T23, S14 T24 then T15. The second task's branch is cut after the first merges into the stage
   branch. Two reasons:
   - **e2e ports are fixed.** Every `webServer` has `reuseExistingServer: true` on 3100-3102
     (`e2e/playwright.config.ts`). A second worktree's e2e run would test the first worktree's dev servers and
@@ -362,7 +363,8 @@ include the serial order inside two-task stages (rules above). Milestones: every
 | T21 | M | T20 | M3,M4 | Admin required fields marked invalid with a visible message (F2) |
 | T22 | M | T21 | M3,M4 | Admin S11 Low follow-ups: bulk-add announcements, Assignments, vocab keys |
 | T23 | S | T22 | M4 | Admin Article view blank page, Noun case cells |
-| T15 | M | T14,T23 | M4 | Manual audit checklist |
+| T24 | S | T23 | M4 | Admin unknown sub-paths render NotFound |
+| T15 | M | T14,T23,T24 | M4 | Manual audit checklist |
 | T16 | L | T15 | M4 | ACRs and known exceptions |
 
 ## Stages and size check
@@ -382,7 +384,7 @@ include the serial order inside two-task stages (rules above). Milestones: every
 | S11 | T19 | L: the input components, about 13 form and page files, `aria-invalid`, `lang`, disabled-looking controls. | Fits (D-8 A). |
 | S12 | T17, T14 | T17 S; T14 M, plus closing M3. | Fits, unless admin 320 px reflow needs real fixes (risk under T14). |
 | S13 | T20, T21, T22, T23 | S + M + M + S (D-31 A, D-36 B): four admin e2e runs in series, about 7 min each. | Fits, tight. If it runs short, the last unfinished task moves to S14 ahead of T15. |
-| S14 | T15 | T15 docs (D-36 B moved it out of S13). | Fits. |
+| S14 | T24, T15 | T24 S (D-39 A): one admin e2e run; then T15 docs (D-36 B moved it out of S13). | Fits. If S13 left a task, it runs first and T24 still fits. |
 | S15 | T16 | Docs, about 500 lines across two ACRs, plus fix tasks from Trevor's results (added at the check-in, as campaign.md says). | Fits if the audit finds little. |
 
 ## Tasks
@@ -1164,11 +1166,37 @@ dictionary view, and the Article bug blanks the app.
 - **verify:** (T23) `npm run test:e2e -- --project=admin && agent-verify fast`
 - **risk:** low. View-only; the Edit link's state must stay as it is.
 
+### T24. Admin unknown sub-paths render NotFound (D-39 A)
+Added at the 2026-12-09 check-in from the S12 journal lesson and review probe. Not a WCAG finding on its own, but
+a mistyped admin URL shows a page with no heading, landmarks, footer or 404 message, and T15's audit would meet it.
+- **goal:** an unknown path under a known admin section (`/admin/dictionary/nope`, `/admin/courses/nope`, and the
+  same under sections, vocab lists and assignments) renders the same NotFound page, in `NoLayout`, that
+  `/admin/nope` renders today; every known route renders as before.
+- **size / milestones:** S (product about 20 lines; tests about 40). M4.
+- **owns** (in `apps/admin/src/`, after T23): `routes/index.js`; in `e2e/`, new inventory states in
+  `e2e/a11y/inventory.ts` (a harness file, editable under D-9 A) and the new `e2e/tests/admin/routes.spec.ts`.
+- **deps:** T23 (S13 merged, or S14 stacked on it).
+- **tests first:**
+  - `routes.spec.ts` (`admin routes`): for one unknown sub-path per section, the NotFound heading shows, there is
+    exactly one `main` and one `contentinfo`, and the footer's Accessibility link is present; each section's index
+    and one deeper known route (`/admin/dictionary/add`, `/admin/assignments/add`) still render their page heading.
+    The review probe (`.agent/review/ship-title-ii-ada-s12/zz-review-s12-admin-subpath.spec.ts`) shows the shape.
+  - Add `/admin/dictionary/nope` (and at most one more section) to the admin inventory, with a `ready` locator on
+    the NotFound heading. As a new state it must pass axe, `structure.spec.ts`, `footer.spec.ts` and the admin
+    `visual.spec.ts` with no `pending.ts` entry.
+- **implementation notes:** each section's `Route` (`path="/admin/<section>"`) renders a `React.Fragment` of exact
+  `RouteContainer`s, so an unknown sub-path matches the section and renders nothing; the outer `Switch` never
+  reaches its NotFound fallback. Replace each `React.Fragment` with a `Switch` that ends in the same
+  `<RouteContainer component={NotFound} layout={NoLayout} />` (react-router-dom 5). Keep the `/admin` prefixes and
+  `package.json` `homepage` exactly as they are (AGENTS.md: change both or neither).
+- **verify:** (T24) `npm run test:e2e -- --project=admin && agent-verify fast`
+- **risk:** low. Routing only; every existing route keeps its path and layout, and the admin e2e suite covers them.
+
 ### T15. Manual audit checklist (R1, R34; D-5 A)
 - **goal:** a checklist Trevor can run in a day, covering what no automated check covers.
 - **size / milestones:** M (docs). M4.
 - **owns:** `docs/accessibility/manual-checklist.md`. `manual-results-<date>.md` is Trevor's.
-- **deps:** T14, T23 (alone in S14; D-36 B).
+- **deps:** T14, T23, T24 (after T24 in S14; D-36 B, D-39 A). The checklist covers T24's new inventory state.
 - **content:**
   - One row per inventory state × method:
     - keyboard only;

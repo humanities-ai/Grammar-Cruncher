@@ -219,6 +219,12 @@ Each task is about 200 lines of change or less.
   - Owns `apps/admin/src/components/PartOfSpeech/{Article,Noun}.jsx` and the new
     `e2e/tests/admin/pos-views.spec.ts`. Runs after T22, before T15 (S14).
     Verify: `npm run test:e2e -- --project=admin`, `agent-verify fast`.
+- [ ] T24: **Admin unknown sub-paths render NotFound (D-39 A).** Added at the 2026-12-09 check-in, from the S12 journal.
+  - `/admin/dictionary/nope` and other unknown paths under a known section render a blank page (no 404, landmarks
+    or footer), because each section in `routes/index.js` renders a `React.Fragment`, not a `Switch` with a fallback.
+  - Owns `apps/admin/src/routes/index.js`, new admin states in `e2e/a11y/inventory.ts` and the new
+    `e2e/tests/admin/routes.spec.ts`. Runs after T23, first in S14, before T15.
+    Verify: `npm run test:e2e -- --project=admin`, `agent-verify fast`.
 - [ ] T15: **Manual audit (R1, R34). Trevor runs it (D-5 = A), before 2027-01-03.**
   - Write `docs/accessibility/manual-checklist.md`: keyboard-only walkthrough of every inventory
     state; NVDA + Firefox, NVDA + Chrome and VoiceOver + Safari (macOS and iOS) script; 200% and

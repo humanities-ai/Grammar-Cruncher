@@ -219,6 +219,7 @@ class DataTable extends Component {
                       scope="col"
                     >
                       <input
+                        aria-labelledby={`${this.state.selectAllID}-label`}
                         checked={selectAllChecked}
                         id={this.state.selectAllID}
                         name="select-all"
@@ -229,6 +230,7 @@ class DataTable extends Component {
                       <label
                         className="label--checkbox"
                         htmlFor={this.state.selectAllID}
+                        id={`${this.state.selectAllID}-label`}
                       >
                         <span className="hidden">Select all</span>
                       </label>
@@ -300,6 +302,7 @@ class DataTable extends Component {
                 {addOns.includes("select") && (
                   <td className="datatable__cell">
                     <input
+                      aria-labelledby={`${row.id}-label`}
                       checked={selectedRows.includes(row.id)}
                       id={row.id}
                       name="select-row"
@@ -307,7 +310,11 @@ class DataTable extends Component {
                       type="checkbox"
                       value="Select row"
                     />
-                    <label className="label--checkbox" htmlFor={row.id}>
+                    <label
+                      className="label--checkbox"
+                      htmlFor={row.id}
+                      id={`${row.id}-label`}
+                    >
                       <span className="hidden">{nameOf("Select", row)}</span>
                     </label>
                   </td>
@@ -381,6 +388,7 @@ class DataTable extends Component {
         {addOns.includes("select") && (
           <React.Fragment>
             <input
+              aria-labelledby={`${this.state.selectAllID}-m-label`}
               checked={selectAllChecked}
               id={`${this.state.selectAllID}-m`}
               name="select-all"
@@ -391,6 +399,7 @@ class DataTable extends Component {
             <label
               className="label--checkbox mt-15"
               htmlFor={`${this.state.selectAllID}-m`}
+              id={`${this.state.selectAllID}-m-label`}
             >
               <span>Select all</span>
             </label>
@@ -412,6 +421,7 @@ class DataTable extends Component {
             {addOns.includes("select") && (
               <div className="datalist-card__header">
                 <input
+                  aria-labelledby={`${row.id}-m-label`}
                   checked={selectedRows.includes(row.id)}
                   id={`${row.id}-m`}
                   name="select-row"
@@ -419,7 +429,11 @@ class DataTable extends Component {
                   type="checkbox"
                   value="Select row"
                 />
-                <label className="label--checkbox" htmlFor={`${row.id}-m`}>
+                <label
+                  className="label--checkbox"
+                  htmlFor={`${row.id}-m`}
+                  id={`${row.id}-m-label`}
+                >
                   <span>Select row</span>
                   <span className="hidden">: {item(row)}</span>
                 </label>

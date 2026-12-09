@@ -709,3 +709,43 @@ This affects every admin form. T19's fix round didn't take it because the messag
 **Recommendation:** B, because it keeps the rule at full strength for future code and the change is four attributes with unchanged names. Confidence: medium.
   What would change it: DataTable tests pinning the exact attributes. If it turns out wrong: an axe or name test fails tonight; revert the four attributes and take A.
 **Timeline impact:** A/B: none. C: S12 parks T14, about +1 night.
+
+### D-38: May T17's footer-link test live in new files, `e2e/tests/<app>/a11y/footer.spec.ts`, instead of the two existing `axe.spec.ts` files?            [blocks: T17 (S12, tonight)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-09 by hawthorne · **Decided:** 2026-12-09
+**Answer (user):** Confirmed, option A (Trevor, 2026-12-09 check-in): keep the footer-link tests in the two new `footer.spec.ts` files.
+**Unblocked:** T17 (S12, tonight)
+**Answer (Hawthorne, review in the morning):** Option A. The guard locks axe.spec.ts (D-9 A); a new a11y spec file matches D-19 A and meets exit 3.
+  To reverse: Move the footer test from the two footer.spec.ts files into the two axe.spec.ts files and delete the new files. (cost: About ten minutes by hand, with the guard unlocked by Trevor.)
+**Why it matters now:** plan.md T17 puts its footer test in both `axe.spec.ts` files, but the test guard locks every existing spec file, so a test-writer edit there is refused and T17 can't start.
+**Context:**
+- plan.md T17 "owns" lists both `axe.spec.ts` files "as an exception to new files only".
+- D-9 A (Trevor): `PROTECTED_TESTS` keeps every `*.spec.*` file locked; only the harness files are editable.
+- D-19 A (hawthorne, S6) settled the same conflict for T18 by putting the test in a new file.
+- Campaign delegation: "Splitting a task's tests across spec files" may be decided.
+- S12 exit 3 asks that "both apps' a11y specs assert a footer link named Accessibility"; a new file under `e2e/tests/<app>/a11y/` with `a11y` in its describe title is an a11y spec and runs under `-g a11y`.
+**Options:**
+  A. New `e2e/tests/student/a11y/footer.spec.ts` and `e2e/tests/admin/a11y/footer.spec.ts`, each looping over that app's inventory states at both widths, with the same setup as `axe.spec.ts` and the plan's assertion. No locked file changes.
+  B. Unlock the guard for tonight (`.agent/allow-test-edits`) — unlocks every assertion for the whole run; Trevor's call, not the night's.
+  (C. defer — park T17, and T14 waits behind it; S12 ships nothing.)
+**Recommendation:** A because it matches D-19, keeps the guard on, and meets exit 3 as written. Confidence: high.
+  What would change it: Trevor wanting the test inside `axe.spec.ts` itself. If it turns out wrong: move the test body into `axe.spec.ts` by hand, about ten minutes.
+**Timeline impact:** none for A; C moves S12 by a night.
+
+### D-39: Which stage, if any, fixes the blank page on mistyped admin sub-paths (`/admin/dictionary/nope`)?            [blocks: S14 prep (campaign re-plan)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-09 by lead · **Decided:** 2026-12-09
+**Answer (user):** Option A (Trevor, 2026-12-09 check-in): a new T24 in S14, beside T15, fixes the blank admin sub-path page before the manual audit.
+**Unblocked:** S14 prep (campaign re-plan)
+**Why it matters now:** No task owns it, S13 already has four tasks, and Trevor's manual audit (between S14 and S15) would meet a page with no 404, landmarks or footer.
+**Context:**
+- Cause: `apps/admin/src/routes/index.js` wraps each section (`/admin/dictionary`, `/admin/courses`, ...) in a non-exact `Route` whose `render` returns a `React.Fragment`, so an unknown sub-path matches the section and renders nothing; the top-level NotFound fallback is never reached. `/admin/nope` works.
+- S12 review probe: `.agent/review/ship-title-ii-ada-s12/run-5-probe-S.log` (dictionary/nope and courses/nope fail, admin/nope passes); S12 journal lesson, 2026-12-09.
+- No S13 task owns `routes/index.js` (plan.md T20-T23). S14 is T15 only, a docs task.
+- T23 (D-36 B) set the precedent: a non-WCAG bug is fixed when the audit would meet it.
+- Size (a guess): a `Switch` with a NotFound fallback per section, about 20 lines, plus one inventory state and an e2e check.
+**Options:**
+  A. New T24 in S14, beside T15: no file overlap, the night has room, fixed before the audit. Needs a campaign.md re-plan and `moab approve`.
+  B. New T24 in S13 as a fifth task: same fix, but risks overrunning the 8h night.
+  C. Leave it out of the campaign: a repo follow-up, listed as a known issue in the ACR.
+**Recommendation:** A because it costs no schedule and lands before the audit. Confidence: medium.
+  What would change it: Trevor wanting the campaign kept to WCAG work only (then C). If it turns out wrong: revert one merge commit.
+**Timeline impact:** none for A or C; B may push S13's leftovers a night.

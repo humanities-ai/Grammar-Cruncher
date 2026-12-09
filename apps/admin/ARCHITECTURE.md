@@ -560,14 +560,42 @@ BEM-ish (`datatable__cell`, `form-container__btn--right`, `alert--warning`). The
 
 ## 12. Accessibility
 
-Better than average, and worth preserving: `PageTemplate` moves focus to `#main-root` and
-updates `document.title` on every page; the `Alert` is an `aria-live="polite" role="status"`
-region that takes focus when its message changes; `DataTable` uses `role="grid"`, real
-`<caption>`/`scope` markup and exposes horizontal scrolling to keyboard users with a
-conditional `tabIndex`; `TabList` implements the ARIA tab pattern with arrow-key navigation;
-`ModalDialog` and `DictionaryModal` use `react-modal` with `contentLabel` and
-`setAppElement`; form steps rely on native HTML5 validation, so error messaging comes from the
-browser. Every multi-step form focuses its step container on mount.
+The target is WCAG 2.1 AA (spec `docs/specs/title-ii-ada/`). What the screens carry: `PageTemplate`
+updates `document.title` and moves focus to the page `h1` on every page; backend alerts are spoken
+by `components/Alert/AlertAnnouncer` through the body-level live regions in `utils/announcer.js`
+(polite for success and warning, assertive for errors; they outlive route remounts, and mounting
+only records the current alert); `DataTable` uses real `<caption>`/`scope` markup, exposes
+horizontal scrolling to keyboard users with a conditional `tabIndex`, and names every select
+checkbox through `aria-labelledby` pointing at its label (ids end in `-label`, and `-m-label`
+for the mobile list, so they stay unique per row); `TabList` implements the ARIA tab pattern;
+`ModalDialog` and `DictionaryModal` use `react-modal` with `contentLabel` and `setAppElement`.
+Every multi-step form focuses its step container on mount. Every page's footer has an
+Accessibility link (`NoLayout` included).
+
+**Gates.**
+
+- **axe.** `e2e/tests/admin/a11y/axe.spec.ts` runs axe (tags `wcag2a`, `wcag2aa`, `wcag21a`,
+  `wcag21aa`, no rule disabled) on every admin state in `e2e/a11y/inventory.ts`, at 1280 and
+  320 px. `e2e/a11y/pending.ts` is the baseline of rules a state still fails. It only shrinks, a
+  new failure is fixed and never added, and it is now empty (`PENDING = {}`).
+- **Lint.** `eslintConfig.rules` in `package.json` sets 14 `jsx-a11y` rules to `error`
+  (click-events-have-key-events, no-static-element-interactions, interactive-supports-focus,
+  label-has-associated-control, control-has-associated-label, alt-text and so on; the list is in
+  the spec's design.md "Lint rules"). Admin lint gates on errors, so a violation turns CI red.
+  There is no legacy override and no rule option. Never add an `eslint-disable`.
+- **Behaviour specs**, all in `e2e/tests/admin/a11y/`: focus and focus-steps (focus moves),
+  announce and announce-search (live regions), forms, datatable, structure, footer, and visual
+  (320 px reflow, text spacing and 200% text).
+
+Run them all with `npm run test:e2e -- -g a11y` from the repo root (or `agent-verify e2e`, which
+also runs the contract check). Admin only: `npm run test:e2e -- --project=admin -g a11y`.
+
+**Reflow (R28).** The page never scrolls sideways at 320 px or at 200% text. The layout columns use
+`minmax(0, 1fr)` (`base/grid.scss`) so a wide child cannot stretch `.main` or a `.grid` track;
+`.datalist` is capped at its container; long words in dashboard cards and bulk-import cells wrap
+(`overflow-wrap: anywhere`). A data table may scroll inside its own `overflow-x: auto` container
+(`.table-container`), never on the page. Give new tables one, and give new fixed `height`s a
+`min-height` instead: text must not be clipped at 200%.
 
 ---
 
