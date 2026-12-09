@@ -14,8 +14,11 @@ const Article = props => {
     })
     .includes(false);
 
-  let emptySingularList = props.singular.length === undefined ? false : true;
-  let emptyPluralList = props.plural.length === undefined ? false : true;
+  // A record without case tables (e.g. the seeded "der") has no singular/plural.
+  const emptySingularList = !props.singular || props.singular.length === undefined ? false : true;
+  const emptyPluralList = !props.plural || props.plural.length === undefined ? false : true;
+  const cap = value =>
+    typeof value === "string" ? capitalizeFirstLetter(value) : value;
   const caseOutput = list => {
     const obj = {};
 
@@ -176,14 +179,14 @@ const Article = props => {
                 definition: props.definition,
                 pos: "Article",
                 links: !noLinks && props.link,
-                gender: capitalizeFirstLetter(props.gender),
-                grammaticalcase: capitalizeFirstLetter(props.grammaticalcase),
+                gender: cap(props.gender),
+                grammaticalcase: cap(props.grammaticalcase),
                 interrogative: props.interrogative === "1" ? "True" : "False",
-                number: capitalizeFirstLetter(props.number),
+                number: cap(props.number),
                 definite: Number(props.definite),
                 negative: Number(props.negative),
-                person: capitalizeFirstLetter(props.person),
-                proximity: capitalizeFirstLetter(props.proximity)
+                person: cap(props.person),
+                proximity: cap(props.proximity)
               }
             }}
           >

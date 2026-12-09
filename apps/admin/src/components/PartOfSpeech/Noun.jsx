@@ -13,11 +13,12 @@ const pluralityObj = obj => {
     return undefined;
   }
 
+  const stripped = {};
   for (let key in obj) {
-    obj[key] = obj[key].substr(obj[key].indexOf(" ") + 1);
+    stripped[key] = obj[key].substr(obj[key].indexOf(" ") + 1);
   }
 
-  return obj;
+  return stripped;
 };
 
 const Noun = props => {
