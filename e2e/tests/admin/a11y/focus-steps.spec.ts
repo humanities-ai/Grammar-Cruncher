@@ -16,6 +16,11 @@ import { blockRuleEngine, localOnly } from '../../../a11y/fixtures/rule-engine';
 // No test may throw a page error. Data: the e2e mock's seed (apps/admin/mock-backend/seed.js); the
 // vocab list walk POSTs one empty list to the e2e mock (reseeded each suite start). Nothing else
 // is saved. Synthetic data only.
+// Review-fix round (S10 review F3, .agent/review-title-ii-ada-s10.md): the NotFound page is a route
+// too. Loading an unknown /admin URL, and coming Back to it after its Home link, focuses its h1,
+// which carries tabindex="-1", as the student NotFound does (apps/student/src/pages/NotFound.jsx).
+// Proven from the keyboard: Tab from the focused h1 reaches the page's Home link, the next tabbable
+// after it, where a page left focused on <body> would reach the skip link first.
 
 const RUN = Date.now().toString(36).slice(-6).toUpperCase();
 
@@ -242,4 +247,43 @@ test.describe('a11y focus-steps (admin)', () => {
     await press(page, page.getByRole('button', { name: 'Continue' }));
     await expectStepHeadingFocused(page, new RegExp(`^Vocab List: ${name}$`), 'Continue');
   });
+
+  const UNKNOWN = '/admin/a11y-unknown-page';
+  const NOT_FOUND = /^Hmm, that page doesn.t seem to exist\.$/;
+
+  async function expectNotFoundH1Focused(page: Page, after: string) {
+    await expect
+      .poll(() => active(page), {
+        message: `R13: after ${after}, focus is on the NotFound page's h1 (tabindex="-1"), not <body>`,
+      })
+      .toEqual({ tag: 'H1', tabindex: '-1', text: expect.stringMatching(NOT_FOUND) });
+    await page.keyboard.press('Tab');
+    await expect(
+      page.getByRole('link', { name: 'Home', exact: true }),
+      `R13: after ${after}, Tab from the h1 reaches the Home link (focus really was on the h1)`,
+    ).toBeFocused();
+  }
+
+  for (const width of [1280, 320]) {
+    test(`a11y R13 (review F3) loading an unknown admin URL focuses the NotFound h1 @${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(UNKNOWN);
+      await h1(page, NOT_FOUND);
+      await expectNotFoundH1Focused(page, `loading ${UNKNOWN}`);
+    });
+
+    test(`a11y R13 (review F3) Home then Back to NotFound focuses its h1, not body @${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(UNKNOWN);
+      await h1(page, NOT_FOUND);
+
+      await press(page, page.getByRole('link', { name: 'Home', exact: true }));
+      await h1(page, 'Dashboard');
+
+      await page.goBack();
+      await expect(page, 'Back returns to the unknown URL').toHaveURL(new RegExp(`${UNKNOWN}$`));
+      await h1(page, NOT_FOUND);
+      await expectNotFoundH1Focused(page, 'Back from the dashboard to NotFound');
+    });
+  }
 });
