@@ -857,6 +857,28 @@ const ADMIN: PageState[] = [
     url: '/admin/nope',
     ready: (page) => h1(page, /that page doesn.t seem to exist/),
   },
+  // T24 (D-39 A): an unknown path under a known section renders the same NotFound, in NoLayout.
+  // Added after S1, so they pass at zero violations: no pending.ts entry.
+  {
+    app: 'admin',
+    name: 'dictionary-nope',
+    url: '/admin/dictionary/nope',
+    since: 'T24',
+    ready: async (page) => {
+      await h1(page, /that page doesn.t seem to exist/);
+      await expect(page).toHaveURL(/\/admin\/dictionary\/nope$/);
+    },
+  },
+  {
+    app: 'admin',
+    name: 'courses-nope',
+    url: '/admin/courses/nope',
+    since: 'T24',
+    ready: async (page) => {
+      await h1(page, /that page doesn.t seem to exist/);
+      await expect(page).toHaveURL(/\/admin\/courses\/nope$/);
+    },
+  },
 ];
 
 export const INVENTORY: PageState[] = [...STUDENT, ...ADMIN];
