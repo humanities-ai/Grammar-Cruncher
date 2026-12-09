@@ -58,7 +58,7 @@ const Index = () => (
       <Route
         path="/admin/dictionary"
         render={({ match: { path } }) => (
-          <React.Fragment>
+          <Switch>
             <RouteContainer
               exact
               path={`${path}`}
@@ -89,14 +89,15 @@ const Index = () => (
               layout={MainLayout}
               component={ViewWord}
             />
-          </React.Fragment>
+            <RouteContainer component={NotFound} layout={NoLayout} />
+          </Switch>
         )}
       />
 
       <Route
         path="/admin/courses"
         render={({ match: { path } }) => (
-          <React.Fragment>
+          <Switch>
             <RouteContainer
               exact
               path={`${path}`}
@@ -115,14 +116,15 @@ const Index = () => (
               layout={MainLayout}
               component={EditCourse}
             />
-          </React.Fragment>
+            <RouteContainer component={NotFound} layout={NoLayout} />
+          </Switch>
         )}
       />
 
       <Route
         path="/admin/modules"
         render={({ match: { path } }) => (
-          <React.Fragment>
+          <Switch>
             <RouteContainer
               exact
               path={`${path}`}
@@ -141,14 +143,15 @@ const Index = () => (
               layout={MainLayout}
               component={EditModule}
             />
-          </React.Fragment>
+            <RouteContainer component={NotFound} layout={NoLayout} />
+          </Switch>
         )}
       />
 
       <Route
         path="/admin/sections"
         render={({ match: { path } }) => (
-          <React.Fragment>
+          <Switch>
             <RouteContainer
               exact
               path={`${path}`}
@@ -167,14 +170,15 @@ const Index = () => (
               layout={MainLayout}
               component={EditSection}
             />
-          </React.Fragment>
+            <RouteContainer component={NotFound} layout={NoLayout} />
+          </Switch>
         )}
       />
 
       <Route
         path="/admin/vocablist"
         render={({ match: { path } }) => (
-          <React.Fragment>
+          <Switch>
             <RouteContainer
               exact
               path={`${path}`}
@@ -199,14 +203,15 @@ const Index = () => (
               layout={MainLayout}
               component={EditVocabList}
             />
-          </React.Fragment>
+            <RouteContainer component={NotFound} layout={NoLayout} />
+          </Switch>
         )}
       />
 
       <Route
         path="/admin/assignments"
         render={({ match: { path } }) => (
-          <React.Fragment>
+          <Switch>
             <RouteContainer
               exact
               path={`${path}`}
@@ -225,7 +230,8 @@ const Index = () => (
               layout={MainLayout}
               component={EditAssignment}
             />
-          </React.Fragment>
+            <RouteContainer component={NotFound} layout={NoLayout} />
+          </Switch>
         )}
       />
 
