@@ -749,3 +749,58 @@ This affects every admin form. T19's fix round didn't take it because the messag
 **Recommendation:** A because it costs no schedule and lands before the audit. Confidence: medium.
   What would change it: Trevor wanting the campaign kept to WCAG work only (then C). If it turns out wrong: revert one merge commit.
 **Timeline impact:** none for A or C; B may push S13's leftovers a night.
+
+### D-40: May T20's Escape test scroll each radio label into view before its pointer hit-test?            [blocks: T20 (S13)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-09 by hawthorne · **Decided:** 2026-12-09
+**Answer (user):** Confirmed, option A (Trevor, 2026-12-09 S13 check-in): keep the scrollIntoViewIfNeeded line before the hit-test in followups.spec.ts's Escape test.
+**Unblocked:** T20 (S13)
+**Answer (Hawthorne, review in the morning):** Option A. the probe misreads an off-screen label as covered; scrolling it into view keeps the pointer check meaningful
+  To reverse: delete the scrollIntoViewIfNeeded line in e2e/tests/admin/a11y/followups.spec.ts's Escape test (cost: one line; the Escape test would then fail again at 1280x900)
+**Why it matters now:** T20's product change passes every admin test but one. That test fails because its own probe returns null for a label below the fold, not because anything covers the label. T20 can't be marked done until this is settled.
+**Context:** `e2e/tests/admin/a11y/followups.spec.ts:312-343` (T20 test-writer, e92b8d9) calls `document.elementFromPoint` at the label's centre without scrolling. At 1280x900 the Grade Type radios sit below y=900 (implementer's failure screenshot, `e2e/test-results/...radios-below-stay-clickable-admin`), and `elementFromPoint` returns null outside the viewport, so the result is "nothing at the centre (off screen?)". The "vocab list" label, which is on screen, passes the same probe. The test asserts zero suggestion lists before the probe, and that assertion now passes (implementer 72a2344). plan.md "How the tasks run": implementers never edit tests, so the lead has to route the fix.
+**Options:**
+  A. Test-writer adds `await label.scrollIntoViewIfNeeded()` before `hitTest`. It's still a real pointer probe, and a covering element still fails it. One line.
+  B. Set a taller viewport for this test. It hides the same issue and depends on the layout.
+  (C. defer — park T20 and, behind it, T21-T23 tonight.)
+**Recommendation:** A because it fixes the probe without weakening what it proves (no list, nothing covering). Confidence: high.
+  What would change it: if the label were covered once scrolled into view, that's a real bug, and the test should keep failing.
+  If it turns out wrong: the morning review sees the one-line diff; revert that line.
+**Timeline impact:** A: none. B: none. C: S13 loses T20-T23.
+
+### D-41: For a failed bulk-add lookup, which wins: X5 (alert region only) or T19's forms.spec.ts:776 (#gc-announcer)?            [blocks: T22, T23 (S13)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-09 by hawthorne · **Decided:** 2026-12-09
+**Answer (user):** Option A (Trevor, 2026-12-09 S13 check-in): a failed bulk-add lookup is announced in the alert region (R21, D-35 B). A test-writer updates forms.spec.ts:776 to expect the failing row in the alert region and none in #gc-announcer, then 81f92f4 and b588cd1 merge. Runs as S14's first task (D-42).
+**Unblocked:** T22, T23 (S13)
+**Why it matters now:** T22's code is done, but the admin e2e can't be green. X5 and an older locked test pin the same failed row to different live regions. T23 waits behind T22.
+**Context:**
+- plan.md T22: "X5 (repro X5): Rule Engine refused, then 'Analysis failed' reaches the alert region, not `#gc-announcer`" (D-35 B accepted it). `s11-followups.spec.ts` X5 (T22 tests, 81f92f4) asserts exactly that.
+- `e2e/tests/admin/a11y/forms.spec.ts:776` (T19, on the base branch, locked per `.kit/verify.env:47`) requires "Quarkel: Analysis failed" exactly once in `#gc-announcer`. plan.md T21 says forms.spec.ts "stays as T19 left it".
+- T22's implementation (b588cd1, branch worktree-agent-a48b1f060ab4fd4a6) gives admin e2e 683 passed and 1 failed (that test); `VERIFY fast: PASS`. Tonight the ship branch was left at T21 (539feb0); T22's tests and code sit unmerged on their branches.
+**Options:**
+  A. A test-writer changes forms.spec.ts:776 to expect the failing row in the alert region (and none in #gc-announcer), then merge 81f92f4 + b588cd1. This matches R21 ("errors use role=alert") and D-35 B.
+  B. Drop X5: failed lookups stay polite, and X5's test is changed instead. This contradicts D-35 B.
+  (C. defer — T22 and T23 stay parked; S14 inherits them.)
+**Recommendation:** A because X5 follows R21 and D-35 B, and the older test predates that decision. Confidence: high.
+  What would change it: a ruling that lookup failures are non-urgent status, not errors.
+  If it turns out wrong: revert the assertive flag in BulkAddWords.jsx `announceRows` and the one test edit.
+**Timeline impact:** A: about 30 min of daytime or S14 work. B: same. C: T22 and T23 move to S14.
+
+### D-42: Where do S13's unfinished T22 and T23 run, and does S13 merge without them?            [blocks: S14 prep (tonight), campaign re-plan]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-09 by lead · **Decided:** 2026-12-09
+**Answer (user):** Option A (Trevor, 2026-12-09 S13 check-in): merge S13 as it stands (green at T21); S14 covers T22 (finish, per D-41 A), T23, T24 then T15 from the base, and takes over S13's exit criterion 3. The student AutoComplete Escape bug and T21's first-control-only group marking go to the backlog for T15/S15.
+**Unblocked:** S14 prep (tonight), campaign re-plan
+**Why it matters now:** S13 stopped all-parked at T21 (T22 parked on D-41, T23 behind it). S14 depends on S13, so tonight's prep needs S13 merged or stacked, and T22/T23 need a stage.
+**Context:**
+- S13 ship branch is green at T21 (539feb0): admin e2e 678 passed, `VERIFY fast: PASS` (moab checkin, exit 1, 2, 4 pass; exit 3 fails on T22).
+- D-41 A (today): T22 needs only the forms.spec.ts:776 edit, then 81f92f4 (tests) + b588cd1 (code) merge; T23 is S (plan.md T23).
+- plan.md stage table, S13 row: "If it runs short, the last unfinished task moves to S14 ahead of T15."
+- Journal: student AutoComplete has the same Escape bug (no owner); T21 marks only the first control of a radio/checkbox group.
+**Options:**
+  A. Merge S13 as it stands; S14 covers T22 (finish), T23, T24, T15 from the base; S13's exit 3 moves to S14. The two journal gaps go to the backlog for T15/S15.
+  B. Same, but stack S14 on the unmerged S13 branch (one bigger review later).
+  C. Insert a new stage for T22 and T23 (16 stages; about a day later).
+  (D. defer: T22/T23 stay parked and S14 runs T24 and T15 only.)
+**Recommendation:** A because the plan already routes an unfinished S13 task to S14, both are small, and a merged S13 keeps reviews one night each. Confidence: high.
+  What would change it: S14 running long (T15 is docs); then T15 alone slips to S15's night.
+  If it turns out wrong: S14 parks T15 at the night's end, and the next check-in re-plans.
+**Timeline impact:** A: none (forecast 2026-12-11). B: none. C: about a day. D: T22/T23 need a later home.
