@@ -822,3 +822,19 @@ This affects every admin form. T19's fix round didn't take it because the messag
   What would change it: no time today; then B, with this morning's review of every test diff.
   If it turns out wrong: revert one commit.
 **Timeline impact:** A: none. B: none. C: S14 slips a night (forecast 2026-12-12).
+
+### D-44: R30 says the builder's mousedown only activates a slot, but it also commits a typed draft. How should T15's M8 and T16's ACR treat 2.5.2?            [blocks: T15 M8/M9, T16 ACR 2.5.2]  [reversible: yes]
+**Status:** open · **Raised:** 2026-12-09 by reviewer
+**Why it matters now:** M8 asks the tester to confirm that nothing is committed on the down-event, and the code does commit. So M8 fails as written, or the ACR states something untrue.
+**Context:**
+- R30 (requirements.md:202) and design.md:348: the down-event "only puts a staged slot into edit mode".
+- `handleSlotActivate` (ConstructSentence.jsx:507) runs on mousedown (:1055) and commits a pending draft. Escape doesn't undo the commit; the token's Remove button (:1133) does.
+- Probe F2 (S14 review) confirms it: tokens `["weil","denn"]` after press, move off, release.
+- §7 (ARCHITECTURE.md:457) and R33 keep mousedown.
+- Guess: 2.5.2's Abort or Undo exception needs completion on the up-event.
+**Options:**
+  A. Keep the code and correct the rationale in M8 and the ACR. Costs nothing; an auditor may reject it.
+  B. Stop a slot press from committing the draft. That means a new task touching §7 code, with regression risk.
+  C. Keep the code and mark 2.5.2 Partially Supports, with a known exception.
+**Recommendation:** C now, with B after the deadline. Confidence: medium. What would change it: expert advice that a blur commit isn't a down-event function (then A). If it turns out wrong: an audit flags it; C→A is a doc edit.
+**Timeline impact:** A and C: none. B: one student task before 2027-01-03.
