@@ -773,7 +773,8 @@ test.describe('a11y forms (admin)', () => {
   }
 
   // R21 ──────────────────────────────────────────────────────────────────────────────────────
-  test('a11y R21 a dictionary bulk-add lookup announces each row\'s result through #gc-announcer, one announcement per row', async ({
+  // D-41 A (S11 review X5): a failed lookup is an error, so it goes to the alert region, not #gc-announcer.
+  test('a11y R21 a dictionary bulk-add lookup announces each row\'s result once: Ready rows through #gc-announcer, failed rows through the alert region', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -801,14 +802,18 @@ test.describe('a11y forms (admin)', () => {
     await settle(page);
 
     const log = (await regionLog(page)).slice(before);
-    const polite = log.filter((e) => e.role === 'status');
+    const regionTexts = JSON.stringify(log.map((e) => `${e.role}@${e.frame}: ${e.text}`));
     for (const word of rows) {
       const re = new RegExp(`(^|[^\\p{L}])${word}($|[^\\p{L}])`, 'u');
-      const hits = polite.filter((e) => re.test(e.text) && e.text.toLowerCase().includes(status[word].toLowerCase()));
-      expect(
-        hits,
-        `R21: #gc-announcer announces "${word}" with its result "${status[word]}" exactly once. Region texts: ${JSON.stringify(log.map((e) => `${e.role}@${e.frame}: ${e.text}`))}`,
-      ).toHaveLength(1);
+      const failed = status[word] === 'Analysis failed';
+      const role = failed ? 'alert' : 'status';
+      const region = failed ? 'the alert region' : '#gc-announcer';
+      const mentions = (r: string) => log.filter((e) => e.role === r && re.test(e.text) && e.text.toLowerCase().includes(status[word].toLowerCase()));
+      const hits = mentions(role);
+      expect(hits, `R21: ${region} announces "${word}" with its result "${status[word]}" exactly once. Region texts: ${regionTexts}`).toHaveLength(1);
+      if (failed) {
+        expect(mentions('status'), `R21 (D-41 A): the failed "${word}" is not also announced through #gc-announcer. Region texts: ${regionTexts}`).toEqual([]);
+      }
       const next = log.find((e) => e.node === hits[0].node && log.indexOf(e) > log.indexOf(hits[0]));
       expect(
         !next || next.frame > hits[0].frame,

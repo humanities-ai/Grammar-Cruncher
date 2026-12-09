@@ -25,6 +25,7 @@ const POS_OPTIONS = ["Noun", "Verb", "Modifier", "Skip"];
 // announce() clears the region and sets the text on the next frame, so announcements made in one
 // tick lose all but the last. One row result is announced every ANNOUNCE_GAP_MS instead.
 const ANNOUNCE_GAP_MS = 150;
+const IMPORT_DELAY_MS = 300;
 
 function statusLabel(status, errorMsg) {
   switch (status) {
@@ -57,7 +58,13 @@ class BulkAddWords extends Component {
     importing: false,
   };
 
-  announceTimers = [];
+  // Two timer lists: the lookup's queued "Ready" lines (cancelled by a new Analyze or an Import,
+  // which supersede them) and the import's per-row lines (cancelled only on unmount, so a new
+  // Analyze right after "Import complete." doesn't drop them).
+  lookupTimers = [];
+  importTimers = [];
+  // When the last import row's announcement is due (ms since epoch).
+  lastImportAt = 0;
   // Counts lookups; a lookup whose number is no longer current (or whose page is gone) is dropped.
   lookupSeq = 0;
   unmounted = false;
@@ -65,43 +72,53 @@ class BulkAddWords extends Component {
   componentWillUnmount() {
     this.unmounted = true;
     this.lookupSeq += 1;
-    this.clearAnnounceQueue();
+    this.clearLookupQueue();
+    this.importTimers.forEach(clearTimeout);
+    this.importTimers = [];
   }
 
-  clearAnnounceQueue = () => {
-    this.announceTimers.forEach(clearTimeout);
-    this.announceTimers = [];
+  clearLookupQueue = () => {
+    this.lookupTimers.forEach(clearTimeout);
+    this.lookupTimers = [];
   };
 
-  // R21: queued announcements, spaced out. `items` are { text, assertive }; `offset` delays the
-  // first one (the backend interceptor announces its own banner in the alert region on a failure).
-  queueAnnouncements = (items, offset = 0) => {
+  // R21: the lookup's lines, spaced out. `items` are { text, assertive }.
+  queueAnnouncements = items => {
     items.forEach((item, i) => {
-      this.announceTimers.push(
+      this.lookupTimers.push(
         setTimeout(
           () => announce(item.text, { assertive: !!item.assertive }),
-          offset + i * ANNOUNCE_GAP_MS
+          i * ANNOUNCE_GAP_MS
         )
       );
     });
   };
 
-  // Each row's lookup result ("<word>: Ready") reaches the screen-reader region once.
+  // Each row's lookup result ("<word>: Ready") reaches the screen-reader region once. A failed
+  // lookup is an error: it goes to the alert region (R21).
   announceRows = rows =>
     this.queueAnnouncements(
-      rows.map(row => ({ text: `${row.spelling}: ${statusLabel(row.status, row.errorMsg)}` }))
+      rows.map(row => ({
+        text: `${row.spelling}: ${statusLabel(row.status, row.errorMsg)}`,
+        assertive: row.status === "analyze-error"
+      }))
     );
 
-  // Each row's import result: "<word>: Added" or the error message. Failures are assertive.
-  announceImport = results =>
-    this.queueAnnouncements(
-      results.map(({ row, status, errorMsg }) => {
-        const label =
-          status === "done" ? "Added" : errorMsg || (status === "failed" ? "Failed" : "Skipped");
-        return { text: `${row.spelling}: ${label}`, assertive: status === "failed" };
-      }),
-      ANNOUNCE_GAP_MS * 2
+  // One import row's result, queued when that row finishes: "<word>: Added" or the error message.
+  // Failures are assertive. It lands at least IMPORT_DELAY_MS from now (after the axios
+  // interceptor's banner for a failed write) and ANNOUNCE_GAP_MS after the previous row's line.
+  announceImportRow = ({ row, status, errorMsg }) => {
+    const label =
+      status === "done" ? "Added" : errorMsg || (status === "failed" ? "Failed" : "Skipped");
+    const at = Math.max(Date.now() + IMPORT_DELAY_MS, this.lastImportAt + ANNOUNCE_GAP_MS);
+    this.lastImportAt = at;
+    this.importTimers.push(
+      setTimeout(
+        () => announce(`${row.spelling}: ${label}`, { assertive: status === "failed" }),
+        at - Date.now()
+      )
     );
+  };
 
   analyzeWord = async (spelling) => {
     try {
@@ -151,7 +168,7 @@ class BulkAddWords extends Component {
     if (!words.length) return;
 
     const seq = ++this.lookupSeq;
-    this.clearAnnounceQueue();
+    this.clearLookupQueue();
 
     this.setState({
       analyzing: true,
@@ -272,16 +289,18 @@ class BulkAddWords extends Component {
     const entries = this.importableEntries();
     if (!entries.length) return;
 
+    // The lookup's remaining "Ready" lines are superseded by the import results.
+    this.clearLookupQueue();
     this.setState({ importing: true });
 
-    const results = [];
     for (const { row, index } of entries) {
-      results.push(await this.submitOne(row, index));
+      const result = await this.submitOne(row, index);
+      if (this.unmounted) return;
+      this.announceImportRow(result);
     }
 
     if (this.unmounted) return;
     this.setState({ importing: false });
-    this.announceImport(results);
     this.props.getAllWords();
   };
 

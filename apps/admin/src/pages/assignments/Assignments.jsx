@@ -41,11 +41,11 @@ class Assignments extends Component {
     const { getAllAssignments, getAllCourses } = this.props;
 
     // A failed list GET still ends the loading state (the error banner is the interceptor's).
-    try {
-      await getAllCourses();
-
-      await getAllAssignments();
-    } catch (_) {}
+    // R23: the two requests are independent; a failed course GET doesn't hide the assignments.
+    await Promise.all([
+      Promise.resolve(getAllCourses()).catch(() => {}),
+      Promise.resolve(getAllAssignments()).catch(() => {})
+    ]);
     if (!this.unmounted) this.setState({ loaded: true });
   }
 
