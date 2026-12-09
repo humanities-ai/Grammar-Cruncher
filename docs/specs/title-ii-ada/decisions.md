@@ -765,3 +765,19 @@ This affects every admin form. T19's fix round didn't take it because the messag
   What would change it: if the label were covered once scrolled into view, that's a real bug, and the test should keep failing.
   If it turns out wrong: the morning review sees the one-line diff; revert that line.
 **Timeline impact:** A: none. B: none. C: S13 loses T20-T23.
+
+### D-41: For a failed bulk-add lookup, which wins: X5 (alert region only) or T19's forms.spec.ts:776 (#gc-announcer)?            [blocks: T22, T23 (S13)]  [reversible: yes]
+**Status:** open · **Raised:** 2026-12-09 by hawthorne
+**Why it matters now:** T22's code is done, but the admin e2e can't be green. X5 and an older locked test pin the same failed row to different live regions. T23 waits behind T22.
+**Context:**
+- plan.md T22: "X5 (repro X5): Rule Engine refused, then 'Analysis failed' reaches the alert region, not `#gc-announcer`" (D-35 B accepted it). `s11-followups.spec.ts` X5 (T22 tests, 81f92f4) asserts exactly that.
+- `e2e/tests/admin/a11y/forms.spec.ts:776` (T19, on the base branch, locked per `.kit/verify.env:47`) requires "Quarkel: Analysis failed" exactly once in `#gc-announcer`. plan.md T21 says forms.spec.ts "stays as T19 left it".
+- T22's implementation (b588cd1, branch worktree-agent-a48b1f060ab4fd4a6) gives admin e2e 683 passed and 1 failed (that test); `VERIFY fast: PASS`. Tonight the ship branch was left at T21 (539feb0); T22's tests and code sit unmerged on their branches.
+**Options:**
+  A. A test-writer changes forms.spec.ts:776 to expect the failing row in the alert region (and none in #gc-announcer), then merge 81f92f4 + b588cd1. This matches R21 ("errors use role=alert") and D-35 B.
+  B. Drop X5: failed lookups stay polite, and X5's test is changed instead. This contradicts D-35 B.
+  (C. defer — T22 and T23 stay parked; S14 inherits them.)
+**Recommendation:** A because X5 follows R21 and D-35 B, and the older test predates that decision. Confidence: high.
+  What would change it: a ruling that lookup failures are non-urgent status, not errors.
+  If it turns out wrong: revert the assertive flag in BulkAddWords.jsx `announceRows` and the one test edit.
+**Timeline impact:** A: about 30 min of daytime or S14 work. B: same. C: T22 and T23 move to S14.
