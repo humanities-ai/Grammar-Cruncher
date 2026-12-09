@@ -804,3 +804,21 @@ This affects every admin form. T19's fix round didn't take it because the messag
   What would change it: S14 running long (T15 is docs); then T15 alone slips to S15's night.
   If it turns out wrong: S14 parks T15 at the night's end, and the next check-in re-plans.
 **Timeline impact:** A: none (forecast 2026-12-11). B: none. C: about a day. D: T22/T23 need a later home.
+
+### D-43: How does D-41 A's edit to the guard-locked forms.spec.ts:776 get made, given tonight's chain T22 → T23 → T24 → T15?            [blocks: S14 approve (tonight), T22, T23, T24, T15]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-09 by lead · **Decided:** 2026-12-09
+**Answer (user):** Option A (Trevor, 2026-12-09 S13 check-in): finish T22 in the daytime. Trevor creates .agent/allow-test-edits, the lead merges b588cd1 (with 81f92f4) onto a branch from the base and moves forms.spec.ts:776 to the alert region (D-41 A), runs admin e2e and agent-verify fast, Trevor deletes the override and merges the PR; S14 re-prepped as T23, T24, T15.
+**Unblocked:** S14 approve (tonight), T22, T23, T24, T15
+**Why it matters now:** the test guard refuses any edit to a test that exists on the base, and the only override is all-or-nothing. If the night meets it, T22 parks, and every later S14 task depends on T22, so the whole night parks.
+**Context:**
+- `.kit/verify.env:47` PROTECTED_TESTS includes `*.spec.ts` (D-9 A); `forms.spec.ts` is on `feature-gc-2.0-ui`.
+- `kit-guard-tests.sh:7,59-79`: blocked unless `.agent/allow-test-edits` exists, which unlocks every test for every agent.
+- T22's code (b588cd1) and tests (81f92f4) are finished. On them, admin e2e is 683 passed, 1 failed (that test).
+**Options:**
+  A. Finish T22 now: you create the override, the lead merges both branches onto a new branch from the base, makes the one-test edit, and runs admin e2e and `agent-verify fast`. You then delete the override and merge the PR. Re-prep S14 as T23, T24, T15. About 30 min, and the guard stays on overnight.
+  B. Leave the override in place all night. The guard is then off for T23, T24 and T15 too.
+  (C. defer: the night parks at T22 and loses S14.)
+**Recommendation:** A, because the guard stays on overnight and you review the one test edit yourself. Confidence: high.
+  What would change it: no time today; then B, with this morning's review of every test diff.
+  If it turns out wrong: revert one commit.
+**Timeline impact:** A: none. B: none. C: S14 slips a night (forecast 2026-12-12).
