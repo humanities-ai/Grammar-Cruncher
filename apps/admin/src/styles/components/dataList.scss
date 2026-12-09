@@ -41,7 +41,8 @@
   border-collapse: separate;
   border-radius: 1.2rem;
   display: inline-block;
-  min-width: 60rem;
+  max-width: 100%;
+  min-width: #{"min(60rem, 100%)"};
 
   &--drag {
     border: 0.1rem solid $black-75;
