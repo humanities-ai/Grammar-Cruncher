@@ -150,10 +150,11 @@ No USD cap, a night or in total (Trevor, 2026-12-06). The USD lines are left out
   - Both apps' a11y specs assert a footer link named "Accessibility" with `href="https://accessibility.ufl.edu/"`, and they pass.
   - `agent-verify full` and `agent-verify e2e` pass.
 
-### S13: Manual audit checklist
-- Covers: title-ii-ada: T15
+### S13: Admin follow-ups and manual audit checklist
+- Covers: title-ii-ada: T20 T15
 - Depends on: S12
 - Exit criteria:
+  - `followups.spec.ts` (F5's 404 journey announced exactly once, the F1 pin, AutoComplete Escape) and `npm run test:e2e -- --project=admin` pass (D-31 A).
   - `docs/accessibility/manual-checklist.md` exists and covers every inventory state by keyboard, NVDA with Firefox and Chrome, VoiceOver with Safari on macOS and iOS, 200% and 400% zoom, text spacing, Windows high contrast, and colour sign-off.
   - The hand-off asks Trevor to run the checklist during the day and commit `manual-results-<date>.md` before S14.
 

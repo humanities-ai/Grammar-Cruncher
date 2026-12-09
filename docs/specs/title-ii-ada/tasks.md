@@ -193,6 +193,14 @@ Each task is about 200 lines of change or less.
   Verify: `agent-verify full`, `agent-verify e2e`.
 
 ## M4: evidence
+- [ ] T20: **Admin follow-ups (R10, R21; D-30 B, D-31 A).** Added at the 2026-12-09 check-in.
+  - S10 review F5: a backend alert that arrives while the admin 404 (or a page with no layout) is shown is
+    never announced. Announce it once, without re-announcing an alert already seen (F1).
+  - Escape in an admin AutoComplete with no list open opens the full list over the form (S10 journal). It
+    must not.
+  - Owns `apps/admin/src/components/Alert/AlertAnnouncer.js`, `layout/NoLayout.jsx`,
+    `components/AutoComplete/Dropdown.jsx` and the new `e2e/tests/admin/a11y/followups.spec.ts`.
+    Runs after T14 and before T15. Verify: `npm run test:e2e -- --project=admin`, `agent-verify fast`.
 - [ ] T15: **Manual audit (R1, R34). Trevor runs it (D-5 = A), before 2027-01-03.**
   - Write `docs/accessibility/manual-checklist.md`: keyboard-only walkthrough of every inventory
     state; NVDA + Firefox, NVDA + Chrome and VoiceOver + Safari (macOS and iOS) script; 200% and

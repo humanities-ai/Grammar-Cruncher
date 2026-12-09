@@ -484,10 +484,11 @@ next. Confidence: high.
 **Timeline impact:** A: none. B: T12 and M3 slip a night.
 
 ### D-26: Should T13 keep announcer.js's create-if-missing fallback, which plan.md says to drop?            [blocks: T13 (S10)]  [reversible: yes]
-**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Status:** decided · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-09
+**Answer (user):** Kept option A (confirmed at the 2026-12-09 check-in).
+**Unblocked:** T13 (S10)
 **Answer (Hawthorne, review in the morning):** Option A. meets R21 through the layout regions and keeps every locked announcer test; no test is loosened.
   To reverse: delete the create-if-missing branch in apps/admin/src/utils/announcer.js and supersede the three fallback tests in announcer.test.js in one task. (cost: one small task (about 20 lines) plus a decision to unlock the test file.)
-**Unblocked:** T13 (S10)
 **Why it matters now:** plan.md T13 says `announcer.js` "drops T12's create-if-missing fallback", but T12's locked `announcer.test.js` pins that fallback in three tests. Dropping it means editing a locked test, which the delegation rules park.
 **Context:** plan.md T13 implementation notes ("announcer.js finds them by id and drops T12's create-if-missing fallback"); `apps/admin/src/utils/announcer.test.js:118-160` (regions created once when `#gc-announcer` is missing; reuse of a layout-rendered `#gc-announcer`); journal 2026-12-08T20:28 [S7] quirk says keep the fallback or supersede those tests by decision. The module already reuses a layout region by id, and finds the alert twin by `.main__announcer[role="alert"]`, so with MainLayout rendering both, the fallback never runs on a laid-out page.
 **Options:**
@@ -499,10 +500,11 @@ next. Confidence: high.
 **Timeline impact:** none for A; B or C moves S10 by a night.
 
 ### D-27: May T13 make SearchFilter's visible "Filters:" label a level-2 heading, so filter panels stop skipping h1 → h3?            [blocks: T13 (S10)]  [reversible: yes]
-**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Status:** decided · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-09
+**Answer (user):** Kept option A (confirmed at the 2026-12-09 check-in).
+**Unblocked:** T13 (S10)
 **Answer (Hawthorne, review in the morning):** Option A. one ARIA attribute pair on the visible "Filters:" label fixes R20's skipped level with no visual change.
   To reverse: remove role="heading" aria-level="2" from the "Filters:" p in apps/admin/src/components/SearchFilter/SearchFilterView.jsx. (cost: a one-line change; structure.spec's filter states would fail again until fixed another way.)
-**Unblocked:** T13 (S10)
 **Why it matters now:** T13's new structure.spec (R20, "no skipped heading level") fails on dictionary-filters, vocablist-filters and assignments-filters at both widths: the page h1 is followed by the filter categories' `role="heading" aria-level="3"`. The fix sits in `components/SearchFilter/`, T12's (finished) component, outside T13's owned files.
 **Context:** requirements.md R20 (one h1, no skipped levels; section titles are headings); plan.md T13 owns R20's structure.spec; `apps/admin/src/components/SearchFilter/SearchFilterView.jsx:121` renders a visible `<p className="bold--md filter__name">Filters:</p>` above the `<dl>`; the seven `*Filter.jsx` files use `<dt role="heading" aria-level="3">` (T12). T12 merged in efebb41.
 **Options:**
@@ -514,10 +516,11 @@ next. Confidence: high.
 **Timeline impact:** none for A or B; C moves S10 by a night.
 
 ### D-28: Should the `admin/alert-after-save` inventory state's `ready` scope its "Success" text to the `#alertmsg` banner?            [blocks: T13 (S10)]  [reversible: yes]
-**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Status:** decided · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-09
+**Answer (user):** Kept option A (confirmed at the 2026-12-09 check-in).
+**Unblocked:** T13 (S10)
 **Answer (Hawthorne, review in the morning):** Option A. scoping to the visible banner keeps ready proving the state and avoids strict-mode errors once the live region repeats the text.
   To reverse: restore the unscoped page.getByText locator in e2e/a11y/inventory.ts alert-after-save ready. (cost: a one-line revert.)
-**Unblocked:** T13 (S10)
 **Why it matters now:** T13 makes the persistent `#gc-announcer` region repeat the alert text. The state's `ready` uses an unscoped `page.getByText('Success: Course successfully added!')`, which then matches two elements and throws Playwright's strict-mode error, failing axe.spec and structure.spec for that state at both widths.
 **Context:** `e2e/a11y/inventory.ts:849-852` (T2's file); plan.md T13 implementation notes (layout region mirrors `state.alert.message`; Alert keeps its banner); journal 2026-12-08T04:17 [S6] lesson (announcer regions repeat visible text; scope to the panel); D-20 (hawthorne) changed a student state's `ready` for the same kind of product-text change.
 **Options:**
@@ -529,10 +532,11 @@ next. Confidence: high.
 **Timeline impact:** none for A or B; C moves S10 by a night.
 
 ### D-29: Where should admin's persistent live region live, given MainLayout remounts on every route?            [blocks: T13 review fix (S10: F1, F2b, F4)]  [reversible: yes]
-**Status:** decided-by-hawthorne · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-08
+**Status:** decided · **Raised:** 2026-12-08 by hawthorne · **Decided:** 2026-12-09
+**Answer (user):** Kept option B (confirmed at the 2026-12-09 check-in). F5 is fixed later with the AlertAnnouncer/NoLayout patch, per D-30 B.
+**Unblocked:** T13 review fix (S10: F1, F2b, F4)
 **Answer (Hawthorne, review in the morning):** Option B. body-level regions from announcer.js persist across route remounts, and announcing only on state.alert object changes fixes F1, F2b and F4 inside T13's own files.
   To reverse: move the region pair back into layout/MainLayout.jsx and restore Alert's announce-on-mount/update, or switch to option A in routes/index.js. (cost: about 20 lines across MainLayout, Alert and the announcer component, plus rerunning the admin e2e.)
-**Unblocked:** T13 review fix (S10: F1, F2b, F4)
 **Why it matters now:** S10 review (.agent/review-title-ii-ada-s10.md) confirmed F1 (an old alert re-announced on the next page, because Alert announces on mount) and F2b (one save announced twice under network delay, because each route's MainLayout renders a fresh region pair). Both come from putting the regions in a layout that remounts per route.
 **Context:** `apps/admin/src/routes/RouteContainer.js` wraps each route in its own layout; design.md "Announcer → Admin" says the region "moves into the persistent layout"; R21 "one persistent live region per app". T13 owns `layout/`, `components/Alert/`, `utils/announcer.js` (plan.md T13), not `routes/`. D-26 A kept announcer.js's create-if-missing fallback, which appends the regions to `document.body` once. `reducers/components/alertReducer.js` returns a new object on every UPDATE_ALERT.
 **Options:**
@@ -542,3 +546,41 @@ next. Confidence: high.
 **Recommendation:** B because it fixes F1, F2b and F4 with regions that never remount, stays inside T13's owned files, and needs no new file ownership. Confidence: medium.
   What would change it: a test requiring the regions inside the layout's DOM subtree (none known). If it turns out wrong: structure or announce specs fail on region placement; undo by moving the two divs back into MainLayout (~20 lines).
 **Timeline impact:** none for A or B (one fix round in S10); C carries F2b to a later stage.
+
+### D-30: Fix review finding F5 (a save that completes on the admin 404 page is never announced) before the S10 PR, or take it as a follow-up?            [blocks: S10 PR (ship/title-ii-ada-s10-title-ii-ada → feature-gc-2.0-ui)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-09 by lead · **Decided:** 2026-12-09
+**Answer (user):** B. Open the S10 PR now and track F5 as a follow-up in T19 or S13, before the T15 manual audit.
+**Unblocked:** S10 PR (ship/title-ii-ada-s10-title-ii-ada → feature-gc-2.0-ui)
+**Why it matters now:** F5 is the review's only open `- [confirmed]` finding, so the evidence gate says NOT READY until it's fixed or accepted as a follow-up. Overnight, nobody can do either: the run's single review-fix round is used up.
+**Context:**
+- F5 is Low (`.agent/review-title-ii-ada-s10.md`, "Delta findings"). The repro is `.agent/review/ship-title-ii-ada-s10/zz-review-s10-delta.spec.ts` "D6", with output in `run-delta-2.log`.
+- The path is narrow. The 404 page has to be in history while a write is still in flight. NoLayout mounts no AlertAnnouncer, so the alert is never announced, but its banner still shows on the next page.
+- This is a regression from the first T13 commit (8b8af65). It is not a regression from the base: there, post-redirect alerts weren't announced at all (F1 text).
+- The fix stays inside T13's files: keep the last-seen alert in module scope in `AlertAnnouncer.js`, and/or mount it in `NoLayout.jsx`. Then add D6 to announce.spec.
+- F1 to F4 are resolved, and every verify gate passes.
+**Options:**
+  A. Fix before the PR. That is one small fix task plus the e2e suite (about 21 min). The PR waits for it.
+  B. Open the PR now and track F5 as a follow-up in T19 or S13, before the T15 manual audit. The branch is still strictly better than the base.
+  C. Defer. The PR stays blocked.
+**Recommendation:** B, because merging improves on the base everywhere and the path is narrow. Confidence: medium. What would change it: you want each stage's PR free of findings. If it turns out wrong: T15's audit or an AT user hears nothing after a 404 detour. Undoing it costs the same fix later.
+**Timeline impact:** A: the S10 PR moves by about half a day. B: none. C: S10 stays blocked.
+
+### D-31: Which stage should fix F5 (D-30 B) and the admin AutoComplete Escape bug, both currently owned by no task?            [blocks: S13 (before T15's manual audit)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-09 by lead · **Decided:** 2026-12-09
+**Answer (user):** A. A new task T20 (F5 + the AutoComplete Escape bug, in a new spec file) in S13, next to T15.
+**Unblocked:** S13 (before T15's manual audit)
+**Why it matters now:** D-30 B made F5 a follow-up "in T19 or S13, before the T15 manual audit", but no planned task owns the files. Unless a task owns them, no night will fix them, and the manual audit will log both as failures.
+**Context:**
+- F5: `apps/admin/src/components/Alert/AlertAnnouncer.js:11-14` notes the current alert on mount without announcing it; `layout/NoLayout.jsx:4` mounts no announcer. The fix is about 20 lines plus D6's journey as a test (`.agent/review-title-ii-ada-s10.md` F5).
+- Escape bug: `components/AutoComplete/Dropdown.jsx:29` (`shouldRenderSuggestions: () => true`). Escape with no list open opens the full course list over the controls (journal 2026-12-09T01:02 [S10] lesson).
+- T19 (S11, tonight) owns `forms/**`, `pages/**` and the field components, not `components/Alert/`, `layout/` or `components/AutoComplete/`. It is already L and high-risk (plan.md T19).
+- S13's only task, T15, writes a checklist document; it is the lightest night left (campaign.md S13).
+- `announce.spec.ts` is T13's; new tests go in a new spec file.
+**Options:**
+  A. A new task T20 (F5 + Escape, a new spec file) in S13, next to T15. Lands before you run the manual checklist. Edits plan.md, tasks.md and campaign.md, then `moab approve`.
+  B. Add both to T19 tonight. No new stage work, but it widens a high-risk task by three files.
+  C. T20 in S12, next to T14 and T17 (M3).
+  (D. defer: nothing is planned; the T15 audit finds both and S14 fixes them.)
+**Recommendation:** A because S13 has room and the fixes land before the audit, without widening tonight's high-risk T19. Confidence: medium.
+  What would change it: wanting M3 (S12) to close with no known admin a11y bug; then C. If it turns out wrong: S13 runs long; T15 is a document and can move to S14.
+**Timeline impact:** A: none expected (S13 is light). B: tonight risks running long. C: S12 gets heavier. D: S14 gets bigger.
