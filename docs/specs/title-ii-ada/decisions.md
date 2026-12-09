@@ -584,3 +584,27 @@ next. Confidence: high.
 **Recommendation:** A because S13 has room and the fixes land before the audit, without widening tonight's high-risk T19. Confidence: medium.
   What would change it: wanting M3 (S12) to close with no known admin a11y bug; then C. If it turns out wrong: S13 runs long; T15 is a document and can move to S14.
 **Timeline impact:** A: none expected (S13 is light). B: tonight risks running long. C: S12 gets heavier. D: S14 gets bigger.
+
+### D-32: May T19 add `aria-invalid` / `aria-describedby` pass-through props to `components/AutoComplete/`, which T19 doesn't own?            [blocks: T19, (S11)]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-09 by hawthorne · **Decided:** 2026-12-09
+**Answer (Hawthorne, review in the morning):** Option A. R24 needs aria-invalid on the course input, which only AutoComplete renders; an additive optional prop pass-through is the React way and T20 runs after T19 (precedent D-25, D-27).
+  To reverse: revert the hunks adding the invalid/describedBy props in apps/admin/src/components/AutoComplete/index.js and Dropdown.jsx, and the GeneralInfo props that pass them. (cost: one small revert, and the R24 forms.spec.ts tests would go red until another way of marking the field invalid lands.)
+**Unblocked:** T19, (S11)
+**Why it matters now:** R24's test (`e2e/tests/admin/a11y/forms.spec.ts`) asserts `aria-invalid="true"` and
+`aria-describedby` on the assignment course field, an `<input>` rendered by react-autosuggest inside
+`components/AutoComplete/Dropdown.jsx` (`inputProps`, lines 32-41). The form can't set them without touching it.
+**Context:**
+- plan.md ownership map: T19 owns `components/Dropdown/` (the plain `<select>`), not `components/AutoComplete/`
+  (T12, done; `Dropdown.jsx` goes to T20 after T14, D-31 A).
+- plan.md T19 notes: "the inputs render `aria-invalid` and `aria-describedby`"; the only invalid field at
+  GeneralInfo is the course AutoComplete (`forms/assignments/index.js:107-137`).
+- Tasks run serially and T20 follows T19, so no conflict (as with D-25 and D-27).
+**Options:**
+  A. Add two optional props (`invalid`, `describedBy`) to `AutoComplete/index` and `Dropdown.jsx`, passed through
+     `inputProps` (about 6 lines). No change to `updateSearch` or `controlUpdate` payloads. T20 inherits them.
+  B. Set the attributes from GeneralInfo with a ref and `setAttribute`: no foreign file, but outside React and
+     liable to go stale on re-render.
+  (C. defer — T19 parks R24 and T20 takes it; R24 slips to S13.)
+**Recommendation:** A, because it is a small additive pass-through on a component nobody is editing now. Confidence: high.
+  What would change it: T20 already open on `Dropdown.jsx`. If it turns out wrong: T20's reviewer sees the props; reverting is one hunk.
+**Timeline impact:** A: none. B: none. C: R24 moves to S13.
