@@ -3,12 +3,15 @@ import Autosuggest from "react-autosuggest";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { filterList, updateSearch } from "../../utils/autoCompleteUtils";
 import PropTypes from "prop-types";
+import uuid from "uuid";
 
 const Dropdown = props => {
   const {
     controlClear,
     controlUpdate,
+    describedBy,
     errorMsg,
+    invalid,
     keyName,
     label,
     list,
@@ -18,6 +21,9 @@ const Dropdown = props => {
   } = props;
 
   const [suggestions, setSuggestions] = useState([]);
+  // The input sits inside the <label> together with its open suggestion list, so the wrapping
+  // label's text grows with the options. aria-labelledby names the input by the label text only.
+  const [labelId] = useState(() => uuid());
 
   const config = {
     getSuggestions: value => filterList(value, list, keyName),
@@ -35,15 +41,18 @@ const Dropdown = props => {
       event.preventDefault();
       return updateSearch(event, newValue, list, controlUpdate, keyName);
     },
+    "aria-labelledby": labelId,
     type: "text",
     placeholder: placeholder,
     required
   };
+  if (invalid) inputProps["aria-invalid"] = true;
+  if (describedBy) inputProps["aria-describedby"] = describedBy;
 
   return (
     <div className="auto-complete--dropdown">
       <label>
-        <div className="bold--md mb-5">
+        <div id={labelId} className="bold--md mb-5">
           {required && <span className="color-red-50">* </span>}
           {label}
         </div>
@@ -83,7 +92,9 @@ const Dropdown = props => {
 Dropdown.propTypes = {
   controlClear: PropTypes.func.isRequired,
   controlUpdate: PropTypes.func.isRequired,
+  describedBy: PropTypes.string,
   errorMsg: PropTypes.string.isRequired,
+  invalid: PropTypes.bool,
   keyName: PropTypes.string.isRequired,
   label: PropTypes.string.isRequired,
   list: PropTypes.array.isRequired,

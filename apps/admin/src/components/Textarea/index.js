@@ -1,15 +1,19 @@
 import React from "react";
 import PropTypes from "prop-types";
+import uuid from "uuid";
 
-const Textarea = props => (
+const Textarea = props => {
+  const labelId = uuid();
+  return (
   <label>
-    <div className="bold--md mb-5">
+    <div id={labelId} className="bold--md mb-5">
       {props.required && (
         <span className="color-red-50">* </span>
       )}
       {props.label}
     </div>
     <textarea
+      aria-labelledby={labelId}
       className={props.className}
       cols={props.cols}
       maxLength={props.maxLength}
@@ -22,7 +26,8 @@ const Textarea = props => (
       value={props.content} 
     />
   </label>
-);
+  );
+};
 
 Textarea.propTypes = {
   className: PropTypes.string,

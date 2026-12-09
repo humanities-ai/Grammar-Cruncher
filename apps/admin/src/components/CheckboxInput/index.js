@@ -7,9 +7,11 @@ const CheckboxInput = props => (
     <legend className="legend--alt bold--md mb-15">{props.legend}</legend>
     {props.options.map(value => {
       const id = uuid();
+      const labelId = `${id}-label`;
       return (
         <React.Fragment key={value}>
           <input
+            aria-labelledby={labelId}
             id={id}
             name={props.name}
             type="checkbox"
@@ -19,6 +21,7 @@ const CheckboxInput = props => (
             required={props.required}
           />
           <label
+            id={labelId}
             htmlFor={id}
             className={`
               label--checkbox

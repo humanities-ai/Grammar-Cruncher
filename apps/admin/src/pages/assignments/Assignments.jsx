@@ -31,7 +31,10 @@ class Assignments extends Component {
     matchedObj: {},
     searchMatch: false,
     searchValue: "",
-    toggleFilter: false
+    toggleFilter: false,
+    // True once the assignments request has answered, so an empty list reads "No results"
+    // instead of "Loading..." for ever.
+    loaded: false
   };
 
   async componentDidMount() {
@@ -39,10 +42,12 @@ class Assignments extends Component {
 
     await getAllCourses();
 
-    return getAllAssignments();
+    await getAllAssignments();
+    if (!this.unmounted) this.setState({ loaded: true });
   }
 
   componentWillUnmount() {
+    this.unmounted = true;
     this.props.clearFilteredList();
   }
 
@@ -177,7 +182,11 @@ class Assignments extends Component {
 
         <div className="mt-25 mb-50">
           {!this.props.filteredList.length ? (
-            <div className="loader">Loading...</div>
+            this.state.loaded ? (
+              <div className="bold--md">No results</div>
+            ) : (
+              <div className="loader">Loading...</div>
+            )
           ) : (
             <DataTable
               controlDeleteRow={this.handleDeleteRow}

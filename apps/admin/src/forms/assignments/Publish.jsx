@@ -24,12 +24,14 @@ class Publish extends Component {
         <h2 id="AssignmentPublish" tabIndex="-1" className="bold--lg mb-50">Publish: Step 5 of 5</h2>
         <input
           checked={this.props.publish.length}
+          aria-labelledby="assignments-publish-form-label"
           id="assignments-publish-form"
           name="publish"
           onChange={this.handlePublish}
           type="checkbox"
         />
         <label
+          id="assignments-publish-form-label"
           htmlFor="assignments-publish-form"
           className="label--checkbox mb-50 bold--md"
         >

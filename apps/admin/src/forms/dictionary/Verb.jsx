@@ -29,12 +29,14 @@ class Verb extends Component {
 
         <input
           checked={this.props.auxiliarySelection.length}
+          aria-labelledby="dictionary-form-auxiliary-label"
           id="dictionary-form-auxiliary"
           name="auxiliary"
           onChange={event => this.handleAuxiliarySelection(event.target.value)}
           type="checkbox"
         />
         <label
+          id="dictionary-form-auxiliary-label"
           htmlFor="dictionary-form-auxiliary"
           className="label--checkbox mb-50"
         >
@@ -43,7 +45,7 @@ class Verb extends Component {
 
         {this.props.paradigm && this.props.paradigm.type === "verb" ? (
           <div className="admin-paradigm mt-25">
-            <p className="bold--md mb-15">Conjugation — {this.props.paradigm.lemma}</p>
+            <p className="bold--md mb-15">Conjugation — <span lang="de">{this.props.paradigm.lemma}</span></p>
             <table className="admin-paradigm__table">
               <thead>
                 <tr>
@@ -55,16 +57,16 @@ class Verb extends Component {
               <tbody>
                 {PRONOUNS.map(pron => (
                   <tr key={pron}>
-                    <td className="admin-paradigm__label">{pron}</td>
-                    <td>{this.props.paradigm.present && this.props.paradigm.present[pron]}</td>
-                    <td>{this.props.paradigm.simple_past && this.props.paradigm.simple_past[pron]}</td>
+                    <td className="admin-paradigm__label" lang="de">{pron}</td>
+                    <td lang="de">{this.props.paradigm.present && this.props.paradigm.present[pron]}</td>
+                    <td lang="de">{this.props.paradigm.simple_past && this.props.paradigm.simple_past[pron]}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {this.props.paradigm.partizip_ii && (
               <p className="admin-paradigm__perfekt mt-15">
-                Perfekt: {this.props.paradigm.hilfsverb} + {this.props.paradigm.partizip_ii}
+                Perfekt: <span lang="de">{this.props.paradigm.hilfsverb} + {this.props.paradigm.partizip_ii}</span>
               </p>
             )}
           </div>

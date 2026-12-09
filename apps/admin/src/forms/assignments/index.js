@@ -25,7 +25,7 @@ import Publish from "./Publish";
 import Type from "./Type";
 
 class AssignmentForm extends Component {
-  state = { step: 0 };
+  state = { step: 0, invalidFields: [] };
 
   componentDidMount() {
     this.props.getAllCourses();
@@ -51,7 +51,9 @@ class AssignmentForm extends Component {
     }
   };
 
-  handleStepChange = value => this.setState({ step: value });
+  // Moving to another step clears the old invalid marks; the step check below sets them again.
+  handleStepChange = value =>
+    this.setState({ step: value, invalidFields: [] });
 
   handleSubmit = e => {
     e.preventDefault();
@@ -97,19 +99,27 @@ class AssignmentForm extends Component {
   renderStep = () => {
     switch (this.state.step) {
       case 0:
-        return <GeneralInfo />;
+        return <GeneralInfo invalidFields={this.state.invalidFields} />;
       case 1:
         const classAdded = this.handleClassCheck();
         if (classAdded) {
           this.props.closeAlert();
           return <Directions />;
         } else {
+          // R24: name the step and the missing fields, in the alert and on the fields.
+          const { courseObj, moduleObj, sectionObj } = this.props;
+          const missing = [
+            !courseObj && "course",
+            !moduleObj && "module",
+            !sectionObj && "section"
+          ].filter(Boolean);
           this.props.updateAlert({
-            message:
-              "Assignment needs to belong to a course, module, and section.",
+            message: `Assignment needs to belong to a course, module, and section. General Info (Step 1 of 5), missing: ${missing.join(
+              ", "
+            )}.`,
             type: "warning"
           });
-          return this.setState({ step: 0 });
+          return this.setState({ step: 0, invalidFields: missing });
         }
       case 2:
         return <Type />;

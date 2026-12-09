@@ -12,6 +12,10 @@ class DatePicker extends Component {
     today: moment().format("MM/D/YYYY")
   };
 
+  // Stable ids: each <label> points at its date input by id (react-dates puts the id on the input).
+  startId = uuid();
+  endId = uuid();
+
   handleEndDateFocus = ({ focused }) => {
     return this.setState({ endInput: focused });
   };
@@ -36,12 +40,12 @@ class DatePicker extends Component {
 
     return (
       <div className="datepicker__container">
-        <label className="datepicker__label">
+        <label className="datepicker__label" htmlFor={this.startId}>
           <div className="bold--md">Start Date:</div>
           <SingleDatePicker
             date={startDate}
             focused={startInput}
-            id={uuid()}
+            id={this.startId}
             isOutsideRange={this.handleStartDateRange}
             onDateChange={controlStartDate}
             onFocusChange={this.handleStartDateFocus}
@@ -51,12 +55,12 @@ class DatePicker extends Component {
           />
         </label>
 
-        <label className="datepicker__label">
+        <label className="datepicker__label" htmlFor={this.endId}>
           <div className="bold--md">End Date:</div>
           <SingleDatePicker
             date={endDate}
             focused={endInput}
-            id={uuid()}
+            id={this.endId}
             isOutsideRange={this.handleEndDateRange}
             onDateChange={controlEndDate}
             onFocusChange={this.handleEndDateFocus}

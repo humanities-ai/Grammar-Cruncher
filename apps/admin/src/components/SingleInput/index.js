@@ -1,17 +1,22 @@
 import React from "react";
 import PropTypes from "prop-types";
+import uuid from "uuid";
 
 const SingleInput = props => {
   if (props.inputType === "text" || props.inputType === "number") {
+    // The visible text names the input twice over: it is inside the <label>, and aria-labelledby
+    // points at it.
+    const labelId = uuid();
     return (
       <label className="mb-50">
-        <div className="bold--md mb-5">
+        <div id={labelId} className="bold--md mb-5">
           {props.required && (
             <span className="color-red-50">* </span>
           )}
           {props.label}
         </div>
         <input
+          aria-labelledby={labelId}
           className={`
             ${!props.customStyle && "default"}
             ${props.className}
@@ -33,6 +38,7 @@ const SingleInput = props => {
 
   return (
     <input
+      aria-label={props.label || props.content || props.name}
       className={`
         ${!props.customStyle && "default"}
         ${props.className}
