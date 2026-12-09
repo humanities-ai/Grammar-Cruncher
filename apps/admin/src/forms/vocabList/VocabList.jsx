@@ -253,10 +253,22 @@ class VocabList extends Component {
       bulkLoading,
     } = this.state;
 
+    // R19: rows are keyed by occurrence, so a word the list repeats still gets unique keys.
+    const occurrence = () => {
+      const seen = {};
+      return base => {
+        seen[base] = (seen[base] || 0) + 1;
+        return `${base}-${seen[base]}`;
+      };
+    };
+    const nounKey = occurrence();
+    const verbKey = occurrence();
+    const modifierKey = occurrence();
+
     const nounRows = vocabList
       ? vocabList.nounlist.map(item => ({
           spelling: item.spelling,
-          id: `nounListItem${item.posid}`,
+          id: `nounListItem${nounKey(item.posid)}`,
           item
         }))
       : [];
@@ -264,7 +276,7 @@ class VocabList extends Component {
     const verbRows = vocabList
       ? vocabList.verblist.map(item => ({
           spelling: item.spelling,
-          id: `verbListItem${item.posid}`,
+          id: `verbListItem${verbKey(item.posid)}`,
           item
         }))
       : [];
@@ -273,7 +285,7 @@ class VocabList extends Component {
       ? vocabList.modifierlist.map(item => ({
           spelling: item.spelling,
           pos: item.pos,
-          id: `modifierListItem${item.posid}-${item.pos}`,
+          id: `modifierListItem${modifierKey(`${item.posid}-${item.pos}`)}`,
           item
         }))
       : [];
