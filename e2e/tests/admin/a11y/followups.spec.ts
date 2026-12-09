@@ -340,6 +340,7 @@ test.describe('a11y followups (admin)', () => {
     ] as const) {
       const label = page.locator('label.radio-label', { hasText: new RegExp(`^${value}$`) });
       await expect(label).toBeVisible();
+      await label.scrollIntoViewIfNeeded();
       expect(await hitTest(label), `the "${value}" radio label is reachable by pointer after Escape`).toBe('ok');
       await label.click({ timeout: 5_000 });
       await expect(
