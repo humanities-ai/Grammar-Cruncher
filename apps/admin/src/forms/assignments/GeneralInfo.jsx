@@ -66,8 +66,11 @@ class GeneralInfo extends Component {
 
   render() {
     // R24: the fields the step's check found missing, as { course: true, ... }.
+    // A field stays marked only while it is still unset: correcting it clears the mark.
+    const { courseObj, moduleObj, sectionObj } = this.props;
+    const unset = { course: !courseObj, module: !moduleObj, section: !sectionObj };
     const invalid = (this.props.invalidFields || []).reduce(
-      (acc, field) => ({ ...acc, [field]: true }),
+      (acc, field) => ({ ...acc, [field]: unset[field] !== false }),
       {}
     );
 
@@ -128,7 +131,7 @@ class GeneralInfo extends Component {
                 type="dropdown"
               />
             )}
-            {invalid.module && (
+            {this.props.courseObj.module && invalid.module && (
               <div id="AssignmentModuleError" className="reg--sm mt-5">
                 Choose a module from the list.
               </div>
@@ -152,7 +155,7 @@ class GeneralInfo extends Component {
                 type="dropdown"
               />
             )}
-            {invalid.section && (
+            {this.props.courseObj.section && invalid.section && (
               <div id="AssignmentSectionError" className="reg--sm mt-5">
                 Choose a section from the list.
               </div>
@@ -194,8 +197,10 @@ const mapStateToProps = state => ({
   courses: state.get.allCourses,
   gradeTypes: state.assignmentsForm.gradeTypes,
   gradeTypeSelection: state.assignmentsForm.gradeTypeSelection,
+  moduleObj: state.assignmentsForm.moduleObj,
   moduleValue: state.assignmentsForm.moduleValue,
   name: state.assignmentsForm.name,
+  sectionObj: state.assignmentsForm.sectionObj,
   sectionValue: state.assignmentsForm.sectionValue
 });
 
