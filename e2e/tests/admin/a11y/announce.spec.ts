@@ -215,6 +215,30 @@ async function tagRegions(page: Page, tag: string) {
 const regionTag = (region: Locator) =>
   region.evaluate((el) => (el as unknown as { __a11yKeep?: string }).__a11yKeep ?? null);
 
+// Fills Add Assignment's General Info so that Next raises the "no course" warning: every required
+// field has a value, so the form validates; the course text matches no course, so no course object
+// is chosen (utils/autoCompleteUtils.js updateSearch) and module and section never render.
+// The course list is closed by moving on with Tab, as a user would, and is checked closed before
+// the radios are clicked. Escape does not close it here: with no suggestion open,
+// react-autosuggest 9.4.3 treats Escape as "clear" and refetches for '', and Dropdown.jsx's
+// shouldRenderSuggestions is always true, so Escape opens the full course list (its onChange keeps
+// "GER9999" in the box). With enough courses from earlier saves, that list covered the radios.
+async function fillGeneralInfoWithNoCourse(page: Page) {
+  await page.getByLabel('* Name:').fill('A11Y Assignment warning');
+  const course = page.getByLabel('* Select Course:', { exact: true });
+  await course.fill('GER9999');
+  await page.keyboard.press('Tab');
+  await expect(course, 'focus left the course box').not.toBeFocused();
+  await expect(course, 'the course text is kept').toHaveValue('GER9999');
+  await expect(
+    page.locator('.react-autosuggest__suggestions-list'),
+    'the course suggestion list is closed before the radios are clicked',
+  ).toHaveCount(0);
+  for (const value of ['vocab list', 'practice']) {
+    await page.locator('label.radio-label', { hasText: new RegExp(`^${value}$`) }).click();
+  }
+}
+
 let pageErrors: string[] = [];
 
 test.beforeEach(async ({ page }) => {
@@ -265,15 +289,7 @@ test.describe('a11y announce (admin)', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'General Info: Step 1 of 5' })).toBeVisible();
     await expectRegionPair(page);
 
-    // Every required field has a value, so the form validates; the course text matches no course,
-    // so no course object is chosen (utils/autoCompleteUtils.js updateSearch) and module and
-    // section never render.
-    await page.getByLabel('* Name:').fill('A11Y Assignment warning');
-    await page.getByLabel('* Select Course:', { exact: true }).fill('GER9999');
-    await page.keyboard.press('Escape');
-    for (const value of ['vocab list', 'practice']) {
-      await page.locator('label.radio-label', { hasText: new RegExp(`^${value}$`) }).click();
-    }
+    await fillGeneralInfoWithNoCourse(page);
     const next = page.getByRole('button', { name: 'Next', exact: true });
     await press(page, next);
 
@@ -355,12 +371,7 @@ test.describe('a11y announce (admin)', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'General Info: Step 1 of 5' })).toBeVisible();
 
     // As the warning test above: the course text matches no course, so Next raises the warning.
-    await page.getByLabel('* Name:').fill('A11Y Assignment warning');
-    await page.getByLabel('* Select Course:', { exact: true }).fill('GER9999');
-    await page.keyboard.press('Escape');
-    for (const value of ['vocab list', 'practice']) {
-      await page.locator('label.radio-label', { hasText: new RegExp(`^${value}$`) }).click();
-    }
+    await fillGeneralInfoWithNoCourse(page);
     await press(page, page.getByRole('button', { name: 'Next', exact: true }));
     await expectRegionAnnounced(page, 'status', WARNING, 'after Next with no course');
     await settle(page);
