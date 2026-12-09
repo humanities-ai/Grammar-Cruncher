@@ -65,6 +65,15 @@ class GeneralInfo extends Component {
   };
 
   render() {
+    // R24: the fields the step's check found missing, as { course: true, ... }.
+    // A field stays marked only while it is still unset: correcting it clears the mark.
+    const { courseObj, moduleObj, sectionObj } = this.props;
+    const unset = { course: !courseObj, module: !moduleObj, section: !sectionObj };
+    const invalid = (this.props.invalidFields || []).reduce(
+      (acc, field) => ({ ...acc, [field]: unset[field] !== false }),
+      {}
+    );
+
     return (
       <div>
         <h2 id="AssignmentGeneralInfo" tabIndex="-1" className="bold--lg mb-50">General Info: Step 1 of 5</h2>
@@ -87,7 +96,9 @@ class GeneralInfo extends Component {
             <AutoComplete
               controlClear={this.handleClearCourseSearch}
               controlUpdate={this.updateCourseSearch}
+              describedBy={invalid.course ? "AssignmentCourseError" : undefined}
               errorMsg="No courses to display"
+              invalid={invalid.course}
               keyName="name"
               label="Select Course:"
               list={this.props.courses}
@@ -96,6 +107,11 @@ class GeneralInfo extends Component {
               searchValue={this.props.courseValue}
               type="dropdown"
             />
+            {invalid.course && (
+              <div id="AssignmentCourseError" className="reg--sm mt-5">
+                Choose a course from the list. The text entered matches no course.
+              </div>
+            )}
           </div>
 
           <div className="mb-50">
@@ -103,7 +119,9 @@ class GeneralInfo extends Component {
               <AutoComplete
                 controlClear={this.handleClearModuleSearch}
                 controlUpdate={this.updateModuleSearch}
+                describedBy={invalid.module ? "AssignmentModuleError" : undefined}
                 errorMsg="No modules to display"
+                invalid={invalid.module}
                 keyName="name"
                 label="Select Module:"
                 list={this.props.courseObj.module}
@@ -113,6 +131,11 @@ class GeneralInfo extends Component {
                 type="dropdown"
               />
             )}
+            {this.props.courseObj.module && invalid.module && (
+              <div id="AssignmentModuleError" className="reg--sm mt-5">
+                Choose a module from the list.
+              </div>
+            )}
           </div>
 
           <div className="mb-50">
@@ -120,7 +143,9 @@ class GeneralInfo extends Component {
               <AutoComplete
                 controlClear={this.handleClearSectionSearch}
                 controlUpdate={this.updateSectionSearch}
+                describedBy={invalid.section ? "AssignmentSectionError" : undefined}
                 errorMsg="No sections to display"
+                invalid={invalid.section}
                 keyName="name"
                 label="Select Section:"
                 list={this.props.courseObj.section}
@@ -129,6 +154,11 @@ class GeneralInfo extends Component {
                 searchValue={this.props.sectionValue}
                 type="dropdown"
               />
+            )}
+            {this.props.courseObj.section && invalid.section && (
+              <div id="AssignmentSectionError" className="reg--sm mt-5">
+                Choose a section from the list.
+              </div>
             )}
           </div>
         </div>
@@ -167,8 +197,10 @@ const mapStateToProps = state => ({
   courses: state.get.allCourses,
   gradeTypes: state.assignmentsForm.gradeTypes,
   gradeTypeSelection: state.assignmentsForm.gradeTypeSelection,
+  moduleObj: state.assignmentsForm.moduleObj,
   moduleValue: state.assignmentsForm.moduleValue,
   name: state.assignmentsForm.name,
+  sectionObj: state.assignmentsForm.sectionObj,
   sectionValue: state.assignmentsForm.sectionValue
 });
 

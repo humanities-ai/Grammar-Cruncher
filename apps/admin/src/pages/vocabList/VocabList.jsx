@@ -35,15 +35,23 @@ class VocabList extends Component {
     matchedObj: {},
     searchMatch: false,
     searchValue: "",
-    toggleFilter: false
+    toggleFilter: false,
+    // True once the vocab list request has answered, so an empty list reads "No results"
+    // instead of "Loading..." for ever.
+    loaded: false
   };
 
   componentDidMount() {
-    this.props.getVocabLists();
+    // A failed list GET still ends the loading state (the error banner is the interceptor's).
+    const done = () => {
+      if (!this.unmounted) this.setState({ loaded: true });
+    };
+    this.props.getVocabLists().then(done, done);
     this.props.getAllCourses();
   }
 
   componentWillUnmount() {
+    this.unmounted = true;
     this.props.clearFilteredList();
   }
 
@@ -202,6 +210,8 @@ class VocabList extends Component {
 
         {filteredList.length ? (
           <div className="bold--md mt-25">{`${filteredList.length} results found`}</div>
+        ) : this.state.loaded ? (
+          <div className="bold--md mt-25">No results</div>
         ) : (
           <div className="loader">Loading...</div>
         )}

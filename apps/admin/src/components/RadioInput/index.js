@@ -20,9 +20,11 @@ const RadioInput = props => (
     </legend>
     {props.options.map(value => {
       const id = uuid();
+      const labelId = `${id}-label`;
       return (
         <React.Fragment key={value}>
           <input
+            aria-labelledby={labelId}
             id={id}
             name={props.name}
             type="radio"
@@ -32,6 +34,7 @@ const RadioInput = props => (
             required={props.required}
           />
           <label
+            id={labelId}
             htmlFor={id}
             className={`
               radio-label

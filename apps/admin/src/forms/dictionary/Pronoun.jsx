@@ -36,12 +36,14 @@ class Pronoun extends Component {
 
         <input
           checked={this.props.reflexiveSelection.length}
+          aria-labelledby="dictionary-form-reflexive-label"
           id="dictionary-form-reflexive"
           name="reflexive"
           onChange={event => this.handleReflexiveSelection(event.target.value)}
           type="checkbox"
         />
         <label
+          id="dictionary-form-reflexive-label"
           htmlFor="dictionary-form-reflexive"
           className="label--checkbox mb-50"
         >

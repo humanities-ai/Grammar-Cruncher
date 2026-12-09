@@ -106,6 +106,7 @@ class Courses extends Component {
           </div>
           <div className="courses__btn-group">
             <Link
+              aria-disabled={this.state.searchObj ? undefined : true}
               className={`
                 ${
                   this.state.searchObj
@@ -124,11 +125,15 @@ class Courses extends Component {
                   course: this.state.searchObj
                 }
               }}
+              onClick={event => {
+                if (!this.state.searchObj) event.preventDefault();
+              }}
             >
               <FontAwesomeIcon icon="edit" />
               <span className="courses__btn-text">Edit</span>
             </Link>
             <button
+              aria-disabled={this.state.searchObj ? undefined : true}
               className={`
                 ${
                   this.state.searchObj
@@ -138,7 +143,7 @@ class Courses extends Component {
                 courses__btn 
                 bold--md
               `}
-              onClick={this.handleDeleteMSG}
+              onClick={this.state.searchObj ? this.handleDeleteMSG : event => event.preventDefault()}
             >
               <FontAwesomeIcon icon="trash-alt" />
               <span className="courses__btn-text">Delete</span>

@@ -164,11 +164,15 @@ New owners for files tasks.md leaves unowned. Each is also in its task's **owns*
   - T17: `components/Footer/`.
   - T20: `components/Alert/AlertAnnouncer.js`, `layout/NoLayout.jsx` and `components/AutoComplete/Dropdown.jsx`,
     after T14 (D-31 A).
+  - T21: `components/{FormContainer,SingleInput,Textarea,CheckboxInput,RadioInput,DatePicker}/` (T19's), after T20 (D-34 C, D-36 B).
+  - T22: `pages/dictionary/BulkAddWords.jsx`, `pages/assignments/Assignments.jsx` and `forms/vocabList/VocabList.jsx` (T19's),
+    after T21 (D-35 B, D-36 B).
+  - T23: `components/PartOfSpeech/{Article,Noun}.jsx` (T19's), after T22 (D-36 B).
 
 ## How the tasks run (rules for every task)
 
 - **One task at a time, in dependency order, even inside a two-task stage.** S2 runs T3 then T4, S7 T8 then T9,
-  S8 T10 then T11, S12 T17 then T14, and S13 T20 then T15. The second task's branch is cut after the first merges into the stage
+  S8 T10 then T11, S12 T17 then T14, S13 T20, T21, T22 then T23. The second task's branch is cut after the first merges into the stage
   branch. Two reasons:
   - **e2e ports are fixed.** Every `webServer` has `reuseExistingServer: true` on 3100-3102
     (`e2e/playwright.config.ts`). A second worktree's e2e run would test the first worktree's dev servers and
@@ -355,7 +359,10 @@ include the serial order inside two-task stages (rules above). Milestones: every
 | T17 | S | T3,T19 | M4 | Accessibility footer link in both apps |
 | T14 | M | T9,T17,T19 | M3,M4 | Admin lint gate and M3 close |
 | T20 | S | T14 | M3,M4 | Admin follow-ups: F5 announce from 404, AutoComplete Escape |
-| T15 | M | T14,T20 | M4 | Manual audit checklist |
+| T21 | M | T20 | M3,M4 | Admin required fields marked invalid with a visible message (F2) |
+| T22 | M | T21 | M3,M4 | Admin S11 Low follow-ups: bulk-add announcements, Assignments, vocab keys |
+| T23 | S | T22 | M4 | Admin Article view blank page, Noun case cells |
+| T15 | M | T14,T23 | M4 | Manual audit checklist |
 | T16 | L | T15 | M4 | ACRs and known exceptions |
 
 ## Stages and size check
@@ -374,8 +381,9 @@ include the serial order inside two-task stages (rules above). Milestones: every
 | S10 | T13 | L: layout, live region, Alert, route focus, about 15 one-line step-heading changes, NotFound, 3 specs. | Fits (D-8 A). |
 | S11 | T19 | L: the input components, about 13 form and page files, `aria-invalid`, `lang`, disabled-looking controls. | Fits (D-8 A). |
 | S12 | T17, T14 | T17 S; T14 M, plus closing M3. | Fits, unless admin 320 px reflow needs real fixes (risk under T14). |
-| S13 | T20, T15 | T20 S (D-31 A): one admin e2e run. T15 docs. | Fits. |
-| S14 | T16 | Docs, about 500 lines across two ACRs, plus fix tasks from Trevor's results (added at the check-in, as campaign.md says). | Fits if the audit finds little. |
+| S13 | T20, T21, T22, T23 | S + M + M + S (D-31 A, D-36 B): four admin e2e runs in series, about 7 min each. | Fits, tight. If it runs short, the last unfinished task moves to S14 ahead of T15. |
+| S14 | T15 | T15 docs (D-36 B moved it out of S13). | Fits. |
+| S15 | T16 | Docs, about 500 lines across two ACRs, plus fix tasks from Trevor's results (added at the check-in, as campaign.md says). | Fits if the audit finds little. |
 
 ## Tasks
 
@@ -1059,7 +1067,7 @@ and the AutoComplete Escape bug from the S10 journal. Both land before Trevor ru
   - `layout/NoLayout.jsx` (T13's, then T17's);
   - `components/AutoComplete/Dropdown.jsx` (T12's);
   - new `e2e/tests/admin/a11y/followups.spec.ts`. `announce.spec.ts` stays as T13 left it.
-- **deps:** T14 (serial before T15 in S13).
+- **deps:** T14 (first of S13's four, before T21; D-36 B).
 - **tests first** (`followups.spec.ts`, `a11y followups (admin)`):
   - **F5 (R21).** The review's D6 journey (`.agent/review/ship-title-ii-ada-s10/zz-review-s10-delta.spec.ts`):
     `/admin/nope` → Home → Courses → `/admin/courses/add`, submit with the POST held about 2 s, go Back to the
@@ -1081,11 +1089,83 @@ and the AutoComplete Escape bug from the S10 journal. Both land before Trevor ru
 - **verify:** (T20) `npm run test:e2e -- --project=admin && agent-verify fast`
 - **risk:** medium. AlertAnnouncer is on every admin page, and the course AutoComplete feeds the assignment form.
 
+### T21. Admin required fields: marked invalid, with a visible message (R24; D-34 C, D-36 B)
+Added at the 2026-12-09 check-in. S11 review F2 (Medium), accepted as a follow-up by D-34 C, fixed the way its
+option A describes.
+- **goal:** when Next or Submit is blocked because a native-`required` field is blank (or otherwise fails
+  native validation), every such field carries `aria-invalid="true"` and an `aria-describedby` to a visible
+  message under it, and both clear once the field is valid again. Any admin form, single- or multi-page.
+- **size / milestones:** M (product about 60 lines; tests about 150). M3, M4.
+- **owns** (in `apps/admin/src/`, after T20): `components/{FormContainer,SingleInput,Textarea,CheckboxInput,RadioInput,DatePicker}/`,
+  and the new `e2e/tests/admin/a11y/required-fields.spec.ts`. `forms.spec.ts` stays as T19 left it.
+- **deps:** T20 (serial in S13).
+- **tests first** (`required-fields.spec.ts`, `a11y required fields (admin)`):
+  - The review's "probe C4" (`.agent/review/ship-title-ii-ada-s11/zz-review-s11-codex.spec.ts`): Next on the
+    add-assignment General Info step with Course blank, then the field has `aria-invalid="true"`, its
+    `aria-describedby` resolves to visible text, and the AX tree reports it invalid.
+  - The same for one single-page form (add course, Name blank, Submit) and one text area.
+  - Typing a valid value clears `aria-invalid` and removes the message; the step advances as before.
+  - T19's R24 path (unmatched course text) still behaves as `forms.spec.ts` pins it: no double message.
+- **implementation notes:**
+  - Keep `reportValidity()`: the browser bubble stays. After it fails, mark `form.querySelectorAll(":invalid")`;
+    the fields' own `invalid` events (React's `onInvalid`) are the other route. Either is fine inside owned files.
+  - The visible message uses the look of T19's General Info errors (`reg--sm mt-5`, GeneralInfo.jsx:110-114),
+    so no new visual pattern; the text is "<Label> is required." for `valueMissing`, else the browser's
+    `validationMessage`. Trevor signs off on it in the T15 audit's colour/visual row.
+  - Fields rendered by AutoComplete (T20's `Dropdown.jsx`) get `aria-invalid` from the FormContainer pass and
+    their message from the form level, or park with a brief if that needs `Dropdown.jsx`.
+  - Converting a function component in owned files to a class is allowed (house rule: no hooks).
+- **verify:** (T21) `npm run test:e2e -- --project=admin && agent-verify fast`
+- **risk:** medium. FormContainer and the inputs are on every admin form; payloads and step logic must not change.
+
+### T22. Admin S11 Low follow-ups (R19, R21, R23; D-35 B, D-36 B)
+Added at the 2026-12-09 check-in. The six Low findings of the S11 delta review
+(`.agent/review-title-ii-ada-s11.md`, "New findings"), each with a failing repro in
+`.agent/review/ship-title-ii-ada-s11/`.
+- **goal:** bulk-add announcements arrive once, in order, as each row finishes; a failed course GET doesn't hide
+  the assignments; repeated vocab words get unique row keys; failed lookups are announced as alerts.
+- **size / milestones:** M (product about 70 lines; tests about 150). M3, M4.
+- **owns** (in `apps/admin/src/`, after T21): `pages/dictionary/BulkAddWords.jsx`, `pages/assignments/Assignments.jsx`,
+  `forms/vocabList/VocabList.jsx`, and the new `e2e/tests/admin/a11y/s11-followups.spec.ts`.
+- **deps:** T21 (serial in S13).
+- **tests first** (`s11-followups.spec.ts`, `a11y s11 follow-ups (admin)`), ported from the review repros:
+  - **D2** ("repro D2"): Import while lookup "Ready" lines are still queued, then no "Ready" line after the first "Added".
+  - **X1** ("repro X1"): Analyze right after "Import complete." and every import row is still announced (10 of 10).
+  - **X2** ("repro X2"): with the second POST held, the first row's "Added" is announced before it answers.
+  - **X3** ("repro X3"): `GET /course` refused, then the assignments still list; the banner shows the course error.
+  - **X4** ("probe X4"): a `/vocab` answer repeating a noun gives no duplicate-key console warning, and both rows render.
+  - **X5** ("repro X5"): Rule Engine refused, then "Analysis failed" reaches the alert region, not `#gc-announcer`.
+- **implementation notes:** the review's suggested fixes. D2/X1/X2 share one: two timer lists (lookup, import);
+  `handleAnalyze` and `handleImport` cancel only the lookup list; each row queues its own announcement when it
+  finishes, at max(now + 300 ms, last scheduled + 150 ms), after the interceptor's banner; unmount clears both.
+  X3: the two GETs independent. X4: key by occurrence (`${posid}-${n}`). X5: `assertive` for `analyze-error`
+  rows; one assertive summary when every row fails is acceptable. Payloads and the four-beat order don't change.
+- **verify:** (T22) `npm run test:e2e -- --project=admin && agent-verify fast`
+- **risk:** low-medium. Announcement timing only, plus one key change in a DataTable-fed list.
+
+### T23. Admin part-of-speech views: Article blank page, Noun case cells (D-36 B)
+Added at the 2026-12-09 check-in from the S11 journal quirk. Not a WCAG finding, but T15's audit opens every
+dictionary view, and the Article bug blanks the app.
+- **goal:** opening a seeded article ("der") from the dictionary renders its view, and a noun view's case cells
+  keep the article ("des Hundes").
+- **size / milestones:** S (product about 15 lines; tests about 60). M4.
+- **owns** (in `apps/admin/src/`, after T22): `components/PartOfSpeech/Article.jsx`, `components/PartOfSpeech/Noun.jsx`,
+  and the new `e2e/tests/admin/pos-views.spec.ts`.
+- **deps:** T22 (serial in S13).
+- **tests first** (`pos-views.spec.ts`): the seeded article's view shows its heading and no page error;
+  a seeded noun's genitive singular cell reads with its article; the Edit link still carries the article-less
+  forms it carries today (the edit form's input is unchanged).
+- **implementation notes:** Article.jsx:17 reads `props.singular.length` and capitalizes gender/case without a
+  guard; guard them for the shapes the mock seeds. Noun.jsx `pluralityObj` rewrites `props.singular`/`plural`
+  in place; build a new object instead. Check the mock data before guessing shapes.
+- **verify:** (T23) `npm run test:e2e -- --project=admin && agent-verify fast`
+- **risk:** low. View-only; the Edit link's state must stay as it is.
+
 ### T15. Manual audit checklist (R1, R34; D-5 A)
 - **goal:** a checklist Trevor can run in a day, covering what no automated check covers.
 - **size / milestones:** M (docs). M4.
 - **owns:** `docs/accessibility/manual-checklist.md`. `manual-results-<date>.md` is Trevor's.
-- **deps:** T14, T20 (serial after T20 in S13).
+- **deps:** T14, T23 (alone in S14; D-36 B).
 - **content:**
   - One row per inventory state × method:
     - keyboard only;
@@ -1113,7 +1193,7 @@ and the AutoComplete Escape bug from the S10 journal. Both land before Trevor ru
 - **owns:** `docs/accessibility/acr-student.md`, `docs/accessibility/acr-admin.md` and
   `docs/accessibility/README.md` (with the known-exceptions list).
 - **deps:** T15. Trevor's results must be committed. The fix tasks they raise are added at the check-in before
-  S14 (campaign).
+  S15 (campaign; S14 before D-36 B).
 - **content:**
   - Per criterion: Supports, Partially Supports, Does Not Support or Not Applicable.
   - Evidence: a spec file and test name, or a checklist row and date. Cite axe only for what the four tags cover
@@ -1175,7 +1255,7 @@ and the AutoComplete Escape bug from the S10 journal. Both land before Trevor ru
 - After S1: put T2's counts (states, keys, rule lines) in the journal, and compare them with this plan's
   expectation: few rules, mostly student builder states.
 - After S8: the `styleguide/` rebuild for Trevor (T11's hand-off step).
-- After S13: Trevor runs T15's checklist and commits `manual-results-<date>.md` before S14.
+- After S14: Trevor runs T15's checklist and commits `manual-results-<date>.md` before S15.
 - Status marks stay Trevor's (`kit-status mark title-ii-ada …`).
 
 ## DAG

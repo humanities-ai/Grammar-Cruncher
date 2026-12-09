@@ -18,7 +18,7 @@ import Verb from "../../components/PartOfSpeech/Verb";
 
 const POS = ({ component: Component, list, pos, controlDeletion }) => (
   <section className="mb-50">
-    <h2>
+    <h2 lang="de">
       {pos === "noun"
         ? capitalizeFirstLetter(list[0].spelling.toLowerCase())
         : list[0].spelling}

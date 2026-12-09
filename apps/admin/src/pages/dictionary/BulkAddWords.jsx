@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import PageTemplate from "../../components/PageTemplate";
 import { apiParser } from "../../utils/httpUtils";
 import { getAllWords } from "../../actions/HTTP-requests/getActions";
+import { announce } from "../../utils/announcer";
 
 const RULE_ENGINE_URL = process.env.REACT_APP_RULE_ENGINE_URL || "http://localhost:8000";
 
@@ -20,6 +21,10 @@ const SPACY_TO_POS = {
 
 const IMPORTABLE = ["Noun", "Verb", "Modifier"];
 const POS_OPTIONS = ["Noun", "Verb", "Modifier", "Skip"];
+
+// announce() clears the region and sets the text on the next frame, so announcements made in one
+// tick lose all but the last. One row result is announced every ANNOUNCE_GAP_MS instead.
+const ANNOUNCE_GAP_MS = 150;
 
 function statusLabel(status, errorMsg) {
   switch (status) {
@@ -51,6 +56,52 @@ class BulkAddWords extends Component {
     analyzing: false,
     importing: false,
   };
+
+  announceTimers = [];
+  // Counts lookups; a lookup whose number is no longer current (or whose page is gone) is dropped.
+  lookupSeq = 0;
+  unmounted = false;
+
+  componentWillUnmount() {
+    this.unmounted = true;
+    this.lookupSeq += 1;
+    this.clearAnnounceQueue();
+  }
+
+  clearAnnounceQueue = () => {
+    this.announceTimers.forEach(clearTimeout);
+    this.announceTimers = [];
+  };
+
+  // R21: queued announcements, spaced out. `items` are { text, assertive }; `offset` delays the
+  // first one (the backend interceptor announces its own banner in the alert region on a failure).
+  queueAnnouncements = (items, offset = 0) => {
+    items.forEach((item, i) => {
+      this.announceTimers.push(
+        setTimeout(
+          () => announce(item.text, { assertive: !!item.assertive }),
+          offset + i * ANNOUNCE_GAP_MS
+        )
+      );
+    });
+  };
+
+  // Each row's lookup result ("<word>: Ready") reaches the screen-reader region once.
+  announceRows = rows =>
+    this.queueAnnouncements(
+      rows.map(row => ({ text: `${row.spelling}: ${statusLabel(row.status, row.errorMsg)}` }))
+    );
+
+  // Each row's import result: "<word>: Added" or the error message. Failures are assertive.
+  announceImport = results =>
+    this.queueAnnouncements(
+      results.map(({ row, status, errorMsg }) => {
+        const label =
+          status === "done" ? "Added" : errorMsg || (status === "failed" ? "Failed" : "Skipped");
+        return { text: `${row.spelling}: ${label}`, assertive: status === "failed" };
+      }),
+      ANNOUNCE_GAP_MS * 2
+    );
 
   analyzeWord = async (spelling) => {
     try {
@@ -99,6 +150,9 @@ class BulkAddWords extends Component {
 
     if (!words.length) return;
 
+    const seq = ++this.lookupSeq;
+    this.clearAnnounceQueue();
+
     this.setState({
       analyzing: true,
       rows: words.map(spelling => ({
@@ -112,11 +166,13 @@ class BulkAddWords extends Component {
     });
 
     const results = await Promise.all(words.map(this.analyzeWord));
+    if (this.unmounted || seq !== this.lookupSeq) return;
 
     this.setState({
       analyzing: false,
       rows: results.map(r => ({ ...r, posOverride: null, errorMsg: null })),
     });
+    this.announceRows(results);
   };
 
   handlePOSOverride = (index, value) => {
@@ -160,7 +216,7 @@ class BulkAddWords extends Component {
           rows[index] = { ...rows[index], status: "skipped", errorMsg: "Already in dictionary" };
           return { rows };
         });
-        return;
+        return { row, status: "skipped", errorMsg: "Already in dictionary" };
       }
     } catch (_) {}
 
@@ -187,7 +243,7 @@ class BulkAddWords extends Component {
           rows[index] = { ...rows[index], status: "skipped" };
           return { rows };
         });
-        return;
+        return { row, status: "skipped", errorMsg: null };
     }
 
     try {
@@ -198,6 +254,7 @@ class BulkAddWords extends Component {
         rows[index] = { ...rows[index], status: "done" };
         return { rows };
       });
+      return { row, status: "done", errorMsg: null };
     } catch (e) {
       const errorMsg = e.response && e.response.data && e.response.data.MSG
         ? e.response.data.MSG
@@ -207,6 +264,7 @@ class BulkAddWords extends Component {
         rows[index] = { ...rows[index], status: "failed", errorMsg };
         return { rows };
       });
+      return { row, status: "failed", errorMsg };
     }
   };
 
@@ -216,11 +274,14 @@ class BulkAddWords extends Component {
 
     this.setState({ importing: true });
 
+    const results = [];
     for (const { row, index } of entries) {
-      await this.submitOne(row, index);
+      results.push(await this.submitOne(row, index));
     }
 
+    if (this.unmounted) return;
     this.setState({ importing: false });
+    this.announceImport(results);
     this.props.getAllWords();
   };
 
@@ -238,10 +299,11 @@ class BulkAddWords extends Component {
         </Link>
 
         <div className="inset mb-50 mt-25">
-          <label className="bold--md mb-15" htmlFor="bulk-input">
+          <label className="bold--md mb-15" htmlFor="bulk-input" id="bulk-input-label">
             Words (one per line):
           </label>
           <textarea
+            aria-labelledby="bulk-input-label"
             id="bulk-input"
             className="bulk-import__textarea"
             rows={8}
@@ -268,7 +330,7 @@ class BulkAddWords extends Component {
                   <th>Word</th>
                   <th>Detected POS</th>
                   <th>Gender</th>
-                  <th>Override POS</th>
+                  <th id="bulk-override-head">Override POS</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -277,12 +339,13 @@ class BulkAddWords extends Component {
                   const isNoun = this.effectivePOS(row) === "Noun";
                   return (
                     <tr key={i}>
-                      <td lang="de" className="bold--sm">{row.spelling}</td>
+                      <td lang="de" id={`bulk-word-${i}`} className="bold--sm">{row.spelling}</td>
                       <td>{row.posDetected || (row.status === "analyzing" ? "…" : "Unknown")}</td>
                       <td>{isNoun ? (row.gender || "—") : "—"}</td>
                       <td>
                         {row.status === "ready" ? (
                           <select
+                            aria-labelledby={`bulk-override-head bulk-word-${i}`}
                             className="bulk-import__select"
                             value={row.posOverride !== null ? row.posOverride : (row.posDetected || "Skip")}
                             onChange={e => this.handlePOSOverride(i, e.target.value)}

@@ -30,7 +30,10 @@ const Article = props => {
 
   return (
     <section className="card block shadow--small mt-25">
-      <h3 className="bold--lg">{`${props.index + 1}: ${props.spelling}`}</h3>
+      <h3 className="bold--lg">
+        {`${props.index + 1}: `}
+        <span lang="de">{props.spelling}</span>
+      </h3>
       <div className="mt-25">
         <table className="datalist mb-50">
           <tbody>

@@ -7,7 +7,9 @@ const AutoComplete = props => {
   const {
     controlClear,
     controlUpdate,
+    describedBy,
     errorMsg,
+    invalid,
     keyName,
     label,
     lang,
@@ -23,7 +25,9 @@ const AutoComplete = props => {
         <Dropdown
           controlClear={controlClear}
           controlUpdate={controlUpdate}
+          describedBy={describedBy}
           errorMsg={errorMsg}
+          invalid={invalid}
           keyName={keyName}
           label={label}
           list={list}
@@ -57,6 +61,8 @@ AutoComplete.defaultProps = {
 AutoComplete.propTypes = {
   controlClear: PropTypes.func.isRequired,
   controlUpdate: PropTypes.func.isRequired,
+  // Dropdown only: aria-describedby (an id of visible text) and aria-invalid for the input.
+  describedBy: PropTypes.string,
   errorMsg: function(props, propName, componentName) {
     if (props["type"].includes("dropdown")) {
       if (props[propName] === undefined) {
@@ -70,6 +76,7 @@ AutoComplete.propTypes = {
       }
     }
   },
+  invalid: PropTypes.bool,
   keyName: PropTypes.string.isRequired,
   lang: function(props, propName, componentName) {
     if (props["type"].includes("search")) {
