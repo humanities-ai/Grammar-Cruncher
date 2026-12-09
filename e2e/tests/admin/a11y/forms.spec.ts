@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page, type Route } from '@playwright/test';
 import { WORD_INFO, blockRuleEngine, localOnly, routeRuleEngine } from '../../../a11y/fixtures/rule-engine';
 import { INVENTORY, WIDTHS, key, type PageState } from '../../../a11y/inventory';
-import { PORTS } from '../../../stack';
+import { NO_RULE_ENGINE, PORTS } from '../../../stack';
 
 // T19 of docs/specs/title-ii-ada/plan.md, "Admin form fields: labels, errors in code, language".
 // Written from the spec (requirements.md R17, R18, R21, R24, R25; design.md "Forms", "Language
@@ -39,6 +39,11 @@ import { PORTS } from '../../../stack';
 // - D-25 follow-up (R23): the Assignments and Vocab List pages answered with an empty list (GET
 //   routed to [], mock only) say "No results", as Dictionary.jsx does, instead of "Loading..."
 //   forever.
+// S11 review-fix round ("review F<n>" in the titles; .agent/review-title-ii-ada-s11.md): F1 a course
+// chosen after a failed Next is no longer marked invalid (R24); F3 each bulk-import row's Import
+// result is announced once, failures through the alert region (R21); F4 no visible field error
+// without its field (R24); F5 a lookup's announcements end with the page and with a newer lookup
+// (R21); F6 a failed list GET on Assignments and Vocab List leaves no "Loading..." (R23).
 // Key presses are real where tab order matters (locator.focus() reaches tabindex="-1" elements);
 // focus() is used only to put focus on a tabbable starting point. Where a test asserts that nothing
 // happened it waits two frames plus a margin first, and asserts no page error. Region and banner
@@ -455,6 +460,64 @@ async function fillGeneralInfoWithNoCourse(page: Page) {
   }
 }
 
+// ── S11 review-fix helpers (review F1, F3, F4, F5, F6) ───────────────────────────────────────
+
+// The text of every element an aria-describedby names, visible or not ('' for an id that isn't in
+// the document), or '(no aria-describedby)'.
+function describedByAny(field: Locator): Promise<string> {
+  return field.evaluate((el) => {
+    const ids = (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+    if (!ids.length) return '(no aria-describedby)';
+    return ids
+      .map((id) => (document.getElementById(id)?.textContent ?? '').replace(/\s+/g, ' ').trim())
+      .join(' ');
+  });
+}
+
+// The visible field-error texts under `scope` (an element whose id ends in "Error", or the element
+// holding a "Choose a … from the list" text), and those of them that no field on the page (a
+// rendered input, select or textarea) references through aria-describedby, on the error or on an
+// ancestor of it.
+function fieldErrors(scope: Locator): Promise<{ errors: string[]; orphans: string[] }> {
+  return scope.evaluate((root) => {
+    const shown = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return el.getClientRects().length > 0 && cs.visibility !== 'hidden' && r.width > 1 && r.height > 1;
+    };
+    const found = new Set<Element>();
+    root.querySelectorAll('[id$="Error"]').forEach((el) => found.add(el));
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      if (/Choose an? .+ from the list/i.test(t.textContent ?? '') && t.parentElement) found.add(t.parentElement);
+    }
+    const errors = Array.from(found).filter(shown);
+    const referenced = new Set<string>();
+    document.querySelectorAll('input, select, textarea').forEach((f) => {
+      if (f.getClientRects().length === 0) return;
+      (f.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).forEach((id) => referenced.add(id));
+    });
+    const describe = (el: Element) => `${el.id ? `#${el.id}` : `<${el.tagName.toLowerCase()}>`}: "${(el.textContent ?? '').replace(/\s+/g, ' ').trim()}"`;
+    const orphans = errors.filter((el) => {
+      for (let n: Element | null = el; n; n = n.parentElement) if (n.id && referenced.has(n.id)) return false;
+      return true;
+    });
+    return { errors: errors.map(describe), orphans: orphans.map(describe) };
+  });
+}
+
+// `word` as a whole word in `text`.
+const namesWord = (text: string, word: string) =>
+  new RegExp(`(^|[^\\p{L}\\p{N}])${word}($|[^\\p{L}\\p{N}])`, 'u').test(text);
+
+const RULE_ENGINE_URL = new RegExp('^' + NO_RULE_ENGINE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const CORS = { 'access-control-allow-origin': '*' };
+
+// A word-info answer that makes the bulk page detect a noun (synthetic).
+const nounInfo = (q: string) => ({ spelling: q, tokens: [{ text: q, lemma: q, pos: 'Noun', features: { Gender: 'Neuter' } }] });
+
+const fmtLog = (log: RegionEntry[]) => JSON.stringify(log.map((e) => `${e.role}@${e.frame}: ${e.text}`));
+
 // ── Tests ─────────────────────────────────────────────────────────────────────────────────────
 
 test.describe('a11y forms (admin)', () => {
@@ -818,6 +881,239 @@ test.describe('a11y forms (admin)', () => {
       await expect(main.getByText(/No results/i), 'R23: the empty list says "No results"').toBeVisible();
       await expect(main.getByText(/Loading/i), 'R23: no endless "Loading..."').toHaveCount(0);
       await expect(main.locator('.loader:visible'), 'R23: no spinner').toHaveCount(0);
+      noPageError();
+    });
+  }
+
+  // ── S11 review-fix round (.agent/review-title-ii-ada-s11.md) ─────────────────────────────────
+  // R24, review F1: the second R24 test goes Next → Back, which resets the marks on the way. Here
+  // the user fixes the course and stays on the step.
+  test('a11y R24 review F1: after a failed Next, choosing a real course without pressing Next again clears aria-invalid and the "matches no course" description', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await blockRuleEngine(page);
+    await page.goto('/admin/assignments/add');
+    await h2(page, 'General Info: Step 1 of 5');
+    await fillGeneralInfoWithNoCourse(page);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.locator('#alertmsg')).toContainText(/course/i);
+    const course = page.getByLabel('* Select Course:', { exact: true });
+    await expect(course, 'R24: precondition: the course field is invalid').toHaveAttribute('aria-invalid', 'true');
+    expect(await describedByAny(course), 'precondition: the course field is described by the "matches no course" message').toMatch(
+      /matches no course/i,
+    );
+
+    await course.fill('');
+    await pick(page, '* Select Course:', 'GER2340');
+    // The course object is chosen (its modules render), and the form is still on step 1.
+    await visible(page.getByLabel('* Select Module:', { exact: true }));
+    await h2(page, 'General Info: Step 1 of 5');
+    await settle(page);
+
+    await expect(course, 'R24: a course chosen from the list is no longer aria-invalid="true"').not.toHaveAttribute('aria-invalid', 'true');
+    expect(
+      await describedByAny(course),
+      'R24: the corrected course field is no longer described by "The text entered matches no course"',
+    ).not.toMatch(/matches no course/i);
+    noPageError();
+  });
+
+  // Review F4 (R24, Low): module and section errors render although their fields don't.
+  test('a11y R24 review F4: with no course chosen, every visible field error on General Info is referenced by a field on the page', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await blockRuleEngine(page);
+    await page.goto('/admin/assignments/add');
+    await h2(page, 'General Info: Step 1 of 5');
+    await fillGeneralInfoWithNoCourse(page);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.locator('#alertmsg')).toContainText(/course/i);
+    await h2(page, 'General Info: Step 1 of 5');
+    await expect(page.getByLabel('* Select Course:', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByLabel('* Select Module:', { exact: true }), 'precondition: no module field without a course').toHaveCount(0);
+    await expect(page.getByLabel('* Select Section:', { exact: true }), 'precondition: no section field without a course').toHaveCount(0);
+    await settle(page);
+
+    const { errors, orphans } = await fieldErrors(page.getByRole('main'));
+    expect(errors.length, `the course error is found (errors: ${JSON.stringify(errors)})`).toBeGreaterThan(0);
+    expect(orphans, 'R24: visible field errors that no field on the page references (their field is not rendered)').toEqual([]);
+    noPageError();
+  });
+
+  // R21 "a bulk-import row", review F3: the Import step's row results. Writes go to the e2e mock
+  // (scratch data); the words carry a per-run suffix so a reused mock doesn't already hold them.
+  test('a11y R21 review F3: a dictionary bulk import announces each row\'s result once: added rows through #gc-announcer, a failed row through the alert region', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const run = Date.now().toString(36).slice(-5);
+    const [okA, bad, okB] = [`Zz${run}a`, `Zz${run}x`, `Zz${run}b`];
+    const words = [okA, bad, okB];
+    await routeRuleEngine(page, { 'word-info': (q) => ({ json: nounInfo(q) }) });
+    // The failing word's POST answers 500 (mock only; synthetic message that names no word).
+    const posted: string[] = [];
+    await page.route(
+      (url) => isMock(url) && /\/word\/noun$/.test(url.pathname),
+      (route) => {
+        const req = route.request();
+        if (req.method() !== 'POST') return route.fallback();
+        const spelling = (req.postDataJSON() as { spelling: string }).spelling;
+        posted.push(spelling);
+        if (spelling !== bad) return route.fallback();
+        return route.fulfill({ status: 500, headers: CORS, contentType: 'application/json', body: JSON.stringify({ MSG: 'Synthetic error' }) });
+      },
+    );
+    await recordRegions(page);
+    await page.goto('/admin/dictionary/bulk');
+    await h1(page, 'Bulk Import Words');
+    await page.getByLabel('Words (one per line):').fill(words.join('\n'));
+    await page.getByRole('button', { name: 'Analyze', exact: true }).click();
+    const statuses = page.locator('td.bulk-import__status');
+    await expect(statuses).toHaveText(['Ready', 'Ready', 'Ready']);
+    // Sync: the lookup's own row announcements (already shipped) have all landed.
+    await expect
+      .poll(async () => {
+        const texts = (await regionLog(page)).map((e) => e.text);
+        return words.filter((w) => texts.some((t) => namesWord(t, w) && /Ready/.test(t)));
+      }, { message: 'the lookup announced every row' })
+      .toEqual(words);
+    await settle(page);
+    const before = (await regionLog(page)).length;
+
+    await page.getByRole('button', { name: 'Import 3 Words', exact: true }).click();
+    await expect(statuses).toHaveText([/Added/, /Synthetic error/, /Added/]);
+    await visible(page.locator('p', { hasText: 'Import complete.' }));
+    expect(posted, 'each row was POSTed once, the failing one answered 500').toEqual(words);
+    const shown = await statuses.allInnerTexts();
+    // The row's status without its leading ✓/✗ glyph ("Added", "Synthetic error").
+    const core = (s: string) => s.replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase();
+    const expected = { [okA]: ['status'], [bad]: ['alert'], [okB]: ['status'] };
+    const summarize = (log: RegionEntry[]) =>
+      Object.fromEntries(
+        words.map((w, i) => [w, log.filter((e) => namesWord(e.text, w) && e.text.toLowerCase().includes(core(shown[i]))).map((e) => e.role)]),
+      );
+
+    await expect
+      .poll(async () => summarize((await regionLog(page)).slice(before)), {
+        message: `R21: each imported row's result ("<word>" with its status ${JSON.stringify(shown)}) reaches the region by role (status = #gc-announcer, alert = the assertive region)`,
+        timeout: 10_000,
+      })
+      .toEqual(expected);
+    // Absence over time: no duplicate arrives once every row has been announced (rows are spaced
+    // ANNOUNCE_GAP_MS = 150 ms apart; 1 s covers several more).
+    await page.waitForTimeout(1000);
+    const log = (await regionLog(page)).slice(before);
+    expect(summarize(log), `R21: each imported row is announced exactly once, in the right region. Region texts after Import: ${fmtLog(log)}`).toEqual(
+      expected,
+    );
+    noPageError();
+  });
+
+  // Review F5 (a): the lookup resolves after the user left the page.
+  test('a11y R21 review F5a: leaving Bulk Add during a lookup: none of that lookup\'s rows is announced afterwards', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const held: Route[] = [];
+    await page.route(RULE_ENGINE_URL, (route) => {
+      held.push(route);
+    });
+    await recordRegions(page);
+    await page.goto('/admin/dictionary/bulk');
+    await h1(page, 'Bulk Import Words');
+    const words = ['Zzlefta', 'Zzleftb'];
+    await page.getByLabel('Words (one per line):').fill(words.join('\n'));
+    await page.getByRole('button', { name: 'Analyze', exact: true }).click();
+    await expect.poll(() => held.length, { message: 'word-info and paradigm for both words are held' }).toBe(4);
+    await expect(page.locator('td.bulk-import__status')).toHaveText(['Analyzing…', 'Analyzing…']);
+
+    await page.getByRole('link', { name: /Back to Dictionary/ }).click();
+    await h1(page, 'Dictionary Management');
+    for (const route of held) {
+      const url = new URL(route.request().url());
+      const q = url.searchParams.get('spelling') ?? '';
+      const json = url.pathname === '/word-info' ? nounInfo(q) : { type: 'unsupported' };
+      await route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(json) });
+    }
+    await settle(page);
+    // Absence over time: two rows would be announced within 2 × 150 ms of the lookup resolving.
+    await page.waitForTimeout(1000);
+    await h1(page, 'Dictionary Management');
+    const log = await regionLog(page);
+    expect(
+      log.filter((e) => words.some((w) => namesWord(e.text, w))).map((e) => e.text),
+      `R21: a Bulk Add row is announced after leaving the page. Region texts: ${fmtLog(log)}`,
+    ).toEqual([]);
+    noPageError();
+  });
+
+  // Review F5 (b): a second Analyze while the first batch is still being announced.
+  test('a11y R21 review F5b: a second Analyze while the first batch is being announced: no first-batch word is announced after the second table shows', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await routeRuleEngine(page);
+    await recordRegions(page);
+    await page.goto('/admin/dictionary/bulk');
+    await h1(page, 'Bulk Import Words');
+    const first = Array.from({ length: 20 }, (_, i) => `Zzalt${String.fromCharCode(97 + i)}`);
+    const textarea = page.getByLabel('Words (one per line):');
+    await textarea.fill(first.join('\n'));
+    await page.getByRole('button', { name: 'Analyze', exact: true }).click();
+    const statuses = page.locator('td.bulk-import__status');
+    await expect(statuses).toHaveText(first.map(() => 'Ready'));
+
+    await textarea.fill('Hund');
+    const beforeSecond = await regionLog(page);
+    expect(
+      beforeSecond.some((e) => namesWord(e.text, first[first.length - 1])),
+      'precondition: the first batch is still being announced when the second Analyze starts',
+    ).toBe(false);
+    await page.getByRole('button', { name: 'Analyze', exact: true }).click();
+    await expect(statuses).toHaveText(['Ready']);
+    await expect(page.locator('td', { hasText: /^Hund$/ })).toHaveCount(1);
+    const mark = (await regionLog(page)).length;
+    // Absence over time: the first batch's queue (20 rows × 150 ms ≈ 3 s) would have drained.
+    await page.waitForTimeout(3500);
+    const log = await regionLog(page);
+    const stale = log.slice(mark).filter((e) => first.some((w) => namesWord(e.text, w)));
+    expect(
+      stale.map((e) => e.text),
+      `R21: first-batch rows announced after the second lookup's table shows. Region texts since: ${fmtLog(log.slice(mark))}`,
+    ).toEqual([]);
+    expect(
+      log.slice(beforeSecond.length).filter((e) => namesWord(e.text, 'Hund') && /Ready/.test(e.text)),
+      `R21: the second lookup's row is announced once. Region texts: ${fmtLog(log.slice(beforeSecond.length))}`,
+    ).toHaveLength(1);
+    noPageError();
+  });
+
+  // R23, review F6: a failed list GET (not an empty one) leaves no endless "Loading...".
+  for (const [page_, path, title] of [
+    ['Assignments', '/assignment-admin', 'Assignment Management'],
+    ['Vocab List', '/vocab', 'Vocab List Management'],
+  ] as const) {
+    test(`a11y R23 review F6: the ${page_} page whose list GET fails shows the error banner and no endless "Loading..."`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await blockRuleEngine(page);
+      const listUrl = (url: URL) => isMock(url) && url.pathname.endsWith(path);
+      await page.route(listUrl, (route) =>
+        route.request().method() === 'GET'
+          ? route.fulfill({ status: 500, contentType: 'application/json', headers: CORS, body: '{}' })
+          : route.fallback(),
+      );
+      const answered = page.waitForResponse((r) => listUrl(new URL(r.url())) && r.request().method() === 'GET');
+      await page.goto(page_ === 'Assignments' ? '/admin/assignments' : '/admin/vocablist');
+      await h1(page, title);
+      expect((await answered).status(), 'precondition: the list GET answered 500').toBe(500);
+      const banner = page.locator('#alertmsg');
+      await expect(banner, 'R23: the error banner shows').toBeVisible();
+      await expect(banner).toHaveText(/\S/);
+      await settle(page);
+      const main = page.getByRole('main');
+      await expect(main.getByText(/Loading/i), 'R23: no endless "Loading..." after the list request failed').toHaveCount(0);
+      await expect(main.locator('.loader:visible'), 'R23: no spinner after the list request failed').toHaveCount(0);
+      await expect(banner, 'R23: the banner is still shown').toBeVisible();
       noPageError();
     });
   }
