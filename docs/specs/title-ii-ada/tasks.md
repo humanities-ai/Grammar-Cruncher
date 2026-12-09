@@ -201,6 +201,24 @@ Each task is about 200 lines of change or less.
   - Owns `apps/admin/src/components/Alert/AlertAnnouncer.js`, `layout/NoLayout.jsx`,
     `components/AutoComplete/Dropdown.jsx` and the new `e2e/tests/admin/a11y/followups.spec.ts`.
     Runs after T14 and before T15. Verify: `npm run test:e2e -- --project=admin`, `agent-verify fast`.
+- [ ] T21: **Admin required fields marked invalid (R24; D-34 C, D-36 B).** Added at the 2026-12-09 check-in.
+  - S11 review F2: a blank native-`required` field blocked by `reportValidity()` gets no `aria-invalid` and no
+    message. Mark it, describe it with a visible message, clear both once it is valid.
+  - Owns `apps/admin/src/components/{FormContainer,SingleInput,Textarea,CheckboxInput,RadioInput,DatePicker}/`
+    and the new `e2e/tests/admin/a11y/required-fields.spec.ts`. Runs after T20 in S13.
+    Verify: `npm run test:e2e -- --project=admin`, `agent-verify fast`.
+- [ ] T22: **Admin S11 Low follow-ups (R19, R21, R23; D-35 B, D-36 B).** Added at the 2026-12-09 check-in.
+  - S11 delta findings D2, X1, X2 (bulk-add announcement order and timing), X3 (a failed course GET hides the
+    assignments), X4 (duplicate vocab row keys), X5 (failed lookups announced politely).
+  - Owns `apps/admin/src/pages/dictionary/BulkAddWords.jsx`, `pages/assignments/Assignments.jsx`,
+    `forms/vocabList/VocabList.jsx` and the new `e2e/tests/admin/a11y/s11-followups.spec.ts`. Runs after T21.
+    Verify: `npm run test:e2e -- --project=admin`, `agent-verify fast`.
+- [ ] T23: **Admin Article and Noun views (D-36 B).** Added at the 2026-12-09 check-in, from the S11 journal.
+  - Opening a seeded article blanks the app (`Article.jsx:17`); noun case cells lose their article
+    (`Noun.jsx` `pluralityObj` mutates props).
+  - Owns `apps/admin/src/components/PartOfSpeech/{Article,Noun}.jsx` and the new
+    `e2e/tests/admin/pos-views.spec.ts`. Runs after T22, before T15 (S14).
+    Verify: `npm run test:e2e -- --project=admin`, `agent-verify fast`.
 - [ ] T15: **Manual audit (R1, R34). Trevor runs it (D-5 = A), before 2027-01-03.**
   - Write `docs/accessibility/manual-checklist.md`: keyboard-only walkthrough of every inventory
     state; NVDA + Firefox, NVDA + Chrome and VoiceOver + Safari (macOS and iOS) script; 200% and

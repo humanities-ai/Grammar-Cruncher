@@ -586,10 +586,11 @@ next. Confidence: high.
 **Timeline impact:** A: none expected (S13 is light). B: tonight risks running long. C: S12 gets heavier. D: S14 gets bigger.
 
 ### D-32: May T19 add `aria-invalid` / `aria-describedby` pass-through props to `components/AutoComplete/`, which T19 doesn't own?            [blocks: T19, (S11)]  [reversible: yes]
-**Status:** decided-by-hawthorne · **Raised:** 2026-12-09 by hawthorne · **Decided:** 2026-12-09
+**Status:** decided · **Raised:** 2026-12-09 by hawthorne · **Decided:** 2026-12-09
+**Answer (user):** Confirmed A at the S11 check-in (2026-12-09): keep the optional invalid/describedBy pass-through props on AutoComplete.
+**Unblocked:** T19, (S11)
 **Answer (Hawthorne, review in the morning):** Option A. R24 needs aria-invalid on the course input, which only AutoComplete renders; an additive optional prop pass-through is the React way and T20 runs after T19 (precedent D-25, D-27).
   To reverse: revert the hunks adding the invalid/describedBy props in apps/admin/src/components/AutoComplete/index.js and Dropdown.jsx, and the GeneralInfo props that pass them. (cost: one small revert, and the R24 forms.spec.ts tests would go red until another way of marking the field invalid lands.)
-**Unblocked:** T19, (S11)
 **Why it matters now:** R24's test (`e2e/tests/admin/a11y/forms.spec.ts`) asserts `aria-invalid="true"` and
 `aria-describedby` on the assignment course field, an `<input>` rendered by react-autosuggest inside
 `components/AutoComplete/Dropdown.jsx` (`inputProps`, lines 32-41). The form can't set them without touching it.
@@ -610,10 +611,11 @@ next. Confidence: high.
 **Timeline impact:** A: none. B: none. C: R24 moves to S13.
 
 ### D-33: May T19 also name the AutoComplete input with `aria-labelledby` (its visible label text), beyond D-32's two props?            [blocks: T19, (S11)]  [reversible: yes]
-**Status:** decided-by-hawthorne · **Raised:** 2026-12-09 by hawthorne · **Decided:** 2026-12-09
+**Status:** decided · **Raised:** 2026-12-09 by hawthorne · **Decided:** 2026-12-09
+**Answer (user):** Confirmed A at the S11 check-in (2026-12-09): keep aria-labelledby naming the AutoComplete input by its visible label.
+**Unblocked:** T19, (S11)
 **Answer (Hawthorne, review in the morning):** Option A. an accessible name that equals the visible label, inside the delegation rules, and the locked R24 test needs it.
   To reverse: remove the labelId state, the id on the label-text div and the aria-labelledby entry in apps/admin/src/components/AutoComplete/Dropdown.jsx. (cost: one hunk, and the R24 "course chosen" test goes red again.)
-**Unblocked:** T19, (S11)
 **Why it matters now:** The T19 implementer added it without a proposal. Without it, the locked R24 test
 "the field is cleared after a course is chosen" fails: the input sits inside a `<label>` that also wraps the
 open suggestion list, so its accessible name grows with every option shown.
@@ -630,3 +632,63 @@ open suggestion list, so its accessible name grows with every option shown.
 **Recommendation:** A, because it fixes a real naming bug in the smallest way and keeps the visible label as the name. Confidence: high.
   What would change it: T20 needing a different label structure. If it turns out wrong: the reviewer or T20 sees it; reverting is one hunk.
 **Timeline impact:** A: none. B and C: R24 slips to S13.
+
+### D-34: How should admin forms mark a blank native-`required` field invalid (S11 review F2)?            [blocks: S11 PR (or a follow-up task in S13)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-09 by verifier · **Decided:** 2026-12-09
+**Answer (user):** C: merge S11 as is; fix F2 the option A way (aria-invalid on :invalid fields after reportValidity fails, cleared on input, visible message per field via aria-describedby) in S13. Visual sign-off at that stage.
+**Unblocked:** nothing else
+**Why it matters now:** R24 says every invalid field carries `aria-invalid="true"` and an `aria-describedby`
+to its message. On a blank required field, `FormContainer`'s `reportValidity()` (components/FormContainer/index.js:8)
+stops the step before T19's check runs. Chromium reports `invalid: "false"` and only the browser bubble shows.
+This affects every admin form. T19's fix round didn't take it because the message format is a spec and visual call.
+**Context:**
+- Review: .agent/review-title-ii-ada-s11.md, Medium, found by Codex. Repro: "probe C4" in
+  .agent/review/ship-title-ii-ada-s11/zz-review-s11-codex.spec.ts.
+- tasks.md T19 names the case: an empty required field gets `aria-invalid="true"`.
+- FormContainer is T19's. Every form uses it, and T14 (S12) owns no forms code.
+**Options:**
+  A. FormContainer sets `aria-invalid` on the form's `:invalid` fields after `reportValidity()` fails, clears it on
+     input, and adds a visible message under each field, referenced by `aria-describedby`. That's a small visual
+     change on every form, plus tests. About half a night.
+  B. Accept the browser bubble as the message: set `aria-invalid` only, with no `aria-describedby`, and record it
+     as a known gap in the ACR (S14). Smaller, but it doesn't fully meet R24.
+  (C. defer — merge S11 as is and fold F2 into S13 with T20; R24 stays partial until then.)
+**Recommendation:** C, then A in S13, because it keeps S11's PR clean and A needs a visual sign-off. Confidence: medium.
+  What would change it: wanting S11 to close R24 fully before its PR. If it turns out wrong: the manual audit
+  (T15) flags it, and A is still cheap.
+**Timeline impact:** A now: S11's PR waits about half a night. B: none. C: S13 grows a little.
+
+### D-35: Fix the six Low S11 delta findings (D2, X1, X2, X3, X4, X5) before the S11 PR, or take them as a follow-up?            [blocks: S11 PR (ship/title-ii-ada-s11-title-ii-ada into feature-gc-2.0-ui)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-09 by verifier · **Decided:** 2026-12-09
+**Answer (user):** B: open the S11 PR now; fix D2, X1, X2, X3, X4 and X5 as a follow-up in S13, before the T15 manual audit.
+**Unblocked:** S11 PR (ship/title-ii-ada-s11-title-ii-ada into feature-gc-2.0-ui)
+**Why it matters now:** they are open `- [confirmed]` findings in .agent/review-title-ii-ada-s11.md, so the evidence gate says NOT READY until they are fixed or accepted as a follow-up. The overnight run's one review-fix round is used up.
+**Context:**
+- All six are Low and each has a failing repro in .agent/review/ship-title-ii-ada-s11/ (run-3-delta.log, run-4-codex-delta.log, run-5-x4-nodup0.log).
+- D2, X1, X2: BulkAddWords announcement timing (stale "Ready" lines after Import; a new Analyze drops unannounced import results; rows announced only after the whole loop). One shared fix: separate lookup and import timer lists.
+- X3: Assignments shows "No results" when only GET /course fails. X4: duplicate React keys when an API-loaded vocab list repeats a word. X5: failed lookups go to the polite region, not the alert.
+- Every verify gate passes; nothing touches payloads, reducers or the four-beat order. Precedent: D-30 B took S10's Low F5 as a follow-up.
+**Options:**
+  A. Fix all six before the PR: one fix task in BulkAddWords, Assignments, forms/vocabList/VocabList plus tests, then e2e (about 15 min) and a delta review. The PR waits about half a night.
+  B. Open the PR now and plan all six as a follow-up in S13 (beside T20 and F2), before the T15 manual audit.
+  (C. defer: the PR stays blocked.)
+**Recommendation:** B, because all six are Low, the branch improves on the base everywhere, and S13 already reopens these files. Confidence: medium.
+  What would change it: wanting X4 (duplicate keys can drop or duplicate rows on update) fixed before gc-api lists reach admin. If it turns out wrong: T15's audit or a screen-reader user hears stale or missing bulk-add lines; the fix cost is the same later.
+**Timeline impact:** A: the S11 PR moves about half a day. B: S13 grows by about one small task. C: S11 stays blocked.
+
+### D-36: How should the campaign absorb D-34 C (F2) and D-35 B (six Lows) after S12?            [blocks: S13 prep (campaign re-plan)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-09 by lead · **Decided:** 2026-12-09
+**Answer (user):** B: S13 = T20 + T21 (F2, the D-34 option-A fix in FormContainer) + T22 (the six S11 Lows) + T23 (Article.jsx blank page, Noun.jsx case cells). T15 moves to a new S14; the old S14 becomes S15.
+**Unblocked:** S13 prep (campaign re-plan)
+**Why it matters now:** S13 already holds T20 (S) and T15 (M, docs). F2's option A is about half a night, and the six Lows are about half a night. All of it in one night risks parking T15, which Trevor's manual audit waits on.
+**Context:**
+- D-34 C, D-35 B (this check-in); S13/S14 in campaign.md; T20, T15 in plan.md.
+- S11 journal quirk: `PartOfSpeech/Article.jsx:17` blanks the app when a seeded article is opened; `Noun.jsx` drops the article in case cells. No task owns them, and T15's audit would hit the first.
+- Forecast 2026-12-12 against M4 2027-01-03 (`moab checkin`); budget day 3 of 28.
+**Options:**
+  A. New T21 (F2, FormContainer) and T22 (D2/X1/X2/X3/X4/X5) join T20 in S13; T15 moves to a new S14; old S14 becomes S15. One more night.
+  B. Same as A, plus T23 (the Article/Noun view bugs) in S13.
+  C. Keep S13 as one night with T20, T21, T22 and T15.
+**Recommendation:** B, because the audit is the next human gate and a blank page in it wastes Trevor's day; the extra night is free against the budget. Confidence: medium.
+  What would change it: wanting the Article/Noun bugs handled outside this campaign. If it turns out wrong: S13 parks a task, and it moves to S14.
+**Timeline impact:** A/B: forecast +1 day (about 2026-12-13); M4 unaffected. C: none if it fits.

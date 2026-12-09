@@ -150,37 +150,47 @@ No USD cap, a night or in total (Trevor, 2026-12-06). The USD lines are left out
   - Both apps' a11y specs assert a footer link named "Accessibility" with `href="https://accessibility.ufl.edu/"`, and they pass.
   - `agent-verify full` and `agent-verify e2e` pass.
 
-### S13: Admin follow-ups and manual audit checklist
-- Covers: title-ii-ada: T20 T15
+### S13: Admin follow-ups
+<!-- Re-planned at the 2026-12-09 check-in (D-36 B): S11's follow-ups (D-34 C, D-35 B) and the Article/Noun view
+     bugs joined T20, and T15 moved to its own night, S14. The old S14 is now S15. -->
+- Covers: title-ii-ada: T20 T21 T22 T23
 - Depends on: S12
 - Exit criteria:
-  - `followups.spec.ts` (F5's 404 journey announced exactly once, the F1 pin, AutoComplete Escape) and `npm run test:e2e -- --project=admin` pass (D-31 A).
-  - `docs/accessibility/manual-checklist.md` exists and covers every inventory state by keyboard, NVDA with Firefox and Chrome, VoiceOver with Safari on macOS and iOS, 200% and 400% zoom, text spacing, Windows high contrast, and colour sign-off.
-  - The hand-off asks Trevor to run the checklist during the day and commit `manual-results-<date>.md` before S14.
+  - `followups.spec.ts` (F5's 404 journey announced exactly once, the F1 pin, AutoComplete Escape) passes (D-31 A).
+  - `required-fields.spec.ts` (blank required fields get `aria-invalid` and a visible `aria-describedby` message, cleared once valid) passes (D-34 C).
+  - `s11-followups.spec.ts` (S11 review D2, X1, X2, X3, X4, X5) and `pos-views.spec.ts` (Article view renders, Noun case cells keep the article) pass (D-35 B, D-36 B).
+  - `npm run test:e2e -- --project=admin` and `agent-verify fast` pass.
 
-### S14: Audit fixes and conformance reports (M4)
-- Covers: title-ii-ada: T16
+### S14: Manual audit checklist
+- Covers: title-ii-ada: T15
 - Depends on: S13
 - Exit criteria:
-  - Every failure in Trevor's `manual-results-<date>.md` is fixed or listed as a known exception in the ACR (fix tasks are added to tasks.md at the check-in before S14, as a re-plan).
+  - `docs/accessibility/manual-checklist.md` exists and covers every inventory state by keyboard, NVDA with Firefox and Chrome, VoiceOver with Safari on macOS and iOS, 200% and 400% zoom, text spacing, Windows high contrast, and colour sign-off.
+  - The hand-off asks Trevor to run the checklist during the day and commit `manual-results-<date>.md` before S15.
+
+### S15: Audit fixes and conformance reports (M4)
+- Covers: title-ii-ada: T16
+- Depends on: S14
+- Exit criteria:
+  - Every failure in Trevor's `manual-results-<date>.md` is fixed or listed as a known exception in the ACR (fix tasks are added to tasks.md at the check-in before S15, as a re-plan).
   - `docs/accessibility/acr-student.md` and `acr-admin.md` list all 50 criteria with evidence.
   - `agent-verify full` and `agent-verify e2e` pass, and `kit-status title-ii-ada --check` is clean.
 
 ## Risks
 | risk | likelihood | impact | mitigation |
 |---|---|---|---|
-| axe's WCAG-tagged rules catch little (the planner's probe over 40 states found 2 failing rules), so a green gate overstates conformance | high | high | `structure.spec.ts` per app for the best-practice rules (plan.md C11), per-requirement specs (focus, keyboard, lang, announce, forms), and Trevor's manual audit (S13) carry the evidence. The ACR cites them, not axe alone. |
+| axe's WCAG-tagged rules catch little (the planner's probe over 40 states found 2 failing rules), so a green gate overstates conformance | high | high | `structure.spec.ts` per app for the best-practice rules (plan.md C11), per-requirement specs (focus, keyboard, lang, announce, forms), and Trevor's manual audit (S14) carry the evidence. The ACR cites them, not axe alone. |
 | The builder refactor (S3-S6) breaks the §7 index corrections in `handleSlotActivate` and `handleTokenEdit` | medium | high | Those two paths stay untouched (plan.md C1); the R5 property test compares keyboard and pointer; existing tests stay unchanged; one builder task a night. |
 | A stage doesn't finish in 8h (CRA compiles, about 104 s of `npm ci` per worktree, serial e2e on fixed ports) | medium | medium | Re-run it the next night, as a new stage if it already ran (Moab keeps a stage that ran; S1R redoes S1). 13 stages in 28 days (15 before D-18 retired S8 and S9) leaves about 13 nights of slack. |
 | Holiday mornings without a check-in stall the chain (UNATTENDED_NIGHTS 1) | high | medium | Slack covers about a week of missed mornings. Since D-18, admin work rides in the student nights (S6, S7), so a held-up stage holds both; a parked task on one side doesn't stop the other inside a night. |
 | A paired night (S6, S7: three tasks, about two L-sized) runs out of its 8h | medium | low | Tasks run one at a time; S4's L task took 2.2h. Unfinished tasks go into a new stage the next night (as S1R did for S1). If a paired night overruns twice, return to one chain a night (re-plan). |
-| Trevor's manual audit (between S13 and S14) slips past Jan 3 | medium | high | S13 ends about Dec 21 if no more nights are lost, or Dec 31 with a week lost. Book the screen-reader time now. |
+| Trevor's manual audit (between S14 and S15) slips past Jan 3 | medium | high | S14 ends about Dec 21 if no more nights are lost, or Dec 31 with a week lost. Book the screen-reader time now. |
 | A new jsx-a11y rule turns student lint or CI red | low | medium | Rules switch on only in T9 and T14, after their violations are fixed (22 student, 18 admin today). |
 | Lockfile change hoists packages and breaks the admin build (S1) | low | high | AGENTS.md recipe, tried on a scratch copy by the planner (5 entries, all under `e2e/`); S1's exit criterion checks `ls node_modules`. |
 
 ## Rollback
 - Each stage is one reviewed merge into `feature-gc-2.0-ui`. Revert the merges in reverse stage
-  order (S14 first) with `git revert -m 1 <merge>`.
+  order (S15 first) with `git revert -m 1 <merge>`.
 - Nothing is deployed, migrated or configured outside the repo, so there is no data or config to
   restore.
 - Reverting S1 also removes the e2e dev dependencies from `package-lock.json`. Revert it last and
