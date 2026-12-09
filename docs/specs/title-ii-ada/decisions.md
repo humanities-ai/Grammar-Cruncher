@@ -608,3 +608,25 @@ next. Confidence: high.
 **Recommendation:** A, because it is a small additive pass-through on a component nobody is editing now. Confidence: high.
   What would change it: T20 already open on `Dropdown.jsx`. If it turns out wrong: T20's reviewer sees the props; reverting is one hunk.
 **Timeline impact:** A: none. B: none. C: R24 moves to S13.
+
+### D-33: May T19 also name the AutoComplete input with `aria-labelledby` (its visible label text), beyond D-32's two props?            [blocks: T19, (S11)]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-09 by hawthorne · **Decided:** 2026-12-09
+**Answer (Hawthorne, review in the morning):** Option A. an accessible name that equals the visible label, inside the delegation rules, and the locked R24 test needs it.
+  To reverse: remove the labelId state, the id on the label-text div and the aria-labelledby entry in apps/admin/src/components/AutoComplete/Dropdown.jsx. (cost: one hunk, and the R24 "course chosen" test goes red again.)
+**Unblocked:** T19, (S11)
+**Why it matters now:** The T19 implementer added it without a proposal. Without it, the locked R24 test
+"the field is cleared after a course is chosen" fails: the input sits inside a `<label>` that also wraps the
+open suggestion list, so its accessible name grows with every option shown.
+**Context:**
+- Diff: `apps/admin/src/components/AutoComplete/Dropdown.jsx` gives the label-text div a stable id
+  (`useState(() => uuid())`, in a component that already uses `useState`) and sets `aria-labelledby` on the input.
+  The name stays the visible label ("* Select Course:"), so R16 holds.
+- D-32 A let T19 add `invalid` / `describedBy` to the same file. T20 (S13) owns it next.
+- Delegation rules allow deciding accessible names that contain the visible label.
+**Options:**
+  A. Keep it: one id and one attribute; a screen reader hears the label, not the option list.
+  B. Revert it and let the R24 test stay red: T19 parks.
+  (C. defer — leave it for T20 in S13; R24 stays red until then.)
+**Recommendation:** A, because it fixes a real naming bug in the smallest way and keeps the visible label as the name. Confidence: high.
+  What would change it: T20 needing a different label structure. If it turns out wrong: the reviewer or T20 sees it; reverting is one hunk.
+**Timeline impact:** A: none. B and C: R24 slips to S13.
