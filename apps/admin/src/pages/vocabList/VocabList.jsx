@@ -42,9 +42,11 @@ class VocabList extends Component {
   };
 
   componentDidMount() {
-    this.props.getVocabLists().then(() => {
+    // A failed list GET still ends the loading state (the error banner is the interceptor's).
+    const done = () => {
       if (!this.unmounted) this.setState({ loaded: true });
-    });
+    };
+    this.props.getVocabLists().then(done, done);
     this.props.getAllCourses();
   }
 

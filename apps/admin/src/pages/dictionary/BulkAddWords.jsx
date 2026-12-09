@@ -58,23 +58,50 @@ class BulkAddWords extends Component {
   };
 
   announceTimers = [];
+  // Counts lookups; a lookup whose number is no longer current (or whose page is gone) is dropped.
+  lookupSeq = 0;
+  unmounted = false;
 
   componentWillUnmount() {
-    this.announceTimers.forEach(clearTimeout);
-    this.announceTimers = [];
+    this.unmounted = true;
+    this.lookupSeq += 1;
+    this.clearAnnounceQueue();
   }
 
-  // R21: each row's result ("<word>: Ready") reaches the screen-reader region once, spaced out.
-  announceRows = rows => {
-    rows.forEach((row, i) => {
+  clearAnnounceQueue = () => {
+    this.announceTimers.forEach(clearTimeout);
+    this.announceTimers = [];
+  };
+
+  // R21: queued announcements, spaced out. `items` are { text, assertive }; `offset` delays the
+  // first one (the backend interceptor announces its own banner in the alert region on a failure).
+  queueAnnouncements = (items, offset = 0) => {
+    items.forEach((item, i) => {
       this.announceTimers.push(
         setTimeout(
-          () => announce(`${row.spelling}: ${statusLabel(row.status, row.errorMsg)}`),
-          i * ANNOUNCE_GAP_MS
+          () => announce(item.text, { assertive: !!item.assertive }),
+          offset + i * ANNOUNCE_GAP_MS
         )
       );
     });
   };
+
+  // Each row's lookup result ("<word>: Ready") reaches the screen-reader region once.
+  announceRows = rows =>
+    this.queueAnnouncements(
+      rows.map(row => ({ text: `${row.spelling}: ${statusLabel(row.status, row.errorMsg)}` }))
+    );
+
+  // Each row's import result: "<word>: Added" or the error message. Failures are assertive.
+  announceImport = results =>
+    this.queueAnnouncements(
+      results.map(({ row, status, errorMsg }) => {
+        const label =
+          status === "done" ? "Added" : errorMsg || (status === "failed" ? "Failed" : "Skipped");
+        return { text: `${row.spelling}: ${label}`, assertive: status === "failed" };
+      }),
+      ANNOUNCE_GAP_MS * 2
+    );
 
   analyzeWord = async (spelling) => {
     try {
@@ -123,6 +150,9 @@ class BulkAddWords extends Component {
 
     if (!words.length) return;
 
+    const seq = ++this.lookupSeq;
+    this.clearAnnounceQueue();
+
     this.setState({
       analyzing: true,
       rows: words.map(spelling => ({
@@ -136,6 +166,7 @@ class BulkAddWords extends Component {
     });
 
     const results = await Promise.all(words.map(this.analyzeWord));
+    if (this.unmounted || seq !== this.lookupSeq) return;
 
     this.setState({
       analyzing: false,
@@ -185,7 +216,7 @@ class BulkAddWords extends Component {
           rows[index] = { ...rows[index], status: "skipped", errorMsg: "Already in dictionary" };
           return { rows };
         });
-        return;
+        return { row, status: "skipped", errorMsg: "Already in dictionary" };
       }
     } catch (_) {}
 
@@ -212,7 +243,7 @@ class BulkAddWords extends Component {
           rows[index] = { ...rows[index], status: "skipped" };
           return { rows };
         });
-        return;
+        return { row, status: "skipped", errorMsg: null };
     }
 
     try {
@@ -223,6 +254,7 @@ class BulkAddWords extends Component {
         rows[index] = { ...rows[index], status: "done" };
         return { rows };
       });
+      return { row, status: "done", errorMsg: null };
     } catch (e) {
       const errorMsg = e.response && e.response.data && e.response.data.MSG
         ? e.response.data.MSG
@@ -232,6 +264,7 @@ class BulkAddWords extends Component {
         rows[index] = { ...rows[index], status: "failed", errorMsg };
         return { rows };
       });
+      return { row, status: "failed", errorMsg };
     }
   };
 
@@ -241,11 +274,14 @@ class BulkAddWords extends Component {
 
     this.setState({ importing: true });
 
+    const results = [];
     for (const { row, index } of entries) {
-      await this.submitOne(row, index);
+      results.push(await this.submitOne(row, index));
     }
 
+    if (this.unmounted) return;
     this.setState({ importing: false });
+    this.announceImport(results);
     this.props.getAllWords();
   };
 
