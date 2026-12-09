@@ -12,8 +12,8 @@ class Directions extends Component {
 
   render() {
     return (
-      <div id="AssignmentDirections">
-        <h2 className="bold--lg mb-50">Directions: Step 2 of 5</h2>
+      <div>
+        <h2 id="AssignmentDirections" tabIndex="-1" className="bold--lg mb-50">Directions: Step 2 of 5</h2>
         <div className="inset">
           <Textarea
             content={this.props.directions}

@@ -11,9 +11,9 @@ class Preposition extends Component {
   render() {
     return (
       <React.Fragment>
-        <p id="prepositionInfo" className="bold--lg mb-50" tabIndex="-1">
+        <h2 id="prepositionInfo" className="bold--lg mb-50" tabIndex="-1">
           Preposition Info: Step 2 of 2
-        </p>
+        </h2>
         <RadioInput
           controlChange={value =>
             this.props.prepositionUpdateTypeSelection(value)

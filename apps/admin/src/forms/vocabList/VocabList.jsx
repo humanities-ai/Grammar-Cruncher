@@ -279,9 +279,9 @@ class VocabList extends Component {
       : [];
 
     return (
-      <div id="vocablist">
+      <div>
         <div className="flex space-between wrap">
-          <h2 className="bold--lg">{`Vocab List: ${vocabList &&
+          <h2 id="vocablist" className="bold--lg" tabIndex="-1">{`Vocab List: ${vocabList &&
             vocabList.name}`}</h2>
           <div>
             <button

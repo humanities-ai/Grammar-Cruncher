@@ -162,11 +162,13 @@ New owners for files tasks.md leaves unowned. Each is also in its task's **owns*
   - T19: `components/{CheckboxInput,RadioInput,SingleInput,Textarea,DatePicker,Dropdown,FormContainer,DataList,PartOfSpeech}/`,
     the rest of `pages/`, and `forms/` (except `Positions.jsx`) after T13.
   - T17: `components/Footer/`.
+  - T20: `components/Alert/AlertAnnouncer.js`, `layout/NoLayout.jsx` and `components/AutoComplete/Dropdown.jsx`,
+    after T14 (D-31 A).
 
 ## How the tasks run (rules for every task)
 
 - **One task at a time, in dependency order, even inside a two-task stage.** S2 runs T3 then T4, S7 T8 then T9,
-  S8 T10 then T11, and S12 T17 then T14. The second task's branch is cut after the first merges into the stage
+  S8 T10 then T11, S12 T17 then T14, and S13 T20 then T15. The second task's branch is cut after the first merges into the stage
   branch. Two reasons:
   - **e2e ports are fixed.** Every `webServer` has `reuseExistingServer: true` on 3100-3102
     (`e2e/playwright.config.ts`). A second worktree's e2e run would test the first worktree's dev servers and
@@ -352,7 +354,8 @@ include the serial order inside two-task stages (rules above). Milestones: every
 | T19 | L | T13 | M3,M4 | Admin form fields: labels, errors in code, lang |
 | T17 | S | T3,T19 | M4 | Accessibility footer link in both apps |
 | T14 | M | T9,T17,T19 | M3,M4 | Admin lint gate and M3 close |
-| T15 | M | T14 | M4 | Manual audit checklist |
+| T20 | S | T14 | M3,M4 | Admin follow-ups: F5 announce from 404, AutoComplete Escape |
+| T15 | M | T14,T20 | M4 | Manual audit checklist |
 | T16 | L | T15 | M4 | ACRs and known exceptions |
 
 ## Stages and size check
@@ -371,7 +374,7 @@ include the serial order inside two-task stages (rules above). Milestones: every
 | S10 | T13 | L: layout, live region, Alert, route focus, about 15 one-line step-heading changes, NotFound, 3 specs. | Fits (D-8 A). |
 | S11 | T19 | L: the input components, about 13 form and page files, `aria-invalid`, `lang`, disabled-looking controls. | Fits (D-8 A). |
 | S12 | T17, T14 | T17 S; T14 M, plus closing M3. | Fits, unless admin 320 px reflow needs real fixes (risk under T14). |
-| S13 | T15 | Docs. | Fits. |
+| S13 | T20, T15 | T20 S (D-31 A): one admin e2e run. T15 docs. | Fits. |
 | S14 | T16 | Docs, about 500 lines across two ACRs, plus fix tasks from Trevor's results (added at the check-in, as campaign.md says). | Fits if the audit finds little. |
 
 ## Tasks
@@ -1045,11 +1048,44 @@ Split from the original T13 by D-8 A (Trevor, 2026-12-07).
 - **risk:** medium. Admin lint gates on errors, so a missed violation turns CI red. The probe's list is the
   checklist.
 
+### T20. Admin follow-ups: alert announced from the 404, AutoComplete Escape (R10, R21; D-30 B, D-31 A)
+Added at the 2026-12-09 check-in (D-31 A, Trevor): S10 review finding F5, accepted as a follow-up by D-30 B,
+and the AutoComplete Escape bug from the S10 journal. Both land before Trevor runs T15's checklist.
+- **goal:** a backend alert that arrives while no MainLayout is mounted is still announced once, and Escape in
+  an admin AutoComplete never opens a list.
+- **size / milestones:** S (product about 25 lines; tests about 80). M3, M4.
+- **owns** (in `apps/admin/src/`, after T14):
+  - `components/Alert/AlertAnnouncer.js` (T13's);
+  - `layout/NoLayout.jsx` (T13's, then T17's);
+  - `components/AutoComplete/Dropdown.jsx` (T12's);
+  - new `e2e/tests/admin/a11y/followups.spec.ts`. `announce.spec.ts` stays as T13 left it.
+- **deps:** T14 (serial before T15 in S13).
+- **tests first** (`followups.spec.ts`, `a11y followups (admin)`):
+  - **F5 (R21).** The review's D6 journey (`.agent/review/ship-title-ii-ada-s10/zz-review-s10-delta.spec.ts`):
+    `/admin/nope` → Home → Courses → `/admin/courses/add`, submit with the POST held about 2 s, go Back to the
+    404 before it answers, then Home. The success text reaches `#gc-announcer` exactly once. Also an unmatched
+    sub-path (`/admin/courses/x`) with a held write.
+  - **F1 pin.** An alert already shown before a route change is not announced again on the next page.
+  - **Escape (R10).** On the add-assignment course field with no list open, Escape leaves no suggestion list
+    rendered, and the controls below stay reachable by pointer. With a list open, Escape closes it.
+- **implementation notes:**
+  - F5: keep the last-seen alert in module scope in `AlertAnnouncer.js`. A mounting announcer announces an alert
+    that has a message and differs from the module's last-seen one. The first mount on page load only records.
+    Mount `<AlertAnnouncer />` in `NoLayout.jsx` too. Unmatched sub-paths that render no layout may need the
+    module-scope check alone; if they need a file in `routes/`, park with a brief.
+  - Escape: `shouldRenderSuggestions` returns true only once the user has typed or focused with an explicit open
+    (arrow key), following react-autosuggest's `reason` argument. Don't change `updateSearch` or the
+    `controlUpdate` payloads.
+  - The student AutoComplete is a drifted copy (REVIEW.md #5). Say in the hand-off whether it has the same bug;
+    don't fix it here.
+- **verify:** (T20) `npm run test:e2e -- --project=admin && agent-verify fast`
+- **risk:** medium. AlertAnnouncer is on every admin page, and the course AutoComplete feeds the assignment form.
+
 ### T15. Manual audit checklist (R1, R34; D-5 A)
 - **goal:** a checklist Trevor can run in a day, covering what no automated check covers.
 - **size / milestones:** M (docs). M4.
 - **owns:** `docs/accessibility/manual-checklist.md`. `manual-results-<date>.md` is Trevor's.
-- **deps:** T14.
+- **deps:** T14, T20 (serial after T20 in S13).
 - **content:**
   - One row per inventory state × method:
     - keyboard only;

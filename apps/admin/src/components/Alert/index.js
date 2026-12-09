@@ -19,17 +19,11 @@ class Alert extends Component {
     }
   };
 
-  componentDidUpdate(prevProps, prevState) {
-    if (prevProps.message !== this.props.message) {
-      document.getElementById("alertmsg").focus();
-    }
-  }
-
   render() {
     const { type, message, closeAlert } = this.props;
 
     return (
-      <div id="alertmsg" aria-live="polite" role="status" tabIndex="-1">
+      <div id="alertmsg">
         <p />
         {message && (
           <div className={`${this.state[type].container} bold--md`}>

@@ -9,9 +9,11 @@ class Intermediary extends Component {
 
   render() {
     return (
-      <div id="intermediary" className="flex center-align column">
+      <div className="flex center-align column">
         <FontAwesomeIcon className="color-green-40" icon="check" size="6x" />
-        <div className="bold--md mt-25">Vocab list has been created!</div>
+        <h2 id="intermediary" className="bold--md mt-25" tabIndex="-1">
+          Vocab list has been created!
+        </h2>
         <div className="bold--md">
           Next, we'll add vocabulary words to this list
         </div>

@@ -11,9 +11,9 @@ class Modifier extends Component {
   render() {
     return (
       <React.Fragment>
-        <p id="modifierInfo" className="bold--lg mb-50" tabIndex="-1">
+        <h2 id="modifierInfo" className="bold--lg mb-50" tabIndex="-1">
           Modifier Info: Step 2 of 2
-        </p>
+        </h2>
         <RadioInput
           controlChange={value => this.props.modifierUpdateTypeSelection(value)}
           legend="Type: "

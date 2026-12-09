@@ -23,9 +23,9 @@ class Verb extends Component {
   render() {
     return (
       <React.Fragment>
-        <p id="verbInfo" className="bold--lg mb-50" tabIndex="-1">
+        <h2 id="verbInfo" className="bold--lg mb-50" tabIndex="-1">
           Verb Info: Step 2 of 2
-        </p>
+        </h2>
 
         <input
           checked={this.props.auxiliarySelection.length}
