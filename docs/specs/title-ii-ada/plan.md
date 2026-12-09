@@ -1042,7 +1042,10 @@ Split from the original T13 by D-8 A (Trevor, 2026-12-07).
 - **size / milestones:** M. M3, M4.
 - **owns:** `apps/admin/package.json` (only `eslintConfig`), new `e2e/tests/admin/a11y/visual.spec.ts`,
   `e2e/a11y/pending.ts` and `apps/admin/ARCHITECTURE.md` (an accessibility section). For reflow fixes found by
-  `visual.spec.ts`: admin `styles/**`, which is free by S12.
+  `visual.spec.ts`: admin `styles/**`, which is free by S12. Also `apps/admin/src/components/DataTable/index.js`
+  (T11's), only to add `aria-labelledby` to the 4 select checkboxes (lines 221, 302, 383, 414 at c44959a) that
+  `jsx-a11y/control-has-associated-label` flags, pointing at their existing label text so the accessible names
+  stay the same (D-37 B, Trevor, 2026-12-09). The rule keeps no options.
 - **deps:** T9, T17, T19.
 - **tests first:** `visual.spec.ts` as T8's, over the admin inventory. Data tables may scroll inside an
   `overflow-x: auto` container (R28).

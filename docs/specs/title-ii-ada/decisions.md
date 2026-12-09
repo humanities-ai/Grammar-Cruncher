@@ -692,3 +692,20 @@ This affects every admin form. T19's fix round didn't take it because the messag
 **Recommendation:** B, because the audit is the next human gate and a blank page in it wastes Trevor's day; the extra night is free against the budget. Confidence: medium.
   What would change it: wanting the Article/Noun bugs handled outside this campaign. If it turns out wrong: S13 parks a task, and it moves to S14.
 **Timeline impact:** A/B: forecast +1 day (about 2026-12-13); M4 unaffected. C: none if it fits.
+
+### D-37: How should T14 clear the 4 `control-has-associated-label` errors in admin's DataTable, a file T14 doesn't own?            [blocks: T14 (S12, tonight)]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-09 by lead · **Decided:** 2026-12-09
+**Answer (user):** B: T14 may edit apps/admin/src/components/DataTable/index.js to add aria-labelledby to the 4 select checkboxes (lines 221, 302, 383, 414), pointing at their existing label text, so the accessible names stay the same. The rule stays at full strength.
+**Unblocked:** T14 (S12, tonight)
+**Why it matters now:** T14 turns design.md's 14 jsx-a11y rules into errors (R3). Admin's DataTable select checkboxes fail one of them, and T14 owns only `eslintConfig`, so as planned T14 parks tonight and S12's lint exit criterion fails.
+**Context:**
+- `apps/admin/src/components/DataTable/index.js:221, 302, 383, 414` (T11's file). eslint with the rule as error: 4 × "A control must be associated with a text label" (checked 2026-12-09); S11 review line 35 found the same.
+- Each checkbox has a `<label htmlFor>` sibling with hidden text ("Select all", the row). The rule doesn't follow `htmlFor`; `label-has-associated-control` and axe's `label` (which pass) do. Guess: the rule is configured with `ignoreElements` for `input` in eslint-config-airbnb for this reason.
+- design.md "Lint rules": rules as `error`, no options named except the student's `no-noninteractive-tabindex`.
+**Options:**
+  A. T14 sets the rule's `ignoreElements: ["input"]` option in admin's `eslintConfig` and records it in design.md's list. No product change; inputs stay covered by `label-has-associated-control` and axe.
+  B. T14 may also edit DataTable: `aria-labelledby` on the 4 checkboxes pointing at their label text. Same accessible names; touches T11's file.
+  (C. defer: T14 parks on it; S12 ends without M3.)
+**Recommendation:** B, because it keeps the rule at full strength for future code and the change is four attributes with unchanged names. Confidence: medium.
+  What would change it: DataTable tests pinning the exact attributes. If it turns out wrong: an axe or name test fails tonight; revert the four attributes and take A.
+**Timeline impact:** A/B: none. C: S12 parks T14, about +1 night.
