@@ -14,6 +14,9 @@ class Footer extends Component {
           <FontAwesomeIcon className='mr-10' icon='exclamation-triangle' />
           Report Bug
         </a>
+        <a className='footer__link' href='https://accessibility.ufl.edu/'>
+          Accessibility
+        </a>
         <img
           className='footer__logo'
           src={UFLogo}

@@ -2,6 +2,21 @@
   background: $black-40;
   color: $white-70;
   padding: 10px;
+  display: flow-root;
+
+  &__link {
+    color: $white-70;
+    text-decoration: underline;
+
+    &:hover {
+      text-decoration: none;
+    }
+
+    &:focus {
+      outline: 2px solid $white-70;
+      outline-offset: 2px;
+    }
+  }
 
   &__logo {
     display: block;

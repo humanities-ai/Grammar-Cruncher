@@ -1,5 +1,6 @@
 import React from "react";
 import PropTypes from "prop-types";
+import Footer from "../components/Footer";
 
 // The skip link reuses the navbar's styling (`nav__skip-link`); its click focuses the main
 // landmark, because hash navigation under react-router doesn't move focus.
@@ -19,6 +20,7 @@ const NoLayout = (props) => (
     <main id="main" tabIndex="-1">
       {props.children}
     </main>
+    <Footer />
   </React.Fragment>
 );
 
