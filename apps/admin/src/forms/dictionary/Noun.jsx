@@ -32,12 +32,14 @@ class Noun extends Component {
 
         <input
           checked={typeof this.props.weakSelection !== 'undefined' ? this.props.weakSelection.length : 0}
+          aria-labelledby="dictionary-form-weak-noun-label"
           id="dictionary-form-weak-noun"
           name="weakNoun"
           onChange={event => this.handleWeakSelection(event.target.value)}
           type="checkbox"
         />
         <label
+          id="dictionary-form-weak-noun-label"
           htmlFor="dictionary-form-weak-noun"
           className="label--checkbox mb-50"
         >
@@ -55,7 +57,7 @@ class Noun extends Component {
 
         {this.props.paradigm && this.props.paradigm.type === "noun" ? (
           <div className="admin-paradigm mt-25">
-            <p className="bold--md mb-15">Declension — {this.props.paradigm.lemma}</p>
+            <p className="bold--md mb-15">Declension — <span lang="de">{this.props.paradigm.lemma}</span></p>
             <table className="admin-paradigm__table">
               <thead>
                 <tr>
@@ -68,8 +70,8 @@ class Noun extends Component {
                 {["Nominative", "Accusative", "Dative", "Genitive"].map(c => (
                   <tr key={c}>
                     <td className="admin-paradigm__label">{c}</td>
-                    <td>{this.props.paradigm.singular && this.props.paradigm.singular[c]}</td>
-                    <td>{this.props.paradigm.plural && this.props.paradigm.plural[c]}</td>
+                    <td lang="de">{this.props.paradigm.singular && this.props.paradigm.singular[c]}</td>
+                    <td lang="de">{this.props.paradigm.plural && this.props.paradigm.plural[c]}</td>
                   </tr>
                 ))}
               </tbody>

@@ -254,26 +254,26 @@ class VocabList extends Component {
     } = this.state;
 
     const nounRows = vocabList
-      ? vocabList.nounlist.map((item, index) => ({
+      ? vocabList.nounlist.map(item => ({
           spelling: item.spelling,
-          id: `nounListItem${index}`,
+          id: `nounListItem${item.posid}`,
           item
         }))
       : [];
 
     const verbRows = vocabList
-      ? vocabList.verblist.map((item, index) => ({
+      ? vocabList.verblist.map(item => ({
           spelling: item.spelling,
-          id: `verbListItem${index}`,
+          id: `verbListItem${item.posid}`,
           item
         }))
       : [];
 
     const modifierRows = vocabList
-      ? vocabList.modifierlist.map((item, index) => ({
+      ? vocabList.modifierlist.map(item => ({
           spelling: item.spelling,
           pos: item.pos,
-          id: `modifierListItem${index}`,
+          id: `modifierListItem${item.posid}-${item.pos}`,
           item
         }))
       : [];
@@ -304,10 +304,11 @@ class VocabList extends Component {
 
         {bulkOpen && (
           <div className="bulk-vocab__panel">
-            <p className="bold--md mb-15">
+            <p className="bold--md mb-15" id="bulk-vocab-label">
               Bulk Add — paste word spellings (one per line). Each word will be auto-sorted into the noun, verb, or modifier list based on its dictionary entry.
             </p>
             <textarea
+              aria-labelledby="bulk-vocab-label"
               className="bulk-import__textarea"
               rows={6}
               value={bulkText}
@@ -354,7 +355,7 @@ class VocabList extends Component {
                 }
                 controlEditRow={this.handleEditRow}
                 controlRowSort={item => this.handleSort(item, "noun")}
-                headers={["spelling"]}
+                headers={[{ key: "spelling", lang: "de" }]}
                 rows={nounRows}
                 sortDirection={nounSortDirection}
                 sortedCol={nounSortedCol}
@@ -377,7 +378,7 @@ class VocabList extends Component {
                 }
                 controlEditRow={this.handleEditRow}
                 controlRowSort={item => this.handleSort(item, "verb")}
-                headers={["spelling"]}
+                headers={[{ key: "spelling", lang: "de" }]}
                 rows={verbRows}
                 sortDirection={verbSortDirection}
                 sortedCol={verbSortedCol}
@@ -400,7 +401,7 @@ class VocabList extends Component {
                 }
                 controlEditRow={this.handleEditRow}
                 controlRowSort={item => this.handleSort(item, "modifier")}
-                headers={["spelling", "pos"]}
+                headers={[{ key: "spelling", lang: "de" }, "pos"]}
                 rows={modifierRows}
                 sortDirection={modifierSortDirection}
                 sortedCol={modifierSortedCol}

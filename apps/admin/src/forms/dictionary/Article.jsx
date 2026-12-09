@@ -39,12 +39,14 @@ class Article extends Component {
         </h2>
         <input
           checked={this.props.negativeSelection.length}
+          aria-labelledby="dictionary-form-negative-label"
           id="dictionary-form-negative"
           name="negative"
           onChange={e => this.handleNegativeSelection(e.target.value)}
           type="checkbox"
         />
         <label
+          id="dictionary-form-negative-label"
           htmlFor="dictionary-form-negative"
           className="label--checkbox mb-50"
         >
