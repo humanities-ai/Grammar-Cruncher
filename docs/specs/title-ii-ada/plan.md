@@ -173,7 +173,7 @@ New owners for files tasks.md leaves unowned. Each is also in its task's **owns*
 ## How the tasks run (rules for every task)
 
 - **One task at a time, in dependency order, even inside a two-task stage.** S2 runs T3 then T4, S7 T8 then T9,
-  S8 T10 then T11, S12 T17 then T14, S13 T20, T21, T22 then T23, S14 T24 then T15. The second task's branch is cut after the first merges into the stage
+  S8 T10 then T11, S12 T17 then T14, S13 T20 then T21, S14 T22, T23, T24 then T15 (D-42 A). The second task's branch is cut after the first merges into the stage
   branch. Two reasons:
   - **e2e ports are fixed.** Every `webServer` has `reuseExistingServer: true` on 3100-3102
     (`e2e/playwright.config.ts`). A second worktree's e2e run would test the first worktree's dev servers and
@@ -384,7 +384,7 @@ include the serial order inside two-task stages (rules above). Milestones: every
 | S11 | T19 | L: the input components, about 13 form and page files, `aria-invalid`, `lang`, disabled-looking controls. | Fits (D-8 A). |
 | S12 | T17, T14 | T17 S; T14 M, plus closing M3. | Fits, unless admin 320 px reflow needs real fixes (risk under T14). |
 | S13 | T20, T21, T22, T23 | S + M + M + S (D-31 A, D-36 B): four admin e2e runs in series, about 7 min each. | Fits, tight. If it runs short, the last unfinished task moves to S14 ahead of T15. |
-| S14 | T24, T15 | T24 S (D-39 A): one admin e2e run; then T15 docs (D-36 B moved it out of S13). | Fits. If S13 left a task, it runs first and T24 still fits. |
+| S14 | T22, T23, T24, T15 | T22 finish (D-41 A: one test edit, two merges), T23 S, T24 S (D-39 A): three admin e2e runs; then T15 docs. S13 ran T20, T21 and parked T22 (D-42 A). | Fits, tight. If it runs short, T15 moves to S15's night ahead of T16. |
 | S15 | T16 | Docs, about 500 lines across two ACRs, plus fix tasks from Trevor's results (added at the check-in, as campaign.md says). | Fits if the audit finds little. |
 
 ## Tasks
@@ -1132,7 +1132,7 @@ Added at the 2026-12-09 check-in. The six Low findings of the S11 delta review
 - **size / milestones:** M (product about 70 lines; tests about 150). M3, M4.
 - **owns** (in `apps/admin/src/`, after T21): `pages/dictionary/BulkAddWords.jsx`, `pages/assignments/Assignments.jsx`,
   `forms/vocabList/VocabList.jsx`, and the new `e2e/tests/admin/a11y/s11-followups.spec.ts`.
-- **deps:** T21 (serial in S13).
+- **deps:** T21. First in S14 (D-42 A): S13 merged at T21 with T22 parked on D-41.
 - **tests first** (`s11-followups.spec.ts`, `a11y s11 follow-ups (admin)`), ported from the review repros:
   - **D2** ("repro D2"): Import while lookup "Ready" lines are still queued, then no "Ready" line after the first "Added".
   - **X1** ("repro X1"): Analyze right after "Import complete." and every import row is still announced (10 of 10).
@@ -1145,6 +1145,11 @@ Added at the 2026-12-09 check-in. The six Low findings of the S11 delta review
   finishes, at max(now + 300 ms, last scheduled + 150 ms), after the interceptor's banner; unmount clears both.
   X3: the two GETs independent. X4: key by occurrence (`${posid}-${n}`). X5: `assertive` for `analyze-error`
   rows; one assertive summary when every row fails is acceptable. Payloads and the four-beat order don't change.
+- **finishing in S14 (D-41 A, D-42 A):** the tests (81f92f4, branch `worktree-agent-a186e32e554cc78ab`) and the code
+  (b588cd1, branch `worktree-agent-a48b1f060ab4fd4a6`) are written; admin e2e there is 683 passed, 1 failed. The one
+  failure is T19's `e2e/tests/admin/a11y/forms.spec.ts:776`, which pins "Quarkel: Analysis failed" in `#gc-announcer`.
+  A test-writer changes that test to expect the failing row exactly once in the alert region and not in
+  `#gc-announcer` (D-41 A, R21); then the lead merges both branches into the S14 ship branch and runs verify.
 - **verify:** (T22) `npm run test:e2e -- --project=admin && agent-verify fast`
 - **risk:** low-medium. Announcement timing only, plus one key change in a DataTable-fed list.
 
@@ -1156,7 +1161,7 @@ dictionary view, and the Article bug blanks the app.
 - **size / milestones:** S (product about 15 lines; tests about 60). M4.
 - **owns** (in `apps/admin/src/`, after T22): `components/PartOfSpeech/Article.jsx`, `components/PartOfSpeech/Noun.jsx`,
   and the new `e2e/tests/admin/pos-views.spec.ts`.
-- **deps:** T22 (serial in S13).
+- **deps:** T22 (serial in S14, D-42 A).
 - **tests first** (`pos-views.spec.ts`): the seeded article's view shows its heading and no page error;
   a seeded noun's genitive singular cell reads with its article; the Edit link still carries the article-less
   forms it carries today (the edit form's input is unchanged).

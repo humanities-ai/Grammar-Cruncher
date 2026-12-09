@@ -211,19 +211,20 @@ Each task is about 200 lines of change or less.
   - S11 delta findings D2, X1, X2 (bulk-add announcement order and timing), X3 (a failed course GET hides the
     assignments), X4 (duplicate vocab row keys), X5 (failed lookups announced politely).
   - Owns `apps/admin/src/pages/dictionary/BulkAddWords.jsx`, `pages/assignments/Assignments.jsx`,
-    `forms/vocabList/VocabList.jsx` and the new `e2e/tests/admin/a11y/s11-followups.spec.ts`. Runs after T21.
+    `forms/vocabList/VocabList.jsx` and the new `e2e/tests/admin/a11y/s11-followups.spec.ts`. Runs after T21, first in
+    S14 (D-42 A); D-41 A moves T19's `forms.spec.ts:776` failed-lookup pin to the alert region.
     Verify: `npm run test:e2e -- --project=admin`, `agent-verify fast`.
 - [ ] T23: **Admin Article and Noun views (D-36 B).** Added at the 2026-12-09 check-in, from the S11 journal.
   - Opening a seeded article blanks the app (`Article.jsx:17`); noun case cells lose their article
     (`Noun.jsx` `pluralityObj` mutates props).
   - Owns `apps/admin/src/components/PartOfSpeech/{Article,Noun}.jsx` and the new
-    `e2e/tests/admin/pos-views.spec.ts`. Runs after T22, before T15 (S14).
+    `e2e/tests/admin/pos-views.spec.ts`. Runs after T22, before T24 (S14, D-42 A).
     Verify: `npm run test:e2e -- --project=admin`, `agent-verify fast`.
 - [ ] T24: **Admin unknown sub-paths render NotFound (D-39 A).** Added at the 2026-12-09 check-in, from the S12 journal.
   - `/admin/dictionary/nope` and other unknown paths under a known section render a blank page (no 404, landmarks
     or footer), because each section in `routes/index.js` renders a `React.Fragment`, not a `Switch` with a fallback.
   - Owns `apps/admin/src/routes/index.js`, new admin states in `e2e/a11y/inventory.ts` and the new
-    `e2e/tests/admin/routes.spec.ts`. Runs after T23, first in S14, before T15.
+    `e2e/tests/admin/routes.spec.ts`. Runs after T23, before T15 (S14).
     Verify: `npm run test:e2e -- --project=admin`, `agent-verify fast`.
 - [ ] T15: **Manual audit (R1, R34). Trevor runs it (D-5 = A), before 2027-01-03.**
   - Write `docs/accessibility/manual-checklist.md`: keyboard-only walkthrough of every inventory

@@ -152,7 +152,8 @@ No USD cap, a night or in total (Trevor, 2026-12-06). The USD lines are left out
 
 ### S13: Admin follow-ups
 <!-- Re-planned at the 2026-12-09 check-in (D-36 B): S11's follow-ups (D-34 C, D-35 B) and the Article/Noun view
-     bugs joined T20, and T15 moved to its own night, S14. The old S14 is now S15. -->
+     bugs joined T20, and T15 moved to its own night, S14. The old S14 is now S15.
+     S13 ran T20 and T21; T22 parked on D-41 and T23 behind it, so both moved to S14 (D-42 A). -->
 - Covers: title-ii-ada: T20 T21 T22 T23
 - Depends on: S12
 - Exit criteria:
@@ -161,12 +162,15 @@ No USD cap, a night or in total (Trevor, 2026-12-06). The USD lines are left out
   - `s11-followups.spec.ts` (S11 review D2, X1, X2, X3, X4, X5) and `pos-views.spec.ts` (Article view renders, Noun case cells keep the article) pass (D-35 B, D-36 B).
   - `npm run test:e2e -- --project=admin` and `agent-verify fast` pass.
 
-### S14: Unknown admin sub-paths and the manual audit checklist
+### S14: Admin follow-ups (rest), unknown admin sub-paths and the manual audit checklist
 <!-- Re-planned at the 2026-12-09 S12 check-in (D-39 A): T24, the blank page on unknown admin sub-paths from the
-     S12 journal, runs first. -->
-- Covers: title-ii-ada: T24 T15
+     S12 journal, runs first. Re-planned again at the S13 check-in (D-42 A): S13 merged at T21, so T22 (finish
+     per D-41 A: forms.spec.ts:776 moves to the alert region, then 81f92f4 + b588cd1 merge) and T23 run first,
+     and S13's exit criterion 3 moves here. -->
+- Covers: title-ii-ada: T22 T23 T24 T15
 - Depends on: S13
 - Exit criteria:
+  - `s11-followups.spec.ts` (S11 review D2, X1, X2, X3, X4, X5), `pos-views.spec.ts` (Article view renders, Noun case cells keep the article) and `forms.spec.ts` (failed bulk-add lookup in the alert region, D-41 A) pass, and `npm run test:e2e -- --project=admin` passes (D-35 B, D-36 B, D-42 A).
   - `e2e/tests/admin/routes.spec.ts` passes: unknown sub-paths under each admin section render NotFound with one `main`, one `contentinfo` and the Accessibility link, and known routes still render (D-39 A).
   - The new unknown-sub-path inventory state passes axe, `structure.spec.ts`, `footer.spec.ts` and `visual.spec.ts` with no `pending.ts` entry, and `agent-verify fast` passes.
   - `docs/accessibility/manual-checklist.md` exists and covers every inventory state by keyboard, NVDA with Firefox and Chrome, VoiceOver with Safari on macOS and iOS, 200% and 400% zoom, text spacing, Windows high contrast, and colour sign-off.
