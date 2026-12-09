@@ -1,6 +1,12 @@
 /* ################# DESKTOP ################# */
 .table-container {
   overflow-x: auto;
+
+  // Focusable when it overflows (DataTable sets tabIndex), so it needs a ring.
+  &:focus {
+    outline: 0.2rem solid $blue-40;
+    outline-offset: 0.2rem;
+  }
 }
 
 .list-container {
