@@ -749,3 +749,19 @@ This affects every admin form. T19's fix round didn't take it because the messag
 **Recommendation:** A because it costs no schedule and lands before the audit. Confidence: medium.
   What would change it: Trevor wanting the campaign kept to WCAG work only (then C). If it turns out wrong: revert one merge commit.
 **Timeline impact:** none for A or C; B may push S13's leftovers a night.
+
+### D-40: May T20's Escape test scroll each radio label into view before its pointer hit-test?            [blocks: T20 (S13)]  [reversible: yes]
+**Status:** decided-by-hawthorne · **Raised:** 2026-12-09 by hawthorne · **Decided:** 2026-12-09
+**Answer (Hawthorne, review in the morning):** Option A. the probe misreads an off-screen label as covered; scrolling it into view keeps the pointer check meaningful
+  To reverse: delete the scrollIntoViewIfNeeded line in e2e/tests/admin/a11y/followups.spec.ts's Escape test (cost: one line; the Escape test would then fail again at 1280x900)
+**Unblocked:** T20 (S13)
+**Why it matters now:** T20's product change passes every admin test but one. That test fails because its own probe returns null for a label below the fold, not because anything covers the label. T20 can't be marked done until this is settled.
+**Context:** `e2e/tests/admin/a11y/followups.spec.ts:312-343` (T20 test-writer, e92b8d9) calls `document.elementFromPoint` at the label's centre without scrolling. At 1280x900 the Grade Type radios sit below y=900 (implementer's failure screenshot, `e2e/test-results/...radios-below-stay-clickable-admin`), and `elementFromPoint` returns null outside the viewport, so the result is "nothing at the centre (off screen?)". The "vocab list" label, which is on screen, passes the same probe. The test asserts zero suggestion lists before the probe, and that assertion now passes (implementer 72a2344). plan.md "How the tasks run": implementers never edit tests, so the lead has to route the fix.
+**Options:**
+  A. Test-writer adds `await label.scrollIntoViewIfNeeded()` before `hitTest`. It's still a real pointer probe, and a covering element still fails it. One line.
+  B. Set a taller viewport for this test. It hides the same issue and depends on the layout.
+  (C. defer — park T20 and, behind it, T21-T23 tonight.)
+**Recommendation:** A because it fixes the probe without weakening what it proves (no list, nothing covering). Confidence: high.
+  What would change it: if the label were covered once scrolled into view, that's a real bug, and the test should keep failing.
+  If it turns out wrong: the morning review sees the one-line diff; revert that line.
+**Timeline impact:** A: none. B: none. C: S13 loses T20-T23.
