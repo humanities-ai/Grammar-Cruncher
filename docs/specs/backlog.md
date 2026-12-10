@@ -45,7 +45,7 @@ Fix options: render an empty or "Not set" value when `definite` is missing, and/
 
 ### B-5: Manual checklist M8(b)/M9 slot-press wording (S14 delta finding 5); land with D-44
 - **Kind:** follow-up · **Size:** ? · **Target:** none
-- **Status:** open · **Filed:** 2026-12-10
+- **Status:** done S14 branch, check-in 2026-12-10 · **Filed:** 2026-12-10
 - **Source:** none
 - **Revisit when:** none
 
@@ -60,3 +60,20 @@ Fix wording: M8 set-up "The input already holds `weil`; press Enter once." (b) "
 Also (Codex delta item 2): set-up step 4 could say plainly that a mock started by `npm run mock-backend:reset -w gc-admin` isn't tracked by `scripts/dev.sh` (Ctrl-C stops it).
 
 Do this with D-44's answer, before Trevor runs the checklist.
+
+### B-6: Student slot press commits a typed draft on mousedown (WCAG 2.5.2; D-44 option B)
+- **Kind:** follow-up · **Size:** M · **Target:** none
+- **Status:** open · **Filed:** 2026-12-10 by lead
+- **Source:** D-44 C, S14 check-in
+- **Revisit when:** none
+
+D-44 option B, deferred by D-44 C (S14 check-in, 2026-12-10). In the student builder, `handleSlotActivate` (ConstructSentence.jsx, mousedown) commits a pending typed draft as a token on the down-event, so WCAG 2.5.2 is Partially Supports in the student ACR. Make a slot press stop committing the draft (or commit only on the up-event), keeping the mousedown-with-preventDefault activation that ARCHITECTURE.md section 7 depends on. Read section 7 first; the S14 review's probe F2 (tokens ["weil","denn"] after press, move off, release) is the repro. When it lands, the ACR's 2.5.2 row moves to Supports and checklist M8(b)/M9(b) go back to P/F.
+
+### B-7: Campaign check-in misses decisions and backlog filed on the unmerged stage branch
+- **Kind:** kit-issue · **Size:** S · **Target:** none
+- **Status:** open · **Filed:** 2026-12-10 by lead
+- **Versions:** core 0.7.0, web-agent-kit 2026.11.25
+- **Source:** S14 check-in
+- **Revisit when:** none
+
+`moab checkin title-ii-ada` (2026-12-10) printed "Still open: Nothing open" for S14's specs, while D-44 was open. D-44 was filed by the reviewer on the unmerged stage branch (ship/title-ii-ada-s14-title-ii-ada), and the check-in reads decisions.md on the base. The same happened to backlog B-3..B-5, filed on the branch. `kit-status --check` on the base reported the mirror image: "the status file lists open decisions [D-44], but decisions.md has []". Expected: the check-in reads the decision log and backlog from the last stage's ship branch when it isn't merged yet (or at least warns that the branch has decisions the base doesn't).

@@ -824,7 +824,9 @@ This affects every admin form. T19's fix round didn't take it because the messag
 **Timeline impact:** A: none. B: none. C: S14 slips a night (forecast 2026-12-12).
 
 ### D-44: R30 says the builder's mousedown only activates a slot, but it also commits a typed draft. How should T15's M8 and T16's ACR treat 2.5.2?            [blocks: T15 M8/M9, T16 ACR 2.5.2]  [reversible: yes]
-**Status:** open · **Raised:** 2026-12-09 by reviewer
+**Status:** decided · **Raised:** 2026-12-09 by reviewer · **Decided:** 2026-12-10
+**Answer (user):** C, Trevor at the S14 check-in (2026-12-10). Keep the slot mousedown and its draft commit as they are (ARCHITECTURE.md section 7, R33). T16's ACRs mark 2.5.2 Pointer Cancellation "Partially Supports" in the student ACR, with the known exception stated plainly: pressing a slot with a typed, uncommitted draft commits it on the down-event; the token's Remove button deletes it (the text does not return to the input) and Escape does not undo it. R30's rationale ("only puts a staged slot into edit mode") is not to be repeated in the ACR as written. The checklist's M8(b)/M9(b) record this as "F (D-44 C)", a known exception, not a fix task before 2027-01-03. Option B (stop a slot press from committing the draft) is backlog B-6, after the deadline.
+**Unblocked:** T15 M8/M9, T16 ACR 2.5.2
 **Why it matters now:** M8 asks the tester to confirm that nothing is committed on the down-event, and the code does commit. So M8 fails as written, or the ACR states something untrue.
 **Context:**
 - R30 (requirements.md:202) and design.md:348: the down-event "only puts a staged slot into edit mode".
