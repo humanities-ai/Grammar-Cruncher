@@ -13,13 +13,22 @@ because axe passed. Mark it from what you saw and heard.
    Rule Engine (8000), admin (3000) and student (3001), all on loopback.
 2. Admin is `http://localhost:3000/admin` (not `/`). Student is `http://localhost:3001`.
 3. Only ever use these local URLs. Never test against `grammarcruncher.languages.ufl.edu`.
-4. The mock holds synthetic data only. To start clean, run `npm run mock-backend:reset -w gc-admin`.
+4. The mock holds synthetic data only. To start clean while the stack from step 1 is
+   running, stop the mock first (`scripts/dev.sh stop mock`), then run `npm run mock-backend:reset -w gc-admin`.
+   That reseeds `data.json` and then serves on :3002 in that terminal, so leave it running (Ctrl-C stops it;
+   `scripts/dev.sh start mock` brings the mock back with the reseeded data). Run the reset without stopping
+   the mock first and it fails with EADDRINUSE: the running mock keeps its old data and the reset is lost.
 5. The builder states marked "RE" need the Rule Engine for word info, translation and examples. Without
    API keys, translation and examples show "unavailable". That is fine for most checks, but note it.
    The state `builder-rule-engine-down` needs the Rule Engine stopped: `scripts/dev.sh stop rules`.
 6. This machine is headless. Run the browsers on your laptop or Windows or Mac machine and forward the
-   ports: `ssh -N tdp` forwards 3000, 3001, 3002 and 8000. For a phone, use the same tunnel idea or run
-   the stack on a machine the phone can reach, bound to 127.0.0.1 only (never `0.0.0.0`).
+   ports: `ssh -N tdp` forwards 3000, 3001, 3002 and 8000. VoiceOver on iOS needs
+   the same four ports forwarded to the phone's own loopback: the bundles call `localhost:3002` and
+   `localhost:8000` from inside the phone's Safari, and the Rule Engine's CORS allows only `localhost`
+   origins. One way is an SSH client app on the phone with local port forwarding (forward 3000, 3001, 3002
+   and 8000 to `127.0.0.1` on the box), then open `http://localhost:3000/admin` and `http://localhost:3001`
+   in Safari. If you have no such tunnel, mark the VO-iOS cells (and M9) "blocked: no tunnel" in the
+   results, with a note. Never bind a service to `0.0.0.0` or the LAN, and never use a public URL.
 7. Admin save states write to the mock only. They are safe.
 
 ### Browsers and assistive technology to record
@@ -181,8 +190,8 @@ Mark each with P, F or N/A. Cite the evidence (state, browser, AT) in Notes.
 | M5 | R29 | Student `builder-empty`, `builder-filled`, `builder-clause-moving`: read every instruction and hint. | The hint names both the keyboard and the pointer methods ("Drag ... or press ..."). No instruction relies on shape, position or dragging alone. "Press the checkmark" is written with the button's label. | | | |
 | M6 | R29 | Student `directions` for assignment 201. | Our own words (headings, hints around the directions) pass M5. The seeded directions say "by dragging words". That is instructor-authored content, and the mock backend does not let us change it. Record it as an authored-content note for the ACR (C21), not as a failure of ours. Mark P if our text is fine. | | | |
 | M7 | R29 | Admin assignment step 4 and the builder-related help text. | Any instruction that names shape, colour, position or a drag also names another way. | | | |
-| M8 | R30 | Student `builder-staged-clause`. With a mouse, press and hold the primary button on a staged slot (the mousedown), move off it, then release. Then press Escape or activate the slot again. | Pressing down only puts the slot into edit mode. Nothing is committed or lost, and the next activation undoes it. (This is the 2.5.2 rationale to record in the ACR. The mousedown activation stays; ARCHITECTURE.md section 7 depends on it.) | | | |
-| M9 | R30 | The same on a touch device (iOS): tap and hold a slot, drag off, lift. | Same result as M8. No word is placed or removed by the touch-down alone. | | | |
+| M8 | R30 | Student `builder-staged-clause` starts with no tokens, so it has no slot to press. Type a word (for example `weil`) and press Enter once: it becomes a token and a slot appears before it. With a mouse, (a) with the text input empty, press and hold the primary button on that slot (the mousedown), move off it, then release. (b) Type a second word (for example `denn`) but do not press Enter, then do the same press, move off and release. | (a) Observed: only the caret moves; no token is added or removed. (b) Observed: the mousedown commits the typed draft as a token; the "Remove denn" control on it undoes that, and Escape does not. Record what you see for (a) as P or F. Whether (b) meets 2.5.2 (pointer down-event) waits on D-44, which Trevor answers with `/decide title-ii-ada`, so write "see D-44" in the cell for (b), not P or F, and note what happened. (The mousedown activation stays; ARCHITECTURE.md section 7 depends on it.) | | | |
+| M9 | R30 | The same on a touch device (iOS): set up the token and slot as in M8, then (a) with an empty input, tap and hold the slot, drag off, lift; (b) with a typed draft, do the same. | Same observations as M8 (a) and (b). Record (a) as P or F, and (b) as "see D-44". Needs the iOS tunnel from set-up step 6, or mark "blocked: no tunnel". | | | |
 | M10 | R14 | Student: Tab through `course-picker-empty`, `builder-empty`, `builder-clause-moving`. Admin: Tab through `dictionary-add`, `assignments-add-step-4`, `modal-dialog`. | Every focus stop shows a ring at least 2 px thick, clearly different from what is next to it, on every background it appears on. A text area shows it also when invalid. | | | |
 | M11 | R27 | Student `builder-filled` and `builder-clause-moving`. Admin `dictionary-filters`, `courses-selected`. View in grayscale or the browser's colour filter. | Selection, drag-over and filter state is still clear without colour: a border, icon or text shows it. | | | |
 

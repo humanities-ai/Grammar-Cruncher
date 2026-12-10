@@ -88,6 +88,10 @@ test.describe('admin pos views (T23)', () => {
     const main = page.getByRole('main');
     await visible(main.getByRole('heading', { level: 2, name: 'der', exact: true }));
     await visible(main.getByText('the (masculine nominative)', { exact: true }));
+    // S14 review finding 1: an article with no case forms (the seed's "der" has none) shows no
+    // "Case Singular:" / "Case Plural:" heading over an empty table.
+    await expect(main.getByRole('heading', { name: 'Case Singular:', exact: true }), 'no "Case Singular:" heading').toHaveCount(0);
+    await expect(main.getByRole('heading', { name: 'Case Plural:', exact: true }), 'no "Case Plural:" heading').toHaveCount(0);
     noPageError();
   });
 

@@ -15,8 +15,9 @@ const Article = props => {
     .includes(false);
 
   // A record without case tables (e.g. the seeded "der") has no singular/plural.
-  const emptySingularList = !props.singular || props.singular.length === undefined ? false : true;
-  const emptyPluralList = !props.plural || props.plural.length === undefined ? false : true;
+  // A missing value counts as empty; an array (the API's "none" shape) is empty too.
+  const emptySingularList = !props.singular || props.singular.length !== undefined;
+  const emptyPluralList = !props.plural || props.plural.length !== undefined;
   const cap = value =>
     typeof value === "string" ? capitalizeFirstLetter(value) : value;
   const caseOutput = list => {
