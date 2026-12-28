@@ -77,3 +77,12 @@ D-44 option B, deferred by D-44 C (S14 check-in, 2026-12-10). In the student bui
 - **Revisit when:** none
 
 `moab checkin title-ii-ada` (2026-12-10) printed "Still open: Nothing open" for S14's specs, while D-44 was open. D-44 was filed by the reviewer on the unmerged stage branch (ship/title-ii-ada-s14-title-ii-ada), and the check-in reads decisions.md on the base. The same happened to backlog B-3..B-5, filed on the branch. `kit-status --check` on the base reported the mirror image: "the status file lists open decisions [D-44], but decisions.md has []". Expected: the check-in reads the decision log and backlog from the last stage's ship branch when it isn't merged yet (or at least warns that the branch has decisions the base doesn't).
+
+### B-8: kit-status --check can't see a merged task whose commit says (slug T1)
+- **Kind:** kit-issue · **Size:** S · **Target:** none
+- **Status:** open · **Filed:** 2026-12-28 by lead
+- **Versions:** core 0.9.1, web-agent-kit 2026.11.25
+- **Source:** 2026-12-28 re-plan
+- **Revisit when:** none
+
+`kit-status --check title-ii-ada` reports T1 as a mismatch that can't be cleared honestly. T1's work is commit 37526b8 "chore(e2e): add @axe-core/playwright 4.13.0 and fast-check 4.10.2 (title-ii-ada T1)", merged via a2c2472 into ship/title-ii-ada-s1r-title-ii-ada and long since into feature-gc-2.0-ui. The check looks for a commit named "(T1)" (this one says "(title-ii-ada T1)") or a branch with commits ahead of the base: pointing the task at its real, fully merged branch (`kit-status set title-ii-ada task T1 done --branch ship/title-ii-ada-s1r-title-ii-ada`, 2026-12-28) gives "has no commits". Expected: a merged branch, or a commit whose subject names the task as "(<slug> T1)", counts as evidence. Impact: S16's exit criterion "`kit-status title-ii-ada --check` is clean" can't pass while this stands; the lead should cite this entry when recording that criterion.

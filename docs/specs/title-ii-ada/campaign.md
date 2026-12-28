@@ -21,7 +21,8 @@ All of it is finished by 2027-01-03 (D-4). The spec is `docs/specs/title-ii-ada/
 - `kit-status title-ii-ada --line` shows 19/19 tasks done.
 - `docs/accessibility/acr-student.md` and `docs/accessibility/acr-admin.md` each list all 50
   WCAG 2.1 A/AA criteria, with no "Does Not Support" row.
-- A dated `docs/accessibility/manual-results-<date>.md` from Trevor exists and has no open failure.
+- A dated `docs/accessibility/manual-results-<date>.md` exists (Claude's automated cells plus Trevor's NVDA +
+  Chrome, Windows high contrast and colour sign-off; D-45 A) and has no open failure.
 - Both apps' footers link "Accessibility" to `https://accessibility.ufl.edu/` (R35, checked in the
   axe specs).
 
@@ -174,13 +175,26 @@ No USD cap, a night or in total (Trevor, 2026-12-06). The USD lines are left out
   - `e2e/tests/admin/routes.spec.ts` passes: unknown sub-paths under each admin section render NotFound with one `main`, one `contentinfo` and the Accessibility link, and known routes still render (D-39 A).
   - The new unknown-sub-path inventory state passes axe, `structure.spec.ts`, `footer.spec.ts` and `visual.spec.ts` with no `pending.ts` entry, and `agent-verify fast` passes.
   - `docs/accessibility/manual-checklist.md` exists and covers every inventory state by keyboard, NVDA with Firefox and Chrome, VoiceOver with Safari on macOS and iOS, 200% and 400% zoom, text spacing, Windows high contrast, and colour sign-off.
-  - The hand-off asks Trevor to run the checklist during the day and commit `manual-results-<date>.md` before S15.
+  - The hand-off asks Trevor to run the checklist during the day and commit `manual-results-<date>.md` before S15 (superseded by D-45 A: S15 is now Claude's pass).
 
-### S15: Audit fixes and conformance reports (M4)
-- Covers: title-ii-ada: T16
+### S15: Claude's automated checklist pass (D-45 A)
+<!-- Re-planned on 2026-12-28 (D-45 A, superseding D-5 A): Trevor lacks most of the AT devices, so Claude fills the
+     cells headless Chromium can check, and Trevor adds NVDA + Chrome, real Windows high contrast and C1-C9 by day.
+     The old S15 (ACRs) is now S16. -->
+- Covers: title-ii-ada: T25
 - Depends on: S14
 - Exit criteria:
-  - Every failure in Trevor's `manual-results-<date>.md` is fixed or listed as a known exception in the ACR (fix tasks are added to tasks.md at the check-in before S15, as a re-plan).
+  - `docs/accessibility/manual-results-<date>.md` exists with a row for every inventory state in `manual-checklist.md` (72), and each row's Kbd, 200%, 400% and Spacing cells hold P, F or N/A marked "automated, headless Chromium", and its WHC cell holds P or F marked "emulated forced colours"; the NVDA, VoiceOver cells are left blank for Trevor or marked "not tested" (D-45 A).
+  - Rows M2, M3, M4, M8 (a) and (b), M10 and M11 are filled with the method noted; C1-C9 carry Claude's notes and screenshot names, with the sign-off cells left for Trevor.
+  - Every F names its state, the steps and the evidence (a screenshot or recorded focus order), and the hand-off lists the Fs as candidate fix tasks; no file under `apps/` and no existing file under `e2e/tests/` or `e2e/a11y/` changes.
+  - `agent-verify fast` passes, and the pass's own run (`e2e/manual-auto/`) is not part of `npm run test:e2e`.
+  - The hand-off asks Trevor to add NVDA + Chrome, WHC on Windows and C1-C9 (VoiceOver on the Mac if time allows) to the same results file before S16.
+
+### S16: Audit fixes and conformance reports (M4)
+- Covers: title-ii-ada: T16
+- Depends on: S15
+- Exit criteria:
+  - Every failure in `manual-results-<date>.md` (Claude's cells and Trevor's) is fixed or listed as a known exception in the ACR (fix tasks are added to tasks.md at the check-in before S16, as a re-plan), and every column D-45 A leaves untested (NVDA with Firefox, VoiceOver on iOS, M9, voice control, and VoiceOver on macOS unless Trevor ran it) is listed in the ACR as not tested.
   - `docs/accessibility/acr-student.md` and `acr-admin.md` list all 50 criteria with evidence.
   - `agent-verify full` and `agent-verify e2e` pass, and `kit-status title-ii-ada --check` is clean.
 
@@ -192,13 +206,13 @@ No USD cap, a night or in total (Trevor, 2026-12-06). The USD lines are left out
 | A stage doesn't finish in 8h (CRA compiles, about 104 s of `npm ci` per worktree, serial e2e on fixed ports) | medium | medium | Re-run it the next night, as a new stage if it already ran (Moab keeps a stage that ran; S1R redoes S1). 13 stages in 28 days (15 before D-18 retired S8 and S9) leaves about 13 nights of slack. |
 | Holiday mornings without a check-in stall the chain (UNATTENDED_NIGHTS 1) | high | medium | Slack covers about a week of missed mornings. Since D-18, admin work rides in the student nights (S6, S7), so a held-up stage holds both; a parked task on one side doesn't stop the other inside a night. |
 | A paired night (S6, S7: three tasks, about two L-sized) runs out of its 8h | medium | low | Tasks run one at a time; S4's L task took 2.2h. Unfinished tasks go into a new stage the next night (as S1R did for S1). If a paired night overruns twice, return to one chain a night (re-plan). |
-| Trevor's manual audit (between S14 and S15) slips past Jan 3 | medium | high | S14 ends about Dec 21 if no more nights are lost, or Dec 31 with a week lost. Book the screen-reader time now. |
+| Trevor's manual audit (between S14 and S15) slips past Jan 3 | medium | high | S14 ends about Dec 21 if no more nights are lost, or Dec 31 with a week lost. Book the screen-reader time now. Happened: no results by Dec 28; D-45 A moves the automatable half to Claude (S15) and cuts Trevor's part to NVDA + Chrome, WHC and C1-C9 before S16. |
 | A new jsx-a11y rule turns student lint or CI red | low | medium | Rules switch on only in T9 and T14, after their violations are fixed (22 student, 18 admin today). |
 | Lockfile change hoists packages and breaks the admin build (S1) | low | high | AGENTS.md recipe, tried on a scratch copy by the planner (5 entries, all under `e2e/`); S1's exit criterion checks `ls node_modules`. |
 
 ## Rollback
 - Each stage is one reviewed merge into `feature-gc-2.0-ui`. Revert the merges in reverse stage
-  order (S15 first) with `git revert -m 1 <merge>`.
+  order (S16 first) with `git revert -m 1 <merge>`.
 - Nothing is deployed, migrated or configured outside the repo, so there is no data or config to
   restore.
 - Reverting S1 also removes the e2e dev dependencies from `package-lock.json`. Revert it last and

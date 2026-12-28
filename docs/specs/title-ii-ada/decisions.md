@@ -86,7 +86,7 @@ Every question put to the user, and their answer. Managed by `kit-status decisio
 **Timeline impact:** none directly. C hides slippage.
 
 ### D-5: Who runs the manual accessibility audit that lets us claim WCAG 2.1 AA conformance?            [blocks: T15, M4]  [reversible: yes]
-**Status:** decided · **Raised:** 2026-12-06 by spec · **Decided:** 2026-12-06
+**Status:** superseded · **Raised:** 2026-12-06 by spec · **Decided:** 2026-12-06 · **Superseded:** 2026-12-28 by D-45
 **Answer (user):** A: Trevor runs T15's manual checklist (NVDA, VoiceOver, keyboard, zoom, text spacing, colour sign-off) before 2027-01-03; the ACR is self-attested. Chosen in /decide after D-4 set completion for 2027-01-03, which rules out booking an external audit in time.
 **Unblocked:** T15, M4
 **Why it matters now:** axe-style automated checks find only part of WCAG failures. An ACR claiming conformance without a manual audit isn't credible. Agents can't do the audit: this VM is headless Linux, NVDA needs Windows, and VoiceOver needs macOS or iOS. External audits have lead times.
@@ -840,3 +840,21 @@ This affects every admin form. T19's fix round didn't take it because the messag
   C. Keep the code and mark 2.5.2 Partially Supports, with a known exception.
 **Recommendation:** C now, with B after the deadline. Confidence: medium. What would change it: expert advice that a blur commit isn't a down-event function (then A). If it turns out wrong: an audit flags it; C→A is a doc edit.
 **Timeline impact:** A and C: none. B: one student task before 2027-01-03.
+
+### D-45: Who fills the manual checklist, given Trevor lacks most of the devices, and what does the 2027-01-03 ACR claim?            [blocks: S15, T16, M4]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-28 by lead · **Supersedes:** D-5 · **Decided:** 2026-12-28
+**Answer (user):** A, Trevor (2026-12-28). Claude fills the checklist cells headless Chromium can check (Kbd, 200%, 400%, Spacing, an emulated forced-colours pass, M8, and an accessibility-tree name review for M2-M4), each labelled "automated, headless Chromium". Trevor has a Windows PC and a Mac: he does one screen-reader pass, NVDA with Chrome on Windows (the NVDA-Ch column), plus the real Windows high-contrast (WHC) cells and the colour sign-off C1-C9; VO-mac if time allows. NVDA-FF, VO-iOS, M9 and voice control are "not tested" in the ACR. The external audit (D-5 C) is to come before M5 (2027-04-26). Re-plan: one stage before S15 for Claude's pass.
+**Unblocked:** S15, T16, M4
+**Why it matters now:** S15 (T16, the ACRs) needs committed manual results, and none exist 6 days before M4. D-5 A assumed Trevor runs NVDA, VoiceOver, Windows high contrast and voice control himself; he doesn't have those devices.
+**Context:**
+- The checklist is 72 states x 9 columns (Kbd, NVDA-FF, NVDA-Ch, VO-mac, VO-iOS, 200%, 400%, Spacing, WHC), plus M1-M11, C1-C9 and a voice-control spot check (docs/accessibility/manual-checklist.md).
+- Headless Chromium on this box can do Kbd, 200%, 400% and Spacing, an emulated forced-colours pass (not real Windows HCM), M8 with a real mouse sequence, and an accessibility-tree review of names, roles, headings and live regions for M2-M4. That is roughly half the cells. It can't run NVDA, VoiceOver or voice control, and can't sign off colour for a human (C1-C9).
+- M4 is an internal target; the legal date M5 is 2027-04-26 (D-4). D-5 recommended C (an external audit before M5).
+- WCAG doesn't require any particular screen reader; the AT matrix is this checklist's choice (R1, T15).
+**Options:**
+  A. Claude fills the automatable cells, each labelled "automated, headless Chromium"; Trevor does one screen-reader pass with whatever he has (one browser and screen reader pair) plus C1-C9; the ACR lists the other pairs as not tested. Re-plan: one extra night before S15.
+  B. Claude's pass only; every AT column "not tested". The ACR is weaker: no screen-reader evidence at all.
+  C. Keep D-5 A: Trevor borrows the devices and runs everything. M4 slips.
+**Recommendation:** A, then D-5 C's external audit before M5, because it gets real evidence for half the matrix in a night and keeps the self-attested claim honest. Confidence: medium.
+  What would change it: Trevor has no device with any screen reader (then B now, audit before M5). If it turns out wrong: the external audit finds screen-reader failures, fixed before M5.
+**Timeline impact:** A: M4 holds if failures are few (guess), else a few days. B: none. C: days to weeks (guess).

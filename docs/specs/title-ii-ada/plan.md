@@ -169,6 +169,7 @@ New owners for files tasks.md leaves unowned. Each is also in its task's **owns*
     after T21 (D-35 B, D-36 B).
   - T23: `components/PartOfSpeech/{Article,Noun}.jsx` (T19's), after T22 (D-36 B).
   - T24: `routes/index.js`, after T23 (D-39 A).
+  - T25 (D-45 A): nothing under `apps/`; new `e2e/manual-auto/**` and `docs/accessibility/manual-results-<date>.md`, after T15.
 
 ## How the tasks run (rules for every task)
 
@@ -365,7 +366,8 @@ include the serial order inside two-task stages (rules above). Milestones: every
 | T23 | S | T22 | M4 | Admin Article view blank page, Noun case cells |
 | T24 | S | T23 | M4 | Admin unknown sub-paths render NotFound |
 | T15 | M | T14,T23,T24 | M4 | Manual audit checklist |
-| T16 | L | T15 | M4 | ACRs and known exceptions |
+| T25 | M | T15 | M4 | Claude's automated checklist pass (D-45 A) |
+| T16 | L | T25 | M4 | ACRs and known exceptions |
 
 ## Stages and size check
 
@@ -385,7 +387,8 @@ include the serial order inside two-task stages (rules above). Milestones: every
 | S12 | T17, T14 | T17 S; T14 M, plus closing M3. | Fits, unless admin 320 px reflow needs real fixes (risk under T14). |
 | S13 | T20, T21, T22, T23 | S + M + M + S (D-31 A, D-36 B): four admin e2e runs in series, about 7 min each. | Fits, tight. If it runs short, the last unfinished task moves to S14 ahead of T15. |
 | S14 | T22, T23, T24, T15 | T22 finish (D-41 A: one test edit, two merges), T23 S, T24 S (D-39 A): three admin e2e runs; then T15 docs. S13 ran T20, T21 and parked T22 (D-42 A). | Fits, tight. If it runs short, T15 moves to S15's night ahead of T16. |
-| S15 | T16 | Docs, about 500 lines across two ACRs, plus fix tasks from Trevor's results (added at the check-in, as campaign.md says). | Fits if the audit finds little. |
+| S15 | T25 | M: a recorder over 72 states (keyboard walk, two reflow widths, spacing, forced colours, ARIA snapshots, screenshots), one run of roughly 30-60 min (a guess), then the agent's review of about 150 screenshots and the results file. No app code. Added 2026-12-28 (D-45 A). | Fits alone. If the screenshot review runs short, unreviewed WHC cells say "?" and Trevor's Windows pass covers them. |
+| S16 | T16 | Docs, about 500 lines across two ACRs, plus fix tasks from the results file (Claude's cells and Trevor's, added at the check-in, as campaign.md says). | Fits if the audit finds little. |
 
 ## Tasks
 
@@ -1223,13 +1226,59 @@ a mistyped admin URL shows a page with no heading, landmarks, footer or 404 mess
 - **report:** Review that every inventory state appears in the checklist.
 - **risk:** low.
 
+### T25. Claude's automated checklist pass (R1, R34; D-45 A)
+Added at the 2026-12-28 re-plan. D-45 A supersedes D-5 A: Claude fills the checklist cells headless Chromium can
+check, and Trevor adds NVDA + Chrome, real Windows high contrast and C1-C9 by day.
+- **goal:** a first `docs/accessibility/manual-results-<date>.md` (the run's date), in the checklist's own table
+  format, with every automatable cell filled from evidence and every failure reproducible.
+- **size / milestones:** M (a recorder of about 300 lines, plus the results document). M4.
+- **owns:** new `e2e/manual-auto/**` (its own `playwright.config.ts` and recorder spec, outside every project's
+  `testDir`, so `npm run test:e2e` never runs it) and new `docs/accessibility/manual-results-<date>.md`. Reads,
+  never edits, `e2e/a11y/inventory.ts`, `e2e/a11y/fixtures/` and the checklist. Writes run output only under the
+  gitignored `e2e/test-results/manual-auto/`. No file under `apps/`, `e2e/tests/` or `e2e/a11y/` changes, and no
+  dependency is added (Playwright 1.64.1 has everything below).
+- **deps:** T15 (S14, merged).
+- **method, per inventory state** (each state's `ready` locator, the Rule Engine refused or answered from the
+  fixtures exactly as `axe.spec.ts` does; requests to non-local hosts aborted):
+  - **Kbd:** Tab from the document start until focus wraps or 200 stops; record each stop's role and accessible
+    name, and whether a focus indicator is drawn (computed outline or box-shadow differs from the unfocused
+    state). F if an interactive element in the accessibility tree is never reached (unless reached by the
+    arrow keys of a composite widget the checklist names), if focus stops showing, or if focus cycles without
+    returning to the start (a trap); Escape must close any dialog or open list the state shows.
+  - **200% / 400%:** viewport 640 x 400 and 320 x 256 CSS px (the same CSS width as 200% and 400% of 1280).
+    F if the page scrolls horizontally outside a data table, or a visible element's text is clipped
+    (`scrollWidth > clientWidth` with overflow hidden or clip) or covered (`elementFromPoint` at its centre is
+    another element).
+  - **Spacing:** inject the WCAG 1.4.12 values (line height 1.5, paragraph spacing 2em, letter spacing 0.12em,
+    word spacing 0.16em, all `!important`) at 1280; the same clip and cover checks; save a screenshot.
+  - **WHC:** `emulateMedia({ forcedColors: 'active' })` at 1280; screenshot; the agent reviews each image for
+    controls, borders, focus rings and selected states that vanish. Cells say "emulated forced colours", never
+    "Windows".
+  - **M2-M4:** the state's ARIA snapshot (`locator('body').ariaSnapshot()`); the agent reviews button and control
+    names against M2-M4's pass criteria.
+  - **M8:** the mouse sequence in the checklist ((a) empty input, (b) typed `denn`); (b) is "F (D-44 C)".
+  - **M10, M11:** focus-ring screenshots on the listed states; grayscale (`filter: grayscale(1)`) screenshots.
+  - **C1-C9:** screenshots of the listed elements with Claude's notes; the sign-off cells stay blank for Trevor.
+- **results file:** the checklist's columns and row order. Automated cells are P, F or N/A followed by
+  "(auto)"; WHC "(emulated)"; NVDA-Ch, WHC-on-Windows and C1-C9 sign-off blank for Trevor; NVDA-FF, VO-iOS, M9
+  and voice control "not tested (D-45 A)"; VO-mac blank (Trevor's, optional). A header gives the Chromium and
+  Playwright versions, the commit and the date. Each F has a note with the steps and the screenshot or focus-order
+  file name. Where the recorder can't decide (an unusual widget, an ambiguous image), the cell says "?" with a
+  note: never a P it didn't check.
+- **verify:** (T25) `agent-verify fast`; `npx playwright test -c e2e/manual-auto/playwright.config.ts` runs to
+  completion (it records failures, it doesn't assert on them) and the results file has all 72 state rows.
+- **report:** the list of Fs, grouped by likely cause, as candidate fix tasks for the check-in before S16. No
+  fixes in this task.
+- **risk:** medium in what it claims: a P from the recorder is weaker than a human's. Every automated cell is
+  labelled, and the ACR (T16) cites them as automated evidence.
+
 ### T16. ACRs (R30, R34)
 - **goal:** one ACR per app listing all 50 WCAG 2.1 A and AA criteria with evidence.
 - **size / milestones:** L (docs; two parallel documents of about 250 lines each). M4.
 - **owns:** `docs/accessibility/acr-student.md`, `docs/accessibility/acr-admin.md` and
   `docs/accessibility/README.md` (with the known-exceptions list).
-- **deps:** T15. Trevor's results must be committed. The fix tasks they raise are added at the check-in before
-  S15 (campaign; S14 before D-36 B).
+- **deps:** T25 (D-45 A), then Trevor's cells in the same results file must be committed. The fix tasks they raise are added at the check-in before
+  S16 (campaign; S15 before D-45 A, S14 before D-36 B).
 - **content:**
   - Per criterion: Supports, Partially Supports, Does Not Support or Not Applicable.
   - Evidence: a spec file and test name, or a checklist row and date. Cite axe only for what the four tags cover
