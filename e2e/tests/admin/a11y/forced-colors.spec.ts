@@ -243,5 +243,16 @@ test.describe('a11y forced colours (admin)', () => {
       const plain = await snapshot(page, next, null, focused);
       expect(await problem(page, previous, null, focused, plain), 'unavailable "Previous page"').toBeNull();
     });
+
+    test(`a11y WHC dictionary: on the last page, the unavailable next-page button differs from the usable previous-page one ${when}`, async ({ page }) => {
+      await open(page, 'dictionary');
+      const previous = page.getByRole('button', { name: 'Previous page' });
+      const next = page.getByRole('button', { name: 'Next page' });
+      for (let i = 0; i < 20 && (await next.getAttribute('aria-disabled')) !== 'true'; i += 1) await next.click();
+      await expect(next, 'setup: on the last page, next is unavailable').toHaveAttribute('aria-disabled', 'true');
+      await expect(previous, 'setup: on the last page, previous is usable').toHaveAttribute('aria-disabled', 'false');
+      const plain = await snapshot(page, previous, null, focused);
+      expect(await problem(page, next, null, focused, plain), 'unavailable "Next page"').toBeNull();
+    });
   }
 });
