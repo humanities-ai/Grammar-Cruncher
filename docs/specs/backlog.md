@@ -95,3 +95,14 @@ D-44 option B, deferred by D-44 C (S14 check-in, 2026-12-10). In the student bui
 - **Revisit when:** none
 
 hw_plan_verifies (core lib/hawthorne/run.sh:368) takes the task id as the second word of a heading after stripping *`:,()[] but not ".", so the planner's own heading style "### T25. Title" yields "T25." and never matches. Every title-ii-ada task (T16, T24, T25 checked by hand, 2026-12-28) reads as having no verify command; init warns "no verify command in plan.md for T25". Runs still worked (S14 ran T23, T24, T15 with their plan verify lines), so it is a false warning, but it hides a real missing verify. Fix: also strip a trailing "." (or match ^T[0-9]+) in the heading word.
+
+### B-10: Hawthorne parks a finished task when an optional read-only lookup is refused
+- **Kind:** kit-issue · **Size:** ? · **Target:** none
+- **Status:** open · **Filed:** 2026-12-28 by lead
+- **Versions:** core 0.9.1, web-agent-kit 2026.11.25
+- **Source:** S15 run 20261228T165232Z
+- **Revisit when:** none
+
+Run 20261228T165232Z (title-ii-ada S15): T25's recorder and 72-row results file were done, but the lead parked the task because the run guard refused an optional read-only lookup (`git -C $M ...` with a shell variable in the path). The rule "a blocked command parks the task" made a cosmetic lookup cost the night: no review, no hand-off, exit criteria 1, 2, 3 and 5 failed. A second lead session then could not record the park from inside a task worktree (hawthorne refuses parks outside the main checkout).
+
+Suggested: let the lead drop an optional read-only step after a refusal (record it in the journal) instead of parking, when the task's verify already passed; and have the run guard's refusal message say to use literal paths. Workaround used: D-46 A, the lead finished T25 by day.
