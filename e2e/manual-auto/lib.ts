@@ -42,6 +42,8 @@ export function save(file: string, data: string | Buffer): string {
 }
 
 export async function shot(page: Page, file: string, options: Parameters<Page['screenshot']>[0] = { fullPage: true }) {
+  // A full-page capture of a scrolled page paints fixed elements (a parked skip link) mid-page.
+  if (options.fullPage) await page.evaluate(() => window.scrollTo(0, 0));
   return save(file, await page.screenshot({ animations: 'disabled', ...options }));
 }
 

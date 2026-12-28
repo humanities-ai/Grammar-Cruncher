@@ -26,7 +26,7 @@ export const NAMING = {
 };
 
 // One image per state: every Tab stop cropped with the ground around its ring.
-async function focusSheet(context: BrowserContext, app: 'student' | 'admin', name: string, file: string) {
+export async function focusSheet(context: BrowserContext, app: 'student' | 'admin', name: string, file: string) {
   const state = find(app, name);
   const first = await load(context, state);
   const { stops } = await keyboardWalk(first.page);
@@ -75,10 +75,17 @@ const onState = async (
 };
 
 const selectFilter = async (page: Page) => {
-  const header = page.locator('.filter__accordion-btn').first();
-  if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
-  await page.locator('.filter-btn').first().click();
+  // Each list orders its filter groups differently, and only some hold buttons.
+  const button = page.locator('.filter-btn').first();
+  for (const header of await page.locator('.filter__accordion-btn').all()) {
+    if (await button.isVisible()) break;
+    if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+  }
+  // Some lists filter by dropdown only and have no button to select.
+  if (!(await button.isVisible())) return false;
+  await button.click();
   await page.locator('.filter-btn--selected').first().waitFor();
+  return true;
 };
 
 export function extras() {
@@ -152,7 +159,7 @@ export function extras() {
       const evidence: string[] = [];
       await onState(context, app, name, async (page) => {
         // The filter states open the menu only; a filter state needs a filter chosen.
-        if (name === 'dictionary-filters') await selectFilter(page);
+        if (name === 'dictionary-filters' && !(await selectFilter(page))) throw new Error('no filter button');
         await page.addStyleTag({ content: 'html { filter: grayscale(1); }' });
         evidence.push(await shot(page, `${app}-${name}-m11.png`));
       });
@@ -163,13 +170,14 @@ export function extras() {
   const colour = (
     id: string,
     note: string,
-    collect: (context: BrowserContext, keep: (file: string) => void) => Promise<void>,
+    collect: (context: BrowserContext, keep: (file: string) => void, tell: (line: string) => void) => Promise<void>,
   ) =>
     test(`${id} screenshots`, async ({ context }) => {
       clearPart(id);
       const evidence: string[] = [];
-      await collect(context, (file) => evidence.push(file));
-      writePart(id, { verdict: 'needs review', note, evidence });
+      const notes: string[] = [note];
+      await collect(context, (file) => evidence.push(file), (line) => notes.push(line));
+      writePart(id, { verdict: 'needs review', notes, evidence });
     });
 
   const element = async (page: Page, selector: string, file: string) => {
@@ -222,10 +230,10 @@ export function extras() {
       keep(await element(page, '.cs__positions', 'student-builder-empty-c7.png'));
     }),
   );
-  colour('C8', 'admin selected filter button', async (context, keep) => {
+  colour('C8', 'admin selected filter button', async (context, keep, tell) => {
     for (const name of ['dictionary-filters', 'vocablist-filters']) {
       await onState(context, 'admin', name, async (page) => {
-        await selectFilter(page);
+        if (!(await selectFilter(page))) tell(`${name} has no filter button to select`);
         await page.locator('body').click({ position: { x: 1, y: 1 } });
         keep(await shot(page, `admin-${name}-c8.png`, { fullPage: false }));
       });

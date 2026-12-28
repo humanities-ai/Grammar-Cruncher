@@ -211,6 +211,12 @@ export async function keyboardWalk(page: Page, { maxStops = 200 } = {}): Promise
     if (s) restBefore.set(id, s);
   }
 
+  // A popup's controls are gone once focus leaves it, so each is read again as focus moves on.
+  const restAfter = new Map<number, FocusStyles>();
+  const readRest = async (id?: number) => {
+    const s = id === undefined ? null : await page.evaluate(focusStyles, id);
+    if (s) restAfter.set(id!, s);
+  };
   const order: number[] = [];
   const stops: (Control & { focused: FocusStyles | null })[] = [];
   const label = async (id: number) => page.evaluate((i) => (window as any).__probe.desc((window as any).__probe.nodes[i]) as string, id);
@@ -238,6 +244,7 @@ export async function keyboardWalk(page: Page, { maxStops = 200 } = {}): Promise
       break;
     }
     stuck = 0;
+    await readRest(order[order.length - 1]);
     if (at === 0) {
       wrapped = true;
       break;
@@ -260,7 +267,7 @@ export async function keyboardWalk(page: Page, { maxStops = 200 } = {}): Promise
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   const result: Stop[] = [];
   for (const [i, stop] of stops.entries()) {
-    const rest = restBefore.get(order[i]) ?? (await page.evaluate(focusStyles, order[i]));
+    const rest = restBefore.get(order[i]) ?? restAfter.get(order[i]) ?? (await page.evaluate(focusStyles, order[i]));
     const seen = stop.focused && rest ? indicator(stop.focused, rest) : null;
     const who = `${stop.role} "${stop.name}" ${(await label(order[i])).split(' "')[0]}`;
     if (seen === 'none') fails.push(`no visible focus indicator: ${who}`);

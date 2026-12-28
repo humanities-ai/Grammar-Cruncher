@@ -3,7 +3,7 @@
 // or recorded fails the run.
 import { expect, test } from '@playwright/test';
 import { INVENTORY } from '../a11y/inventory';
-import { extras } from './extras';
+import { extras, focusSheet } from './extras';
 import { DESKTOP, ZOOM_200, ZOOM_400, clearPart, load, save, shot, writePart, type Cell } from './lib';
 import { applyTextSpacing, escapeCloses, focusDocumentStart, keyboardWalk, layoutCheck, type Result } from './probes';
 import { report } from './report';
@@ -40,9 +40,12 @@ for (const state of INVENTORY) {
           '',
         ].join('\n'),
       );
+      const sheet = walk.stops.every((s) => s.focusVisible)
+        ? []
+        : [(await focusSheet(context, state.app, state.name, `${id}-kbd-focus.png`)).file];
       const verdicts = [walk.verdict, escape.verdict];
       const verdict = verdicts.includes('F') ? 'F' : verdicts.includes('?') ? '?' : 'P';
-      columns.kbd = cell({ verdict, reasons: [...walk.reasons, ...escape.reasons] }, [order, loaded], []);
+      columns.kbd = cell({ verdict, reasons: [...walk.reasons, ...escape.reasons] }, [order, loaded, ...sheet], []);
     }
 
     for (const [column, viewport] of [['200', ZOOM_200], ['400', ZOOM_400], ['spacing', DESKTOP]] as const) {
