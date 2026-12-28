@@ -59,3 +59,12 @@
     width: 100%;
   }
 }
+
+// Forced colours paint every tab the same; an edge survives. The padding gives up the border's
+// height so nothing moves.
+@media (forced-colors: active) {
+  .tablist__btn[aria-selected="true"] {
+    border-bottom: 0.4rem solid Highlight;
+    padding-bottom: 1.1rem;
+  }
+}

@@ -101,3 +101,11 @@ input[type="radio"]:checked:focus + .selectable-btn {
 //     vertical-align: -0.5rem;
 //   }
 // }
+
+// Forced colours drop the fill and the inset ring that mark the checked radio.
+@media (forced-colors: active) {
+  input[type="radio"]:checked + .radio-label::before {
+    background-color: Highlight;
+    border-color: Highlight;
+  }
+}
