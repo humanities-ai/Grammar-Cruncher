@@ -246,7 +246,7 @@ Each task is about 200 lines of change or less.
     labelled; Trevor's cells blank; untested pairs "not tested (D-45 A)". Every F reproducible; no fixes.
   - Owns `e2e/manual-auto/**` and `docs/accessibility/manual-results-<date>.md`; changes nothing under `apps/`,
     `e2e/tests/` or `e2e/a11y/`. Runs before T16 (S15, then S16).
-    Verify: `agent-verify fast`; the recorder runs to completion with all 72 state rows written.
+    Verify: `agent-verify fast && npm run test:e2e -- -c manual-auto/playwright.config.ts`; all 72 state rows written.
 - [ ] T16: **ACRs (R30, R34).** Write `docs/accessibility/acr-student.md` and `acr-admin.md`: all
   50 WCAG 2.1 A/AA criteria with conformance level, evidence (spec, test or manual row), the 2.5.2
   rationale and known exceptions. `pending.ts` must be empty. Owns `docs/accessibility/acr-*`,

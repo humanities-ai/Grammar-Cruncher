@@ -1265,8 +1265,9 @@ check, and Trevor adds NVDA + Chrome, real Windows high contrast and C1-C9 by da
   Playwright versions, the commit and the date. Each F has a note with the steps and the screenshot or focus-order
   file name. Where the recorder can't decide (an unusual widget, an ambiguous image), the cell says "?" with a
   note: never a P it didn't check.
-- **verify:** (T25) `agent-verify fast`; `npx playwright test -c e2e/manual-auto/playwright.config.ts` runs to
-  completion (it records failures, it doesn't assert on them) and the results file has all 72 state rows.
+- **verify:** (T25) `agent-verify fast && npm run test:e2e -- -c manual-auto/playwright.config.ts`
+  (the recorder runs to completion: it records failures, it doesn't assert on them); the results file has all 72
+  state rows.
 - **report:** the list of Fs, grouped by likely cause, as candidate fix tasks for the check-in before S16. No
   fixes in this task.
 - **risk:** medium in what it claims: a P from the recorder is weaker than a human's. Every automated cell is
