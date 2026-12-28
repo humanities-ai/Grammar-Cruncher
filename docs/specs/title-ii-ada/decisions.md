@@ -858,3 +858,36 @@ This affects every admin form. T19's fix round didn't take it because the messag
 **Recommendation:** A, then D-5 C's external audit before M5, because it gets real evidence for half the matrix in a night and keeps the self-attested claim honest. Confidence: medium.
   What would change it: Trevor has no device with any screen reader (then B now, audit before M5). If it turns out wrong: the external audit finds screen-reader failures, fixed before M5.
 **Timeline impact:** A: M4 holds if failures are few (guess), else a few days. B: none. C: days to weeks (guess).
+
+### D-46: How is S15's parked T25 finished?            [blocks: S15, S16]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-28 by lead · **Decided:** 2026-12-28
+**Answer (user):** A, Trevor (2026-12-28): the lead finishes T25 in the day session: merge e56cc41, rerun the recorder, look at the modal-preview crash, review, hand-off, exit criteria.
+**Unblocked:** S15
+**Why it matters now:** S16 depends on S15, which can't merge while T25 is parked, and the campaign is on day 22 of 28 with M4 on 2027-01-03.
+**Context:**
+- T25 parked on a guard refusal of an optional read-only lookup (`git -C $M`), not on the work (Hawthorne report 20261228T165232Z; journal 2026-12-28T18:42).
+- The recorder is on the ship branch at cf470ad (VERIFY fast PASS). The 72-row results file is e56cc41 on worktree-agent-a8ecf185ce8931f78, unmerged.
+- The ship recorder run had 130 passed, 2 failed (page crash on admin/modal-preview); the worktree run had 132 passed (journal 2026-12-28T18:43).
+- Not done: review, hand-off, exit criteria 1, 2, 3, 5.
+**Options:**
+  A. The lead finishes it in the day session: merge e56cc41, rerun the recorder, look at the crash, review, write the hand-off, record the exit criteria. About an hour; the night stays free.
+  B. Re-run S15 overnight: costs a night (day 23), and the crash stays unexplained until morning.
+**Recommendation:** A because only finishing work is left. Confidence: high.
+  What would change it: the crash turning out to need app changes (then it becomes a fix task). If it turns out wrong: the review finds the results unreliable; cost is a re-run.
+**Timeline impact:** A: none. B: one night.
+
+### D-47: Is S16 split so the automated pass's fixes run before Trevor's manual cells are in?            [blocks: S16, tonight, campaign, re-plan]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-28 by lead · **Decided:** 2026-12-28
+**Answer (user):** A, Trevor (2026-12-28): split S16. New S16 fixes the four automated failures; S17 takes the fixes from Trevor's cells, then T16 ACRs. Re-plan needs moab approve.
+**Unblocked:** S16, tonight, campaign, re-plan
+**Why it matters now:** S16 as planned (campaign.md "### S16") needs Trevor's NVDA-Ch, Windows high contrast and C1-C9 cells committed before fix tasks are added, so no stage could run tonight.
+**Context:**
+- T25's results file lists four candidate fixes found without Trevor (manual-results-2026-12-28.md, "Failures, as candidate fix tasks"): calendar-day focus ring (2.4.7), "Filters" named "Filter menu" (2.5.3), date inputs named by placeholder (1.3.1, 2.5.3), no forced-colors rules (WHC).
+- T16 (ACRs) depends on Trevor's cells (plan.md "### T16.").
+- Day 22 of 28; M4 2027-01-03; moab forecast 2026-12-30 before this.
+**Options:**
+  A. Split: new S16 = fix tasks for the four automated failures (tonight); S17 = fixes from Trevor's cells, then T16 ACRs. Trevor's manual pass runs in parallel. Re-plan, needs moab approve.
+  B. Keep one S16: it waits for Trevor's cells; no stage tonight.
+**Recommendation:** A because it uses tonight and takes Trevor's pass off the critical path for the known fixes. Confidence: medium.
+  What would change it: Trevor's results finding failures that overlap the same files (then one stage is simpler). If it turns out wrong: S17 re-touches the same SCSS; small cost.
+**Timeline impact:** A: none, likely gains a day. B: at least one night.
