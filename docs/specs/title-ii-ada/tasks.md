@@ -247,6 +247,21 @@ Each task is about 200 lines of change or less.
   - Owns `e2e/manual-auto/**` and `docs/accessibility/manual-results-<date>.md`; changes nothing under `apps/`,
     `e2e/tests/` or `e2e/a11y/`. Runs before T16 (S15, then S16).
     Verify: `agent-verify fast && npm run test:e2e -- -c manual-auto/playwright.config.ts`; all 72 state rows written.
+- [ ] T26: **Admin date picker: focus rings and input names (D-47 A).** From T25's candidate fixes 1 and 3: calendar
+  days, date inputs and month buttons draw a focus outline or box-shadow; the inputs are named "Start Date" and
+  "End Date" (`ariaLabel`). Owns `components/DatePicker/index.js`, `styles/components/datePicker.scss`, new
+  `e2e/tests/admin/a11y/datepicker.spec.ts`. S16. Verify: `agent-verify fast && npm run test:e2e -- --project=admin`.
+- [ ] T27: **Admin forced-colours states (D-47 A).** Checked radio, selected tab and `.disabled-btn` differ from
+  their plain state under forced colours, with rules inside `@media (forced-colors: active)`. Owns admin
+  `radioInput.scss`, `tabList.scss`, `base/button.scss`, new `e2e/tests/admin/a11y/forced-colors.spec.ts`. S16.
+  Verify: `agent-verify fast && npm run test:e2e -- --project=admin`.
+- [ ] T28: **Student forced-colours states (D-47 A).** Selected sort button, selected basket word, current-page link
+  and `.disabled-btn`, as T27. Owns student `base/button.scss`, `pages/constructSentence.scss`,
+  `components/navbar.scss`, new `e2e/tests/student/a11y/forced-colors.spec.ts`. S16.
+  Verify: `agent-verify fast && npm run test:e2e -- --project=student`.
+- [ ] T29: **Admin "Filters" button named "Filters" (D-47 A).** From candidate fix 2 (2.5.3): `aria-label="Filters"`
+  on both buttons in `SearchFilterView.jsx`, and the five specs' `'Filter menu'` locators renamed. By day, with
+  Trevor's test-edit override, before S17. Verify: `agent-verify fast && npm run test:e2e -- --project=admin`.
 - [ ] T16: **ACRs (R30, R34).** Write `docs/accessibility/acr-student.md` and `acr-admin.md`: all
   50 WCAG 2.1 A/AA criteria with conformance level, evidence (spec, test or manual row), the 2.5.2
   rationale and known exceptions. `pending.ts` must be empty. Owns `docs/accessibility/acr-*`,
