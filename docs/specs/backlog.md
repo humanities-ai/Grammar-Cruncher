@@ -151,3 +151,15 @@ T25's recorder uses the light palette only, so other icons with hard-coded colou
 - **Revisit when:** none
 
 T26 (S16) gave the admin date picker's inputs, month buttons and calendar days a focus ring. The react-dates "keyboard shortcuts" button in the same calendar, and the panel it opens, were outside T26's goal: they were neither changed nor checked. T25's notes could not read that button's focus indicator either. Check them by keyboard on `admin/assignments-add-step-5-published`, and add a ring in `datePicker.scss` if they lack one.
+
+### B-15: Admin publish checkbox and calendar days lose their state in forced colours; Clear Date focus ring unmeasured
+- **Kind:** follow-up · **Size:** ? · **Target:** none
+- **Status:** open · **Filed:** 2026-12-28
+- **Source:** none
+- **Revisit when:** none
+
+Found by the S16 review in Chromium's emulated forced colours; all present before S16, none in T25's candidate fixes. Details in the S16 review file, section Backlog.
+
+1. Admin Publish checkbox: when checked it looks unchecked on a dark forced palette, because the tick is a dark image. T25's recorder uses the light palette only, so the ACR (T16) should not cite a forced-colours pass for that state until this is fixed.
+2. Admin date picker: selected and unavailable calendar days lose their cues under forced colours.
+3. Admin date picker "Clear Date" button: only the browser's default focus outline; not measured against R14. Check it together with B-14.
