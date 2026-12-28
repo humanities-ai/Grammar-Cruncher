@@ -1290,9 +1290,11 @@ Added at the 2026-12-28 re-plan from T25's candidate fixes 1 and 3 (`manual-resu
 - **deps:** T25 (S15 merged).
 - **tests first:** `datepicker.spec.ts` (title holds `a11y`): reach the state as `inventory.ts` does; the inputs
   are found by `getByRole('textbox', { name: 'Start Date' })` and `'End Date'`; Tab to each input, open the
-  calendar, and for a calendar day, each input and each month button, the focused computed `outline-style` is not
-  `none` or `box-shadow` differs from the unfocused element (the T25 detector in `e2e/manual-auto/probes.ts`
-  shows the comparison).
+  calendar, and for a calendar day, each input and each month button, the focused element draws a ring: a
+  computed `outline-style` other than `none` with a width of at least 2px, or a focused `box-shadow` that is not
+  `none`, and no ancestor with `overflow: hidden` clips it (screenshot the element's box plus 4px). Don't reuse
+  T25's `indicator()` as is: the S15 review showed it passes a focus that only removes a shadow, or an outline
+  clipped by its parent.
 - **implementation notes:** react-dates 20.2.0's `DateInput` uses `aria-label={ariaLabel ?? placeholder}`
   (`node_modules/react-dates/lib/components/DateInput.js:316`), so pass `ariaLabel="Start Date"` and
   `"End Date"` to the two `SingleDatePicker`s; keep the `<label>`s and ids. Focus rules go in `datePicker.scss`
@@ -1302,16 +1304,16 @@ Added at the 2026-12-28 re-plan from T25's candidate fixes 1 and 3 (`manual-resu
 
 ### T27. Admin forced-colours states (WHC; D-47 A)
 Added at the 2026-12-28 re-plan from T25's candidate fix 4 (admin rows).
-- **goal:** under forced colours, a checked radio, the selected tab and an unavailable (`.disabled-btn`) button
-  each differ from their plain state in a property forced colours keep (border style or width, outline, text
+- **goal:** under forced colours, a checked radio, the selected tab, an unavailable (`.disabled-btn`) button and an
+  unavailable page button (`aria-disabled`, added from the S15 review) each differ from their plain state in a property forced colours keep (border style or width, outline, text
   decoration, or a different system colour such as `Highlight` or `GrayText`).
-- **size / milestones:** S (product about 40 lines of SCSS; tests about 80). M4.
+- **size / milestones:** S (product about 50 lines of SCSS; tests about 90). M4.
 - **owns:** `apps/admin/src/styles/components/radioInput.scss`, `apps/admin/src/styles/components/tabList.scss`,
-  `apps/admin/src/styles/base/button.scss`, new `e2e/tests/admin/a11y/forced-colors.spec.ts`.
+  `apps/admin/src/styles/base/button.scss`, `apps/admin/src/styles/components/pagination.scss`, new `e2e/tests/admin/a11y/forced-colors.spec.ts`.
 - **deps:** T26 (serial in S16).
 - **tests first:** `forced-colors.spec.ts` (`a11y`): `page.emulateMedia({ forcedColors: 'active' })`; on
-  `admin-dictionary-edit` (checked radio), `admin-vocablist-edit` (selected tab) and `admin-courses` (unavailable
-  button), compare the computed border, outline, text-decoration and colour of the selected element with a plain
+  `admin-dictionary-edit` (checked radio), `admin-vocablist-edit` (selected tab), `admin-courses` (unavailable
+  button) and `admin-dictionary` ("Page 1 of 4": the unavailable previous-page button against the usable next), compare the computed border, outline, text-decoration and colour of the selected element with a plain
   sibling; at least one must differ. Without forced colours the same pages render as before (`visual.spec.ts`).
 - **implementation notes:** every rule goes inside `@media (forced-colors: active) { ... }` in the partial that
   styles the state, so nothing changes outside forced colours. Use system colours (`Highlight`, `GrayText`,

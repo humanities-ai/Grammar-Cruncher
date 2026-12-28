@@ -251,9 +251,9 @@ Each task is about 200 lines of change or less.
   days, date inputs and month buttons draw a focus outline or box-shadow; the inputs are named "Start Date" and
   "End Date" (`ariaLabel`). Owns `components/DatePicker/index.js`, `styles/components/datePicker.scss`, new
   `e2e/tests/admin/a11y/datepicker.spec.ts`. S16. Verify: `agent-verify fast && npm run test:e2e -- --project=admin`.
-- [ ] T27: **Admin forced-colours states (D-47 A).** Checked radio, selected tab and `.disabled-btn` differ from
-  their plain state under forced colours, with rules inside `@media (forced-colors: active)`. Owns admin
-  `radioInput.scss`, `tabList.scss`, `base/button.scss`, new `e2e/tests/admin/a11y/forced-colors.spec.ts`. S16.
+- [ ] T27: **Admin forced-colours states (D-47 A).** Checked radio, selected tab, `.disabled-btn` and unavailable page
+  buttons differ from their plain state under forced colours, with rules inside `@media (forced-colors: active)`.
+  Owns admin `radioInput.scss`, `tabList.scss`, `base/button.scss`, `pagination.scss`, new `e2e/tests/admin/a11y/forced-colors.spec.ts`. S16.
   Verify: `agent-verify fast && npm run test:e2e -- --project=admin`.
 - [ ] T28: **Student forced-colours states (D-47 A).** Selected sort button, selected basket word, current-page link
   and `.disabled-btn`, as T27. Owns student `base/button.scss`, `pages/constructSentence.scss`,
