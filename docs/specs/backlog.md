@@ -130,3 +130,24 @@ The S15 review (`.agent/review-title-ii-ada-s15.md`, repros in `.agent/review-ti
 - **Revisit when:** none
 
 T25's recorder couldn't set up the builder states at 640x400 or 320x256 (the drag setup fails), so it set them up at 1280 and resized; each row's note says so. Placing a word in the builder at 200% and 400% is therefore unchecked. Trevor's pass, or a task before the ACR (S17), should place one word by keyboard at 320 px (manual-checklist.md, set-up for the builder rows) and record the result in manual-results-2026-12-28.md. Source: S15 review.
+
+### B-13: Student logo and mobile back arrow vanish in some forced-colours palettes
+- **Kind:** follow-up · **Size:** ? · **Target:** none
+- **Status:** open · **Filed:** 2026-12-28
+- **Source:** none
+- **Revisit when:** none
+
+Found while doing T28 (S16), in Chromium's emulated forced colours only; not checked on real Windows high contrast.
+
+1. The white student logo is almost invisible on the light forced palette (assignments page, 1280 px).
+2. The mobile back arrow in `apps/student/src/components/Navbar/index.js` is hard-coded `color="black"`, so it does not show on the dark forced palette (320 px).
+
+T25's recorder uses the light palette only, so other icons with hard-coded colours may have the same problem on the dark one.
+
+### B-14: Date picker keyboard-shortcuts button and panel: focus ring unchecked
+- **Kind:** follow-up · **Size:** ? · **Target:** none
+- **Status:** open · **Filed:** 2026-12-28
+- **Source:** none
+- **Revisit when:** none
+
+T26 (S16) gave the admin date picker's inputs, month buttons and calendar days a focus ring. The react-dates "keyboard shortcuts" button in the same calendar, and the panel it opens, were outside T26's goal: they were neither changed nor checked. T25's notes could not read that button's focus indicator either. Check them by keyboard on `admin/assignments-add-step-5-published`, and add a ring in `datePicker.scss` if they lack one.
