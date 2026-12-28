@@ -106,3 +106,27 @@ hw_plan_verifies (core lib/hawthorne/run.sh:368) takes the task id as the second
 Run 20261228T165232Z (title-ii-ada S15): T25's recorder and 72-row results file were done, but the lead parked the task because the run guard refused an optional read-only lookup (`git -C $M ...` with a shell variable in the path). The rule "a blocked command parks the task" made a cosmetic lookup cost the night: no review, no hand-off, exit criteria 1, 2, 3 and 5 failed. A second lead session then could not record the park from inside a task worktree (hawthorne refuses parks outside the main checkout).
 
 Suggested: let the lead drop an optional read-only step after a refusal (record it in the journal) instead of parking, when the task's verify already passed; and have the run guard's refusal message say to use literal paths. Workaround used: D-46 A, the lead finished T25 by day.
+
+### B-11: T25 recorder detectors that pass without checking (S15 review lows)
+- **Kind:** follow-up · **Size:** S · **Target:** M4
+- **Status:** open · **Filed:** 2026-12-28 by lead
+- **Source:** S15 review
+- **Revisit when:** none
+
+The S15 review (`.agent/review-title-ii-ada-s15.md`, repros in `.agent/review-title-ii-ada-s15/repro.spec.ts`, all 8 failing with verdict P) found T25 recorder detector paths in `e2e/manual-auto/probes.ts` that return P without checking. No real row was shown affected, but a rerun of the recorder (S16's exit criterion 3) relies on them:
+- `indicator()` counts any outline or box-shadow change as a ring: a focus that only removes a resting shadow, or an outline clipped by an `overflow: hidden` parent, passes.
+- Radios sharing a name count as reached once one is, without arrow keys (`:318`).
+- Focus that Tabs out of a modal dialog into the page behind passes (`:281`).
+- A text-less button pushed off screen at 320 px under `overflow-x: hidden` passes (`:600-602, :640-646`).
+- Text under an opaque `::before`/`::after` overlay isn't reported as covered (`:605-616`).
+- The walk leaves the start control before collecting options, so combobox options are never checked (`:202-208`, `:304-323`; dictionary-suggestions was checked by hand instead).
+- The zoom fallback (`lib.ts:91-94`) doesn't re-run `state.ready` after resizing; Escape isn't tested on popups the walk itself opens.
+- `extras.ts:4` imports `save` and never uses it.
+
+### B-12: Builder word placement at 200% and 400% is unchecked
+- **Kind:** follow-up · **Size:** S · **Target:** M4
+- **Status:** open · **Filed:** 2026-12-28 by lead
+- **Source:** S15 review
+- **Revisit when:** none
+
+T25's recorder couldn't set up the builder states at 640x400 or 320x256 (the drag setup fails), so it set them up at 1280 and resized; each row's note says so. Placing a word in the builder at 200% and 400% is therefore unchecked. Trevor's pass, or a task before the ACR (S17), should place one word by keyboard at 320 px (manual-checklist.md, set-up for the builder rows) and record the result in manual-results-2026-12-28.md. Source: S15 review.
