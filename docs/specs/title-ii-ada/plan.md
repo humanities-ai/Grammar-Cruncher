@@ -367,7 +367,11 @@ include the serial order inside two-task stages (rules above). Milestones: every
 | T24 | S | T23 | M4 | Admin unknown sub-paths render NotFound |
 | T15 | M | T14,T23,T24 | M4 | Manual audit checklist |
 | T25 | M | T15 | M4 | Claude's automated checklist pass (D-45 A) |
-| T16 | L | T25 | M4 | ACRs and known exceptions |
+| T26 | S | T25 | M4 | Admin date picker: focus rings and input names (D-47 A) |
+| T27 | S | T26 | M4 | Admin forced-colours states (D-47 A) |
+| T28 | S | T27 | M4 | Student forced-colours states (D-47 A) |
+| T29 | S | T25 | M4 | Admin "Filters" button named "Filters" (by day; D-47 A) |
+| T16 | L | T25,T26,T27,T28,T29 | M4 | ACRs and known exceptions |
 
 ## Stages and size check
 
@@ -388,7 +392,9 @@ include the serial order inside two-task stages (rules above). Milestones: every
 | S13 | T20, T21, T22, T23 | S + M + M + S (D-31 A, D-36 B): four admin e2e runs in series, about 7 min each. | Fits, tight. If it runs short, the last unfinished task moves to S14 ahead of T15. |
 | S14 | T22, T23, T24, T15 | T22 finish (D-41 A: one test edit, two merges), T23 S, T24 S (D-39 A): three admin e2e runs; then T15 docs. S13 ran T20, T21 and parked T22 (D-42 A). | Fits, tight. If it runs short, T15 moves to S15's night ahead of T16. |
 | S15 | T25 | M: a recorder over 72 states (keyboard walk, two reflow widths, spacing, forced colours, ARIA snapshots, screenshots), one run of roughly 30-60 min (a guess), then the agent's review of about 150 screenshots and the results file. No app code. Added 2026-12-28 (D-45 A). | Fits alone. If the screenshot review runs short, unreviewed WHC cells say "?" and Trevor's Windows pass covers them. |
-| S16 | T16 | Docs, about 500 lines across two ACRs, plus fix tasks from the results file (Claude's cells and Trevor's, added at the check-in, as campaign.md says). | Fits if the audit finds little. |
+| S16 | T26, T27, T28 | Three S fixes from T25 (D-47 A): CSS and two props, one new spec each, three admin/student e2e runs of about 7 min, then the recorder rerun on the affected states. | Fits. |
+| (day) | T29 | A 2-line rename plus 5 locked spec locators, with Trevor's test-edit override, before S17. | By day. |
+| S17 | T16 | Docs, about 500 lines across two ACRs, plus fix tasks from Trevor's cells (added at the check-in, as campaign.md says). | Fits if Trevor's pass finds little. |
 
 ## Tasks
 
@@ -1273,13 +1279,85 @@ check, and Trevor adds NVDA + Chrome, real Windows high contrast and C1-C9 by da
 - **risk:** medium in what it claims: a P from the recorder is weaker than a human's. Every automated cell is
   labelled, and the ACR (T16) cites them as automated evidence.
 
+### T26. Admin date picker: focus rings and input names (2.4.7, 1.3.1, 2.5.3; D-47 A)
+Added at the 2026-12-28 re-plan from T25's candidate fixes 1 and 3 (`manual-results-2026-12-28.md`).
+- **goal:** on `admin/assignments-add-step-5-published`, every calendar day, both date inputs and the two month
+  buttons draw a focus outline or box-shadow (not only a colour or border change), and the two date inputs are
+  named "Start Date" and "End Date", not their shared placeholder.
+- **size / milestones:** S (product about 30 lines; tests about 60). M4.
+- **owns:** `apps/admin/src/components/DatePicker/index.js`, `apps/admin/src/styles/components/datePicker.scss`,
+  new `e2e/tests/admin/a11y/datepicker.spec.ts`.
+- **deps:** T25 (S15 merged).
+- **tests first:** `datepicker.spec.ts` (title holds `a11y`): reach the state as `inventory.ts` does; the inputs
+  are found by `getByRole('textbox', { name: 'Start Date' })` and `'End Date'`; Tab to each input, open the
+  calendar, and for a calendar day, each input and each month button, the focused element draws a ring: a
+  computed `outline-style` other than `none` with a width of at least 2px, or a focused `box-shadow` that is not
+  `none`, and no ancestor with `overflow: hidden` clips it (screenshot the element's box plus 4px). Don't reuse
+  T25's `indicator()` as is: the S15 review showed it passes a focus that only removes a shadow, or an outline
+  clipped by its parent.
+- **implementation notes:** react-dates 20.2.0's `DateInput` uses `aria-label={ariaLabel ?? placeholder}`
+  (`node_modules/react-dates/lib/components/DateInput.js:316`), so pass `ariaLabel="Start Date"` and
+  `"End Date"` to the two `SingleDatePicker`s; keep the `<label>`s and ids. Focus rules go in `datePicker.scss`
+  with the admin focus token T10 added. Never edit `apps/admin/styleguide/` (vendored).
+- **verify:** (T26) `agent-verify fast && npm run test:e2e -- --project=admin`
+- **risk:** low. Styles and two props; admin `visual.spec.ts` captures no focused date control (check it still passes).
+
+### T27. Admin forced-colours states (WHC; D-47 A)
+Added at the 2026-12-28 re-plan from T25's candidate fix 4 (admin rows).
+- **goal:** under forced colours, a checked radio, the selected tab, an unavailable (`.disabled-btn`) button and an
+  unavailable page button (`aria-disabled`, added from the S15 review) each differ from their plain state in a property forced colours keep (border style or width, outline, text
+  decoration, or a different system colour such as `Highlight` or `GrayText`).
+- **size / milestones:** S (product about 50 lines of SCSS; tests about 90). M4.
+- **owns:** `apps/admin/src/styles/components/radioInput.scss`, `apps/admin/src/styles/components/tabList.scss`,
+  `apps/admin/src/styles/base/button.scss`, `apps/admin/src/styles/components/pagination.scss`, new `e2e/tests/admin/a11y/forced-colors.spec.ts`.
+- **deps:** T26 (serial in S16).
+- **tests first:** `forced-colors.spec.ts` (`a11y`): `page.emulateMedia({ forcedColors: 'active' })`; on
+  `admin-dictionary-edit` (checked radio), `admin-vocablist-edit` (selected tab), `admin-courses` (unavailable
+  button) and `admin-dictionary` ("Page 1 of 4": the unavailable previous-page button against the usable next), compare the computed border, outline, text-decoration and colour of the selected element with a plain
+  sibling; at least one must differ. Without forced colours the same pages render as before (`visual.spec.ts`).
+- **implementation notes:** every rule goes inside `@media (forced-colors: active) { ... }` in the partial that
+  styles the state, so nothing changes outside forced colours. Use system colours (`Highlight`, `GrayText`,
+  `CanvasText`), not palette tokens.
+- **verify:** (T27) `agent-verify fast && npm run test:e2e -- --project=admin`
+- **risk:** low. Rules apply only in forced colours.
+
+### T28. Student forced-colours states (WHC; D-47 A)
+Added at the 2026-12-28 re-plan from T25's candidate fix 4 (student rows).
+- **goal:** under forced colours, the selected sort button, the selected basket word, the current-page nav link
+  and an unavailable (`.disabled-btn`) button each differ from their plain state as in T27.
+- **size / milestones:** S (product about 40 lines of SCSS; tests about 80). M4.
+- **owns:** `apps/student/src/styles/base/button.scss`, `apps/student/src/styles/pages/constructSentence.scss`,
+  `apps/student/src/styles/components/navbar.scss`, new `e2e/tests/student/a11y/forced-colors.spec.ts`.
+- **deps:** T27 (serial in S16).
+- **tests first:** as T27, on `student-assignments-modules` (sort button), `student-builder-word-selected`
+  (basket word; the Rule Engine refused or from fixtures, as `axe.spec.ts` does), `student-course-picker-empty`
+  (current page link, and the unavailable Next).
+- **implementation notes:** as T27. CSS only: nothing in `ConstructSentence.jsx` changes (`ARCHITECTURE.md` §7).
+- **verify:** (T28) `agent-verify fast && npm run test:e2e -- --project=student`
+- **risk:** low.
+
+### T29. Admin "Filters" button named "Filters" (2.5.3; D-47 A)
+Added at the 2026-12-28 re-plan from T25's candidate fix 2. **Runs by day, not in a night stage:** five existing
+specs find the button as "Filter menu", and editing them needs Trevor's test-edit override, which Hawthorne's
+preflight refuses.
+- **goal:** both Filters buttons (desktop and mobile) are named "Filters", which contains the visible label.
+- **size / milestones:** S (product 2 lines; 5 spec locators). M4.
+- **owns:** `apps/admin/src/components/SearchFilter/SearchFilterView.jsx`; the `'Filter menu'` locators in
+  `e2e/tests/admin/a11y/{focus,review-s6,review-s6-n1,review-s6-n1-failed,review-s6-n1-keys}.spec.ts` (a rename
+  only: no assertion changes). The student copy is unreachable 1.0 legacy (scope limits) and stays.
+- **deps:** T25. Independent of T26-T28.
+- **implementation notes:** `aria-label="Filters"` on both buttons; the label stays because the mobile button is
+  icon-only below 1024 px.
+- **verify:** (T29) `agent-verify fast && npm run test:e2e -- --project=admin`
+- **risk:** low.
+
 ### T16. ACRs (R30, R34)
 - **goal:** one ACR per app listing all 50 WCAG 2.1 A and AA criteria with evidence.
 - **size / milestones:** L (docs; two parallel documents of about 250 lines each). M4.
 - **owns:** `docs/accessibility/acr-student.md`, `docs/accessibility/acr-admin.md` and
   `docs/accessibility/README.md` (with the known-exceptions list).
-- **deps:** T25 (D-45 A), then Trevor's cells in the same results file must be committed. The fix tasks they raise are added at the check-in before
-  S16 (campaign; S15 before D-45 A, S14 before D-36 B).
+- **deps:** T25 (D-45 A), T26-T29 (D-47 A), then Trevor's cells in the same results file must be committed. The fix tasks they raise are added at the check-in before
+  S17 (campaign; S16 before D-47 A, S15 before D-45 A, S14 before D-36 B).
 - **content:**
   - Per criterion: Supports, Partially Supports, Does Not Support or Not Applicable.
   - Evidence: a spec file and test name, or a checklist row and date. Cite axe only for what the four tags cover
