@@ -930,6 +930,15 @@
   }
 }
 
+// Forced colours drop the fill and inset ring. The border survives focus, whose ring is a separate
+// outline; the padding gives up its width so nothing moves.
+@media (forced-colors: active) {
+  .cs__word-btn--selected {
+    border: 0.3rem solid Highlight;
+    padding: 0.2rem 1rem;
+  }
+}
+
 // ── Positions ─────────────────────────────────────────────────────────────────
 
 $position-bevel: 1.1rem;
