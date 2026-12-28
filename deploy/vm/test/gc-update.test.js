@@ -63,8 +63,13 @@ const refsOf = (name) => perService((s) => `${repoOf(s)}@${release(name)[s]}`);
 const revisionOf = (name) => hex("sha1", name);
 const digestsFile = (name) => SERVICES.map((s) => `${s} ${release(name)[s]}\n`).join("");
 const sleepMs = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+// Resolved in the fake world's system dirs, not the caller's PATH: Claude Code puts an rm stand-in first on its
+// PATH, and inside the fake world that stand-in exits 126 (repo D-3).
 const REAL_TOOL = Object.fromEntries(
-  ["mktemp", "mv", "rm"].map((tool) => [tool, spawnSync("sh", ["-c", `command -v ${tool}`], { encoding: "utf8" }).stdout.trim()])
+  ["mktemp", "mv", "rm"].map((tool) => [
+    tool,
+    spawnSync("sh", ["-c", `command -v ${tool}`], { encoding: "utf8", env: { ...process.env, PATH: "/usr/local/bin:/usr/bin:/bin" } }).stdout.trim(),
+  ])
 );
 
 // Turned into the source of the fake tools with toString(), so it can use nothing but `cfg`.
