@@ -34,3 +34,20 @@ Every question put to Trevor, and his answer. Managed by `kit-status decision`; 
 **Recommendation:** A, because it's a one-condition change that fixes tonight and future runs. Confidence: high.
   What would change it: another kit consumer depending on the skip. If it turns out wrong: `next` would offer a spec step too early; restore `run.sh.bak`.
 **Timeline impact:** A: tonight. B: tonight, attended. C: the vm-deploy review moves to another night.
+
+### D-3: How should the deploy harness stop picking up Claude Code's rm-guard as the "real" rm?            [blocks: title-ii-ada S15 prep (tonight), every agent-verify fast inside Claude Code]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-28 by lead · **Decided:** 2026-12-28
+**Answer (user):** A, Trevor (2026-12-28). REAL_TOOL resolves mktemp, mv and rm with PATH=/usr/local/bin:/usr/bin:/bin (the fake world's own system dirs), so Claude Code's rm stand-in is never taken for the real rm. One line in deploy/vm/test/gc-update.test.js; no assertion changed; edited in the daytime under .agent/allow-test-edits.
+**Unblocked:** title-ii-ada S15 prep (tonight), every agent-verify fast inside Claude Code
+**Why it matters now:** `agent-verify fast` fails on the base inside Claude Code, so Hawthorne's preflight refuses S15, and every task verify tonight would fail the same way.
+**Context:**
+- Since 2026-12-24 Claude Code puts an rm stand-in first on PATH (`~/.claude/rm-guard/<hash>/rm`, a sh script that runs "the next rm on PATH").
+- `deploy/vm/test/gc-update.test.js:66-68` resolves REAL_TOOL with `command -v` on the caller's PATH, so it gets the stand-in; inside the fake world's PATH (`:445`, bin + /usr/local/bin:/usr/bin:/bin) the stand-in exits 126, and test 109 (fakeTool, `:733`) fails. With the stand-in stripped from PATH the test passes.
+- The file is guard-locked (`PROTECTED_TESTS` `*.test.js`); a daytime edit needs `touch .agent/allow-test-edits` (as for D-43 in title-ii-ada).
+**Options:**
+  A. Resolve REAL_TOOL with PATH set to `/usr/local/bin:/usr/bin:/bin`, the fake world's own system dirs. One line; no assertion changes. Needs the override for one edit.
+  B. Leave the test and turn the rm-guard off in Claude Code. Weakens a safety guard in every session.
+  C. Defer: S15 doesn't start tonight; M4 slips about a day.
+**Recommendation:** A, because the harness means the system's rm, and its fake world already uses those dirs. Confidence: high.
+  What would change it: a VM where rm lives elsewhere (Debian 13 has /usr/bin/rm). If it turns out wrong: the 369 deploy tests fail at once on that machine; undo is the same one line.
+**Timeline impact:** A: none. B: none. C: about a day.

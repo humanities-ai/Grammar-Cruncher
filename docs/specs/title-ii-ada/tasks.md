@@ -234,8 +234,19 @@ Each task is about 200 lines of change or less.
   - Trevor executes the checklist (D-5); results are dated in
     `docs/accessibility/manual-results-<date>.md`.
   - Any failure becomes a new task here before T16.
+  - D-45 A (2026-12-28) supersedes "Trevor executes the checklist": T25 fills the automatable cells, and
+    Trevor adds NVDA + Chrome, Windows high contrast and C1-C9.
 
-  Owns `docs/accessibility/manual-*`.
+  Owns `docs/accessibility/manual-checklist.md`.
+- [ ] T25: **Claude's automated checklist pass (R1, R34; D-45 A).** Added at the 2026-12-28 re-plan (S15).
+  - A recorder in `e2e/manual-auto/` (own Playwright config, outside `npm run test:e2e`) walks every inventory
+    state: keyboard order, focus visibility and traps; 200% and 400% reflow; text spacing; emulated forced
+    colours; ARIA snapshots for M2-M4; M8, M10, M11; screenshots for C1-C9.
+  - Writes `docs/accessibility/manual-results-<date>.md` in the checklist's format, each automated cell
+    labelled; Trevor's cells blank; untested pairs "not tested (D-45 A)". Every F reproducible; no fixes.
+  - Owns `e2e/manual-auto/**` and `docs/accessibility/manual-results-<date>.md`; changes nothing under `apps/`,
+    `e2e/tests/` or `e2e/a11y/`. Runs before T16 (S15, then S16).
+    Verify: `agent-verify fast && npm run test:e2e -- -c manual-auto/playwright.config.ts`; all 72 state rows written.
 - [ ] T16: **ACRs (R30, R34).** Write `docs/accessibility/acr-student.md` and `acr-admin.md`: all
   50 WCAG 2.1 A/AA criteria with conformance level, evidence (spec, test or manual row), the 2.5.2
   rationale and known exceptions. `pending.ts` must be empty. Owns `docs/accessibility/acr-*`,
