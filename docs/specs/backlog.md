@@ -163,3 +163,11 @@ Found by the S16 review in Chromium's emulated forced colours; all present befor
 1. Admin Publish checkbox: when checked it looks unchecked on a dark forced palette, because the tick is a dark image. T25's recorder uses the light palette only, so the ACR (T16) should not cite a forced-colours pass for that state until this is fixed.
 2. Admin date picker: selected and unavailable calendar days lose their cues under forced colours.
 3. Admin date picker "Clear Date" button: only the browser's default focus outline; not measured against R14. Check it together with B-14.
+
+### B-16: Choosing a date by keyboard in the admin date picker drops focus to the page body
+- **Kind:** follow-up · **Size:** ? · **Target:** none
+- **Status:** open · **Filed:** 2026-12-28
+- **Source:** none
+- **Revisit when:** none
+
+Seen in one probe during the S16 review fixes, not investigated further. In the admin date picker, pressing Enter on a calendar day closes the calendar and leaves `document.activeElement` on `<body>`, not on the date input. A keyboard user loses their place, which may fail WCAG 2.4.3. No test covers it, and it predates S16 (S16 only changed styles and two names there).
