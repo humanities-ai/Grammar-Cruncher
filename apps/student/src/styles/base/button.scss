@@ -555,3 +555,21 @@
   box-shadow: 0 -0.1rem 0 0 $blue-60, 0 0.1rem 0 0 $blue-60,
     -0.1rem 0 0 0 $blue-60;
 }
+
+/* #################### Forced colours: selected sort button, unavailable buttons and links #################### */
+@media (forced-colors: active) {
+  /* Fill, inset ring and text colour are all replaced there; an edge survives, focused or not.
+     The padding gives up the border's height so nothing moves. */
+  .group-btn__left--selected,
+  .group-btn__mid--selected,
+  .group-btn__right--selected {
+    border-bottom: 0.4rem solid Highlight;
+    padding-bottom: 0.4rem;
+  }
+
+  /* The author's grey is replaced there, so only the system grey still says unavailable. */
+  .disabled-btn {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
