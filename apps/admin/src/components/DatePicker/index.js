@@ -43,6 +43,7 @@ class DatePicker extends Component {
         <label className="datepicker__label" htmlFor={this.startId}>
           <div className="bold--md">Start Date:</div>
           <SingleDatePicker
+            ariaLabel="Start Date"
             date={startDate}
             focused={startInput}
             id={this.startId}
@@ -58,6 +59,7 @@ class DatePicker extends Component {
         <label className="datepicker__label" htmlFor={this.endId}>
           <div className="bold--md">End Date:</div>
           <SingleDatePicker
+            ariaLabel="End Date"
             date={endDate}
             focused={endInput}
             id={this.endId}

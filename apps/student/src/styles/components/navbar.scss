@@ -155,3 +155,10 @@
     padding: 1.5rem;
   }
 }
+
+// Every link gets the same system colour there, so the current page needs a mark of its own.
+@media (forced-colors: active) {
+  .nav-link--selected {
+    text-decoration: underline;
+  }
+}

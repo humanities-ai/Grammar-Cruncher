@@ -542,3 +542,12 @@
   outline: 0.2rem solid $white-70;
   outline-offset: 0.2rem;
 }
+
+/* #################### Forced colours: unavailable buttons and links ####################
+   The author's grey is replaced there, so only the system grey still says unavailable. */
+@media (forced-colors: active) {
+  .disabled-btn {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}

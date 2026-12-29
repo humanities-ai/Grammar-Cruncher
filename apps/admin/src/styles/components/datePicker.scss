@@ -179,3 +179,20 @@ is not yet selected. Edits the dates between your mouse and said date */
 .DateRangePicker_picker {
   background-color: rgba(0, 0, 0, 0);
 }
+
+.DateInput_input:focus,
+.DayPickerNavigation_button:focus {
+  outline: 0.2rem solid $blue-40;
+  outline-offset: 0.2rem;
+}
+
+// Inside the cell: an outer ring is painted over by the neighbouring days.
+.CalendarDay:focus {
+  outline: 0.2rem solid $blue-40;
+  outline-offset: -0.2rem;
+}
+
+// $blue-40 is under 3:1 on the selected day's yellow, so a white band separates them.
+.CalendarDay__selected:focus {
+  box-shadow: inset 0 0 0 0.4rem $white-70;
+}

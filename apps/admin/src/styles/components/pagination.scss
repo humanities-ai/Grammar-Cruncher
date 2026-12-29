@@ -185,3 +185,12 @@
     flex-basis: 100%;
   }
 }
+
+// Forced colours replace the author's grey, leaving an unavailable page button looking usable.
+@media (forced-colors: active) {
+  .pagination__btn--disabled-left,
+  .pagination__btn--disabled-right {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}

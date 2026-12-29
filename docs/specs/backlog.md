@@ -130,3 +130,52 @@ The S15 review (`.agent/review-title-ii-ada-s15.md`, repros in `.agent/review-ti
 - **Revisit when:** none
 
 T25's recorder couldn't set up the builder states at 640x400 or 320x256 (the drag setup fails), so it set them up at 1280 and resized; each row's note says so. Placing a word in the builder at 200% and 400% is therefore unchecked. Trevor's pass, or a task before the ACR (S17), should place one word by keyboard at 320 px (manual-checklist.md, set-up for the builder rows) and record the result in manual-results-2026-12-28.md. Source: S15 review.
+
+### B-13: Student logo and mobile back arrow vanish in some forced-colours palettes
+- **Kind:** follow-up · **Size:** ? · **Target:** none
+- **Status:** open · **Filed:** 2026-12-28
+- **Source:** none
+- **Revisit when:** none
+
+Found while doing T28 (S16), in Chromium's emulated forced colours only; not checked on real Windows high contrast.
+
+1. The white student logo is almost invisible on the light forced palette (assignments page, 1280 px).
+2. The mobile back arrow in `apps/student/src/components/Navbar/index.js` is hard-coded `color="black"`, so it does not show on the dark forced palette (320 px).
+
+T25's recorder uses the light palette only, so other icons with hard-coded colours may have the same problem on the dark one.
+
+### B-14: Date picker keyboard-shortcuts button and panel: focus ring unchecked
+- **Kind:** follow-up · **Size:** ? · **Target:** none
+- **Status:** open · **Filed:** 2026-12-28
+- **Source:** none
+- **Revisit when:** none
+
+T26 (S16) gave the admin date picker's inputs, month buttons and calendar days a focus ring. The react-dates "keyboard shortcuts" button in the same calendar, and the panel it opens, were outside T26's goal: they were neither changed nor checked. T25's notes could not read that button's focus indicator either. Check them by keyboard on `admin/assignments-add-step-5-published`, and add a ring in `datePicker.scss` if they lack one.
+
+### B-15: Admin publish checkbox and calendar days lose their state in forced colours; Clear Date focus ring unmeasured
+- **Kind:** follow-up · **Size:** ? · **Target:** none
+- **Status:** open · **Filed:** 2026-12-28
+- **Source:** none
+- **Revisit when:** none
+
+Found by the S16 review in Chromium's emulated forced colours; all present before S16, none in T25's candidate fixes. Details in the S16 review file, section Backlog.
+
+1. Admin Publish checkbox: when checked it looks unchecked on a dark forced palette, because the tick is a dark image. T25's recorder uses the light palette only, so the ACR (T16) should not cite a forced-colours pass for that state until this is fixed.
+2. Admin date picker: selected and unavailable calendar days lose their cues under forced colours.
+3. Admin date picker "Clear Date" button: only the browser's default focus outline; not measured against R14. Check it together with B-14.
+
+### B-16: Choosing a date by keyboard in the admin date picker drops focus to the page body
+- **Kind:** follow-up · **Size:** ? · **Target:** none
+- **Status:** open · **Filed:** 2026-12-28
+- **Source:** none
+- **Revisit when:** none
+
+Seen in one probe during the S16 review fixes, not investigated further. In the admin date picker, pressing Enter on a calendar day closes the calendar and leaves `document.activeElement` on `<body>`, not on the date input. A keyboard user loses their place, which may fail WCAG 2.4.3. No test covers it, and it predates S16 (S16 only changed styles and two names there).
+
+### B-17: Date picker spec onFill mode rejects focus rings thicker than 2px
+- **Kind:** limit · **Size:** ? · **Target:** none
+- **Status:** open · **Filed:** 2026-12-28
+- **Source:** none
+- **Revisit when:** none
+
+From the S16 follow-up review. The `onFill` measuring mode in `e2e/tests/admin/a11y/datepicker.spec.ts` (`isRing`, about lines 189-192), used only by the selected-calendar-day test, fails a compliant 3px or 4px focus ring. The product's ring is 2px and passes, so this matters only if someone thickens it; the test would then fail visibly, not pass wrongly.
