@@ -171,3 +171,11 @@ Found by the S16 review in Chromium's emulated forced colours; all present befor
 - **Revisit when:** none
 
 Seen in one probe during the S16 review fixes, not investigated further. In the admin date picker, pressing Enter on a calendar day closes the calendar and leaves `document.activeElement` on `<body>`, not on the date input. A keyboard user loses their place, which may fail WCAG 2.4.3. No test covers it, and it predates S16 (S16 only changed styles and two names there).
+
+### B-17: Date picker spec onFill mode rejects focus rings thicker than 2px
+- **Kind:** limit · **Size:** ? · **Target:** none
+- **Status:** open · **Filed:** 2026-12-28
+- **Source:** none
+- **Revisit when:** none
+
+From the S16 follow-up review. The `onFill` measuring mode in `e2e/tests/admin/a11y/datepicker.spec.ts` (`isRing`, about lines 189-192), used only by the selected-calendar-day test, fails a compliant 3px or 4px focus ring. The product's ring is 2px and passes, so this matters only if someone thickens it; the test would then fail visibly, not pass wrongly.
