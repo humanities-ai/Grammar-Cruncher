@@ -891,3 +891,41 @@ This affects every admin form. T19's fix round didn't take it because the messag
 **Recommendation:** A because it uses tonight and takes Trevor's pass off the critical path for the known fixes. Confidence: medium.
   What would change it: Trevor's results finding failures that overlap the same files (then one stage is simpler). If it turns out wrong: S17 re-touches the same SCSS; small cost.
 **Timeline impact:** A: none, likely gains a day. B: at least one night.
+
+### D-48: S17 needs Trevor's manual cells first, and they are still blank. When does S17 run?            [blocks: S17, tonight's prep]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-28 by lead · **Decided:** 2026-12-28
+**Answer (user):** A, Trevor (2026-12-28): no stage tonight. By day, Trevor merges S16, does T29 with his test-edit override, and does his manual pass (NVDA-Ch, Windows HC, M5-M7, C1-C9). The next check-in adds fix tasks for his cells as a re-plan, then preps S17.
+**Unblocked:** tonight's prep
+**Why it matters now:** S17's first exit criterion needs fix tasks for Trevor's cells added at a check-in before S17 runs, and T16 depends on T29, which runs by day. Right now none of those are done, so S17 can't run as planned tonight.
+**Context:**
+- `manual-results-2026-12-28.md` line 9: NVDA-Ch, Windows HC, M5-M7 and C1-C9 are still to be added. Every NVDA-Ch cell is blank.
+- campaign.md "### S17": T29 is merged by day first (D-47 A), and fix tasks for Trevor's cells are added as a re-plan.
+- S16 isn't merged yet. Day 23 of 28. M4 is 2027-01-03. Moab forecasts 2026-12-30.
+- The risk table says Trevor's pass has already slipped once.
+**Options:**
+  A. Wait: no stage tonight. By day, Trevor merges S16, does T29 (with his test-edit override) and his manual pass. The next check-in adds fix tasks and preps S17. Costs one night.
+  B. Split again: S17 tonight drafts the ACRs from Claude's evidence, with Trevor's columns marked pending. A new S18 takes the fixes from his cells and finishes the ACRs. This is a re-plan (`moab approve`), it needs T29 merged tonight, and S18 reworks the ACRs.
+  C. Run S17 tonight as is and mark Trevor's columns "not tested". This walks back D-45 A, and the claim gets weaker.
+**Recommendation:** A, because it touches the ACRs once and has no moving parts tonight. Confidence: medium.
+  What would change it: Trevor can't do his pass by 2026-12-30. Then choose B.
+  If it turns out wrong: a second idle night shows up at the next check-in. Switch to B then.
+**Timeline impact:** A: about 1 day (forecast about 2026-12-31). B: about +0.5 day net, plus one extra stage. C: none.
+
+### D-49: How does the results file record the failures S16 fixed, before T16 cites it?            [blocks: T16, S17]  [reversible: yes]
+**Status:** decided · **Raised:** 2026-12-28 by lead · **Decided:** 2026-12-28
+**Answer (user):** A, Trevor (2026-12-28): amend manual-results-2026-12-28.md in place, as the first step of T16. Fixed cells become "F (emulated) → P (emulated, S16 retest c85cd3a)", and a "Retest after S16" section maps each fix to its spec. The cells for B-14, B-15 and B-16 stay F.
+**Unblocked:** T16, S17
+**Why it matters now:** `manual-results-2026-12-28.md` still shows F for every state that T26-T28 fixed. Left alone, it makes the ACR contradict the file it cites.
+**Context:**
+- S16 evidence, "Needs attention": the file wasn't edited. The recorder rerun at `c85cd3a` (copies in `.agent/evidence/s16-recorder/`) clears fixes 1, 3 and 4.
+- Still failing after S16: the shortcuts button ring (B-14), the Publish checkbox and calendar days in forced colours (B-15), and keyboard date choice dropping focus (B-16).
+- Fix 2 ("Filter menu") waits for T29.
+- Forced colours were only emulated in Chromium. Trevor's Windows cells are still to come.
+**Options:**
+  A. Amend in place. Each fixed cell becomes `F (emulated) → P (emulated, S16 retest c85cd3a)`, and a "Retest after S16" section maps each fix to its spec. One file for T16 and for Trevor's cells, with the history kept.
+  B. A new `manual-results-2026-12-29.md` holds only the retested states, and the original stays as the dated record. T16 cites both files.
+  C. Leave the file alone and let the ACR explain the difference. A reader of the file sees failures that no longer exist.
+**Recommendation:** A, done as the first step of T16 in S17. It keeps one source and the audit trail, and the B-14 to B-16 cells stay F. Confidence: high.
+  What would change it: the file must stay frozen as a signed audit record. Then choose B.
+  If it turns out wrong: easy to undo in git.
+**Timeline impact:** none for any option.
